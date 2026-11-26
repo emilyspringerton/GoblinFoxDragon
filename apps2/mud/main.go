@@ -4825,6 +4825,9 @@ func cmdMap(p *player) {
 	zones := gw.zoneMgr.ZoneIDs()
 	for _, id := range zones {
 		z, _ := gw.zoneMgr.Get(id)
+		if z == nil {
+			continue
+		}
 		count := gw.zoneMgr.PlayersInCount(id)
 		mobCount := len(gw.mobRegs[id].All())
 		marker := "  "
@@ -4843,6 +4846,10 @@ func cmdMap(p *player) {
 		if ex, ok := exits[id]; ok {
 			for dir, dest := range ex {
 				dz, _ := gw.zoneMgr.Get(dest)
+				if dz == nil { // an exit to a zone that is not registered (seen live: it crashed the whole server)
+					p.sendf("       %s → [%d]", dir, dest)
+					continue
+				}
 				p.sendf("       %s → %s", dir, dz.Name)
 			}
 		}
