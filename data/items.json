@@ -13955,5 +13955,1046 @@
     "stack_size": 12,
     "model_id": "item_food_minestrone",
     "description": "Baked yesterday. Eaten tomorrow. Delicious, always, already."
+  },
+  {
+    "id": 2404,
+    "name": "Cured Rabbit Hide",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "A small, soft cured hide. Every adventurer's first leather."
+  },
+  {
+    "id": 2405,
+    "name": "Sinew Thread",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Worm sinew twisted into a tough, slightly damp thread."
+  },
+  {
+    "id": 2406,
+    "name": "Rabbit-Hide Cap",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 2,
+    "stats": {
+      "defense": 6
+    },
+    "model_id": "head_leather",
+    "description": "Ears optional."
+  },
+  {
+    "id": 2407,
+    "name": "Rabbit-Hide Cap +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 2,
+    "stats": {
+      "defense": 7
+    },
+    "model_id": "head_leather",
+    "description": "Ears optional. (High quality.)"
+  },
+  {
+    "id": 2408,
+    "name": "Rabbit-Hide Mitts",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "hand-l",
+      "hand-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 2,
+    "stats": {
+      "defense": 6
+    },
+    "model_id": "hands_leather"
+  },
+  {
+    "id": 2409,
+    "name": "Rabbit-Hide Mitts +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "hand-l",
+      "hand-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 2,
+    "stats": {
+      "defense": 7
+    },
+    "model_id": "hands_leather",
+    "description": "(High quality.)"
+  },
+  {
+    "id": 2410,
+    "name": "Rabbit-Hide Jerkin",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 3,
+    "stats": {
+      "defense": 13,
+      "agi": 1
+    },
+    "model_id": "body_leather"
+  },
+  {
+    "id": 2411,
+    "name": "Rabbit-Hide Jerkin +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 3,
+    "stats": {
+      "defense": 14,
+      "agi": 2
+    },
+    "model_id": "body_leather",
+    "description": "(High quality.)"
+  },
+  {
+    "id": 2412,
+    "name": "Vole-Fur Boots",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "feet"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 6,
+    "stats": {
+      "defense": 8,
+      "agi": 1
+    },
+    "model_id": "feet_leather",
+    "description": "Warm, and they squeak."
+  },
+  {
+    "id": 2413,
+    "name": "Vole-Fur Boots +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "feet"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 6,
+    "stats": {
+      "defense": 9,
+      "agi": 2
+    },
+    "model_id": "feet_leather",
+    "description": "Warm, and they squeak. (High quality.)"
+  },
+  {
+    "id": 2414,
+    "name": "Bone-Chip Knife",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "dagger",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "MNK",
+      "RDM",
+      "THF",
+      "BST",
+      "NIN",
+      "DNC",
+      "ASN",
+      "COR"
+    ],
+    "level": 3,
+    "stats": {
+      "attack": 12,
+      "str": 1,
+      "accuracy": 0
+    },
+    "model_id": "dagger_basic",
+    "delay": 164,
+    "description": "Skeleton leavings lashed to a handle."
+  },
+  {
+    "id": 2415,
+    "name": "Bone-Chip Knife +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "dagger",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "MNK",
+      "RDM",
+      "THF",
+      "BST",
+      "NIN",
+      "DNC",
+      "ASN",
+      "COR"
+    ],
+    "level": 3,
+    "stats": {
+      "attack": 13,
+      "str": 2,
+      "accuracy": 1
+    },
+    "model_id": "dagger_basic",
+    "delay": 164,
+    "description": "Skeleton leavings lashed to a handle. (High quality.)"
+  },
+  {
+    "id": 2416,
+    "name": "Bone-Chip Hatchet",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN"
+    ],
+    "level": 4,
+    "stats": {
+      "attack": 19,
+      "str": 1,
+      "accuracy": 0
+    },
+    "model_id": "axe_hand",
+    "delay": 252
+  },
+  {
+    "id": 2417,
+    "name": "Bone-Chip Hatchet +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN"
+    ],
+    "level": 4,
+    "stats": {
+      "attack": 20,
+      "str": 2,
+      "accuracy": 1
+    },
+    "model_id": "axe_hand",
+    "delay": 252,
+    "description": "(High quality.)"
+  },
+  {
+    "id": 2418,
+    "name": "Sinew Shortbow",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 4,
+    "stats": {
+      "attack": 17,
+      "ranged_attack": 15,
+      "accuracy": 1
+    },
+    "model_id": "bow_simple",
+    "delay": 288
+  },
+  {
+    "id": 2419,
+    "name": "Sinew Shortbow +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 4,
+    "stats": {
+      "attack": 18,
+      "ranged_attack": 16,
+      "accuracy": 2
+    },
+    "model_id": "bow_simple",
+    "delay": 288,
+    "description": "(High quality.)"
+  },
+  {
+    "id": 2420,
+    "name": "Whisker Earring",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ear-l",
+      "ear-r"
+    ],
+    "level": 4,
+    "stats": {
+      "dex": 1,
+      "accuracy": 2
+    },
+    "model_id": "ear_spike",
+    "description": "It twitches when something is near."
+  },
+  {
+    "id": 2421,
+    "name": "Whisker Earring +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ear-l",
+      "ear-r"
+    ],
+    "level": 4,
+    "stats": {
+      "dex": 2,
+      "accuracy": 3
+    },
+    "model_id": "ear_spike",
+    "description": "It twitches when something is near. (High quality.)"
+  },
+  {
+    "id": 2422,
+    "name": "Pellet Charm",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "neck"
+    ],
+    "jobs": [
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 6,
+    "stats": {
+      "mnd": 1,
+      "int": 1,
+      "hp": 8
+    },
+    "model_id": "necklace_bone",
+    "description": "An owl pellet, cleaned, and strung. Mostly cleaned."
+  },
+  {
+    "id": 2423,
+    "name": "Pellet Charm +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "neck"
+    ],
+    "jobs": [
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 6,
+    "stats": {
+      "mnd": 2,
+      "int": 2,
+      "hp": 9
+    },
+    "model_id": "necklace_bone",
+    "description": "An owl pellet, cleaned, and strung. Mostly cleaned. (High quality.)"
+  },
+  {
+    "id": 2424,
+    "name": "Bat-Wing Cape",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "back"
+    ],
+    "level": 5,
+    "stats": {
+      "agi": 1,
+      "evasion": 3
+    },
+    "model_id": "cape_yellow_01",
+    "description": "It flaps without wind."
+  },
+  {
+    "id": 2425,
+    "name": "Bat-Wing Cape +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "back"
+    ],
+    "level": 5,
+    "stats": {
+      "agi": 2,
+      "evasion": 4
+    },
+    "model_id": "cape_yellow_01",
+    "description": "It flaps without wind. (High quality.)"
+  },
+  {
+    "id": 2426,
+    "name": "Wyrmund's Carapace",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 10,
+    "stats": {
+      "defense": 24,
+      "vit": 2,
+      "hp": 20
+    },
+    "model_id": "body_chain",
+    "description": "The Worm King's own shell, hammered flat. It still flexes."
+  },
+  {
+    "id": 2427,
+    "name": "Wyrmund's Carapace +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 10,
+    "stats": {
+      "defense": 26,
+      "vit": 3,
+      "hp": 22
+    },
+    "model_id": "body_chain",
+    "description": "The Worm King's own shell, hammered flat. It still flexes. (High quality.)"
+  },
+  {
+    "id": 2428,
+    "name": "King-Sinew Bow",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 10,
+    "stats": {
+      "attack": 27,
+      "ranged_attack": 24,
+      "accuracy": 2,
+      "agi": 2
+    },
+    "model_id": "bow_simple",
+    "delay": 276,
+    "description": "Strung with a sinew that once pulled a king through the earth."
+  },
+  {
+    "id": 2429,
+    "name": "King-Sinew Bow +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 10,
+    "stats": {
+      "attack": 29,
+      "ranged_attack": 26,
+      "accuracy": 3,
+      "agi": 3
+    },
+    "model_id": "bow_simple",
+    "delay": 276,
+    "description": "Strung with a sinew that once pulled a king through the earth. (High quality.)"
+  },
+  {
+    "id": 2430,
+    "name": "Sanguine Fang",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "dagger",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "MNK",
+      "RDM",
+      "THF",
+      "BST",
+      "NIN",
+      "DNC",
+      "ASN",
+      "COR"
+    ],
+    "level": 12,
+    "stats": {
+      "attack": 24,
+      "str": 2,
+      "accuracy": 1,
+      "dex": 2,
+      "hp": 10
+    },
+    "model_id": "dagger_kali_01",
+    "delay": 150,
+    "description": "A leech fang that is always, faintly, wet."
+  },
+  {
+    "id": 2431,
+    "name": "Sanguine Fang +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "dagger",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "MNK",
+      "RDM",
+      "THF",
+      "BST",
+      "NIN",
+      "DNC",
+      "ASN",
+      "COR"
+    ],
+    "level": 12,
+    "stats": {
+      "attack": 26,
+      "str": 3,
+      "accuracy": 2,
+      "dex": 3,
+      "hp": 11
+    },
+    "model_id": "dagger_kali_01",
+    "delay": 150,
+    "description": "A leech fang that is always, faintly, wet. (High quality.)"
+  },
+  {
+    "id": 2432,
+    "name": "Sanguine Choker",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "neck"
+    ],
+    "level": 12,
+    "stats": {
+      "vit": 2,
+      "hp": 15
+    },
+    "model_id": "necklace_bone",
+    "description": "Lady Sanguine's blood, sealed in glass."
+  },
+  {
+    "id": 2433,
+    "name": "Sanguine Choker +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "neck"
+    ],
+    "level": 12,
+    "stats": {
+      "vit": 3,
+      "hp": 16
+    },
+    "model_id": "necklace_bone",
+    "description": "Lady Sanguine's blood, sealed in glass. (High quality.)"
+  },
+  {
+    "id": 2434,
+    "name": "Sunderworm Plate",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 28,
+    "stats": {
+      "defense": 44,
+      "vit": 4,
+      "hp": 40
+    },
+    "model_id": "body_plate_knight",
+    "description": "Carapace plates riveted to iron. It hums when the ground shakes."
+  },
+  {
+    "id": 2435,
+    "name": "Sunderworm Plate +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 28,
+    "stats": {
+      "defense": 48,
+      "vit": 5,
+      "hp": 44
+    },
+    "model_id": "body_plate_knight",
+    "description": "Carapace plates riveted to iron. It hums when the ground shakes. (High quality.)"
+  },
+  {
+    "id": 2436,
+    "name": "Brood-Shell Helm",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 32,
+    "stats": {
+      "defense": 33,
+      "vit": 3,
+      "hp": 25
+    },
+    "model_id": "helm_bone_plate_mk1"
+  },
+  {
+    "id": 2437,
+    "name": "Brood-Shell Helm +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 32,
+    "stats": {
+      "defense": 36,
+      "vit": 4,
+      "hp": 27
+    },
+    "model_id": "helm_bone_plate_mk1",
+    "description": "(High quality.)"
+  },
+  {
+    "id": 2438,
+    "name": "Sunderworm Core Ring",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ring-l",
+      "ring-r"
+    ],
+    "level": 32,
+    "stats": {
+      "str": 3,
+      "vit": 3,
+      "hp": 30
+    },
+    "model_id": "ring_gold",
+    "description": "The brood's heart, still warm, set in silver."
+  },
+  {
+    "id": 2439,
+    "name": "Sunderworm Core Ring +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ring-l",
+      "ring-r"
+    ],
+    "level": 32,
+    "stats": {
+      "str": 4,
+      "vit": 4,
+      "hp": 33
+    },
+    "model_id": "ring_gold",
+    "description": "The brood's heart, still warm, set in silver. (High quality.)"
+  },
+  {
+    "id": 2440,
+    "name": "Owl-Token Signet",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ring-l",
+      "ring-r"
+    ],
+    "level": 15,
+    "stats": {
+      "accuracy": 5,
+      "attack": 5
+    },
+    "model_id": "ring_gold",
+    "description": "Three NM tokens pressed into brass: proof you hunted."
+  },
+  {
+    "id": 2441,
+    "name": "Owl-Token Signet +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ring-l",
+      "ring-r"
+    ],
+    "level": 15,
+    "stats": {
+      "accuracy": 6,
+      "attack": 6
+    },
+    "model_id": "ring_gold",
+    "description": "Three NM tokens pressed into brass: proof you hunted. (High quality.)"
+  },
+  {
+    "id": 2442,
+    "name": "Parliament Mantle",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "back"
+    ],
+    "level": 22,
+    "stats": {
+      "defense": 10,
+      "agi": 2,
+      "mnd": 2
+    },
+    "model_id": "cape_yellow_01",
+    "description": "Five Owl Tokens sewn into down. The owls know whose it is."
+  },
+  {
+    "id": 2443,
+    "name": "Parliament Mantle +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "back"
+    ],
+    "level": 22,
+    "stats": {
+      "defense": 11,
+      "agi": 3,
+      "mnd": 3
+    },
+    "model_id": "cape_yellow_01",
+    "description": "Five Owl Tokens sewn into down. The owls know whose it is. (High quality.)"
   }
 ]

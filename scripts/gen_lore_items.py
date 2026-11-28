@@ -562,6 +562,67 @@ VENDOR_STOCK = {
     "stacks-archivist-quill": [("ink-vial", 90), ("lamp-wick", 40)],
 }
 
+# ------------------------------------------- starter + rare-drop tier (founder 2026-11-28)
+# "ADD SOME BASIC DROPS AND CRAFTABLE ITEMS I NEED PROGRESSION ALL I HAVE IS A SWORD THERE ARE RARE
+# DROPS THAT MIGHT NOT BE RIGGED UP". Before this, every first-zone drop (worm sinew, rabbit hide,
+# bone chip, bat wing, mouse whisker, owl pellet, vole pelt) and every legacy NM drop (Wyrmund,
+# Lady Sanguine, the Sunderworm brood, the Owl Token ~45 NMs drop) fed no recipe at all.
+def starter_and_rare():
+    # intermediates
+    mat("Cured Rabbit Hide", "A small, soft cured hide. Every adventurer's first leather.")
+    recipe("leathercraft", "Cured Rabbit Hide", 1, EARTH, {"rabbit-hide": 2}, hq=False)
+    mat("Sinew Thread", "Worm sinew twisted into a tough, slightly damp thread.")
+    recipe("clothcraft", "Sinew Thread", 1, WIND, {"worm-sinew": 2}, yield_=2, hq=False)
+    # starter gear (lv 2-6): beats the starting Sword's slot coverage, not its damage
+    armor("Rabbit-Hide Cap", "head", 2, "head_leather", HEAVY + LIGHT, desc="Ears optional.")
+    recipe("leathercraft", "Rabbit-Hide Cap", 3, EARTH, {"cured-rabbit-hide": 1, "sinew-thread": 1})
+    armor("Rabbit-Hide Mitts", "hand-l", 2, "hands_leather", HEAVY + LIGHT + ROBE)
+    recipe("leathercraft", "Rabbit-Hide Mitts", 3, EARTH, {"cured-rabbit-hide": 1})
+    armor("Rabbit-Hide Jerkin", "body", 3, "body_leather", HEAVY + LIGHT + ROBE, {"agi": 1})
+    recipe("leathercraft", "Rabbit-Hide Jerkin", 5, EARTH, {"cured-rabbit-hide": 2, "sinew-thread": 1})
+    armor("Vole-Fur Boots", "feet", 6, "feet_leather", HEAVY + LIGHT + ROBE, {"agi": 1}, "Warm, and they squeak.")
+    recipe("leathercraft", "Vole-Fur Boots", 8, EARTH, {"vole-pelt": 2, "sinew-thread": 1})
+    weapon("Bone-Chip Knife", "dagger", 3, "dagger_basic", DAGGER, 164, desc="Skeleton leavings lashed to a handle.")
+    recipe("bonecraft", "Bone-Chip Knife", 3, WATER, {"bone-chip": 3, "sinew-thread": 1})
+    weapon("Bone-Chip Hatchet", "axe", 4, "axe_hand", AXE, 252)
+    recipe("bonecraft", "Bone-Chip Hatchet", 5, WATER, {"bone-chip": 4, "ash-planks": 1})
+    weapon("Sinew Shortbow", "bow", 4, "bow_simple", BOW, 288)
+    recipe("woodworking", "Sinew Shortbow", 5, WIND, {"ash-planks": 1, "sinew-thread": 2})
+    acc("Whisker Earring", ["ear-l", "ear-r"], 4, {"dex": 1, "accuracy": 2}, "ear_spike", desc="It twitches when something is near.")
+    recipe("bonecraft", "Whisker Earring", 5, WATER, {"mouse-whisker": 3, "bone-chip": 1})
+    acc("Pellet Charm", ["neck"], 6, {"mnd": 1, "int": 1, "hp": 8}, "necklace_bone", ROBE + LIGHT + HEAVY, "An owl pellet, cleaned, and strung. Mostly cleaned.")
+    recipe("bonecraft", "Pellet Charm", 7, WATER, {"owl-pellet": 3, "sinew-thread": 1})
+    acc("Bat-Wing Cape", ["back"], 5, {"agi": 1, "evasion": 3}, "cape_yellow_01", desc="It flaps without wind.")
+    recipe("clothcraft", "Bat-Wing Cape", 7, WIND, {"bat-wing": 3, "sinew-thread": 1})
+
+    # rare: Wyrmund the Worm King (meadow NM)
+    armor("Wyrmund's Carapace", "body", 10, "body_chain", HEAVY, {"vit": 2, "hp": 20}, "The Worm King's own shell, hammered flat. It still flexes.", heavy=True)
+    recipe("blacksmith", "Wyrmund's Carapace", 14, FIRE, {"nm-worm-shell": 1, "copper-ingot": 2, "king-sinew": 1})
+    weapon("King-Sinew Bow", "bow", 10, "bow_simple", BOW, 276, {"agi": 2}, "Strung with a sinew that once pulled a king through the earth.")
+    recipe("woodworking", "King-Sinew Bow", 12, WIND, {"king-sinew": 1, "ash-planks": 2})
+    # rare: Lady Sanguine (swamp NM)
+    weapon("Sanguine Fang", "dagger", 12, "dagger_kali_01", DAGGER, 150, {"dex": 2, "hp": 10}, "A leech fang that is always, faintly, wet.")
+    recipe("bonecraft", "Sanguine Fang", 15, WATER, {"nm-leech-fang": 1, "marsh-blood": 1, "bone-chip": 2})
+    acc("Sanguine Choker", ["neck"], 12, {"vit": 2, "hp": 15}, "necklace_bone", desc="Lady Sanguine's blood, sealed in glass.")
+    recipe("alchemy", "Sanguine Choker", 15, WATER, {"marsh-blood": 2, "sinew-thread": 1})
+    # HQ crystals: crack one open for a handful of ordinary crystals
+    recipe("alchemy", "Earth Crystal", 4, EARTH, {"earth-crystal-hq": 1}, yield_=5, hq=False, name="Crack Earth Crystal (HQ)")
+    recipes[-1]["id"] = "crack-earth-crystal-hq"
+    recipe("alchemy", "Water Crystal", 4, WATER, {"water-crystal-hq": 1}, yield_=5, hq=False, name="Crack Water Crystal (HQ)")
+    recipes[-1]["id"] = "crack-water-crystal-hq"
+    # rare: the Sunderworm brood (crisis boss)
+    armor("Sunderworm Plate", "body", 28, "body_plate_knight", HEAVY, {"vit": 4, "hp": 40}, "Carapace plates riveted to iron. It hums when the ground shakes.", heavy=True)
+    recipe("blacksmith", "Sunderworm Plate", 36, FIRE, {"sunderworm-carapace": 3, "iron-ingot": 2})
+    armor("Brood-Shell Helm", "head", 32, "helm_bone_plate_mk1", HEAVY, {"vit": 3, "hp": 25}, heavy=True)
+    recipe("blacksmith", "Brood-Shell Helm", 40, FIRE, {"sunderworm-carapace-hq": 1, "iron-ingot": 1})
+    acc("Sunderworm Core Ring", ["ring-l", "ring-r"], 32, {"str": 3, "vit": 3, "hp": 30}, "ring_gold", desc="The brood's heart, still warm, set in silver.")
+    recipe("goldsmithing", "Sunderworm Core Ring", 42, FIRE, {"nm-sunderworm-core": 1, "silver-ingot": 1})
+    # rare: the Owl Token (every Eastwind/Kuroshio NM drops one)
+    acc("Owl-Token Signet", ["ring-l", "ring-r"], 15, {"accuracy": 5, "attack": 5}, "ring_gold", desc="Three NM tokens pressed into brass: proof you hunted.")
+    recipe("goldsmithing", "Owl-Token Signet", 20, FIRE, {"nm-owl-token": 3, "quill-brass-ingot": 1})
+    acc("Parliament Mantle", ["back"], 22, {"defense": 10, "agi": 2, "mnd": 2}, "cape_yellow_01", desc="Five Owl Tokens sewn into down. The owls know whose it is.")
+    recipe("clothcraft", "Parliament Mantle", 28, WIND, {"nm-owl-token": 5, "down-cloth": 2})
+
 def main():
     load_stable()
     build_materials()
@@ -569,6 +630,7 @@ def main():
     build_raw()
     blacksmith(); goldsmith(); woodworking(); leathercraft(); clothcraft(); bonecraft(); alchemy(); cooking()
     continent_crafts()
+    starter_and_rare()
 
     # items.json
     existing = json.load(open(P("data/items.json")))

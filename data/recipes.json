@@ -2461,5 +2461,338 @@
       "paradox-dust": 1
     },
     "result": "paradox-pie"
+  },
+  {
+    "id": "cured-rabbit-hide",
+    "name": "Cured Rabbit Hide",
+    "craft": "leathercraft",
+    "difficulty": 1,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "rabbit-hide": 2
+    },
+    "result": "cured-rabbit-hide"
+  },
+  {
+    "id": "sinew-thread",
+    "name": "Sinew Thread",
+    "craft": "clothcraft",
+    "difficulty": 1,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "worm-sinew": 2
+    },
+    "result": "sinew-thread",
+    "yield": 2
+  },
+  {
+    "id": "rabbit-hide-cap",
+    "name": "Rabbit-Hide Cap",
+    "craft": "leathercraft",
+    "difficulty": 3,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "cured-rabbit-hide": 1,
+      "sinew-thread": 1
+    },
+    "result": "rabbit-hide-cap",
+    "hq1": "rabbit-hide-cap-+1",
+    "hq2": "rabbit-hide-cap-+1",
+    "hq3": "rabbit-hide-cap-+1"
+  },
+  {
+    "id": "rabbit-hide-mitts",
+    "name": "Rabbit-Hide Mitts",
+    "craft": "leathercraft",
+    "difficulty": 3,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "cured-rabbit-hide": 1
+    },
+    "result": "rabbit-hide-mitts",
+    "hq1": "rabbit-hide-mitts-+1",
+    "hq2": "rabbit-hide-mitts-+1",
+    "hq3": "rabbit-hide-mitts-+1"
+  },
+  {
+    "id": "rabbit-hide-jerkin",
+    "name": "Rabbit-Hide Jerkin",
+    "craft": "leathercraft",
+    "difficulty": 5,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "cured-rabbit-hide": 2,
+      "sinew-thread": 1
+    },
+    "result": "rabbit-hide-jerkin",
+    "hq1": "rabbit-hide-jerkin-+1",
+    "hq2": "rabbit-hide-jerkin-+1",
+    "hq3": "rabbit-hide-jerkin-+1"
+  },
+  {
+    "id": "vole-fur-boots",
+    "name": "Vole-Fur Boots",
+    "craft": "leathercraft",
+    "difficulty": 8,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "vole-pelt": 2,
+      "sinew-thread": 1
+    },
+    "result": "vole-fur-boots",
+    "hq1": "vole-fur-boots-+1",
+    "hq2": "vole-fur-boots-+1",
+    "hq3": "vole-fur-boots-+1"
+  },
+  {
+    "id": "bone-chip-knife",
+    "name": "Bone-Chip Knife",
+    "craft": "bonecraft",
+    "difficulty": 3,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "bone-chip": 3,
+      "sinew-thread": 1
+    },
+    "result": "bone-chip-knife",
+    "hq1": "bone-chip-knife-+1",
+    "hq2": "bone-chip-knife-+1",
+    "hq3": "bone-chip-knife-+1"
+  },
+  {
+    "id": "bone-chip-hatchet",
+    "name": "Bone-Chip Hatchet",
+    "craft": "bonecraft",
+    "difficulty": 5,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "bone-chip": 4,
+      "ash-planks": 1
+    },
+    "result": "bone-chip-hatchet",
+    "hq1": "bone-chip-hatchet-+1",
+    "hq2": "bone-chip-hatchet-+1",
+    "hq3": "bone-chip-hatchet-+1"
+  },
+  {
+    "id": "sinew-shortbow",
+    "name": "Sinew Shortbow",
+    "craft": "woodworking",
+    "difficulty": 5,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "ash-planks": 1,
+      "sinew-thread": 2
+    },
+    "result": "sinew-shortbow",
+    "hq1": "sinew-shortbow-+1",
+    "hq2": "sinew-shortbow-+1",
+    "hq3": "sinew-shortbow-+1"
+  },
+  {
+    "id": "whisker-earring",
+    "name": "Whisker Earring",
+    "craft": "bonecraft",
+    "difficulty": 5,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "mouse-whisker": 3,
+      "bone-chip": 1
+    },
+    "result": "whisker-earring",
+    "hq1": "whisker-earring-+1",
+    "hq2": "whisker-earring-+1",
+    "hq3": "whisker-earring-+1"
+  },
+  {
+    "id": "pellet-charm",
+    "name": "Pellet Charm",
+    "craft": "bonecraft",
+    "difficulty": 7,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "owl-pellet": 3,
+      "sinew-thread": 1
+    },
+    "result": "pellet-charm",
+    "hq1": "pellet-charm-+1",
+    "hq2": "pellet-charm-+1",
+    "hq3": "pellet-charm-+1"
+  },
+  {
+    "id": "bat-wing-cape",
+    "name": "Bat-Wing Cape",
+    "craft": "clothcraft",
+    "difficulty": 7,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "bat-wing": 3,
+      "sinew-thread": 1
+    },
+    "result": "bat-wing-cape",
+    "hq1": "bat-wing-cape-+1",
+    "hq2": "bat-wing-cape-+1",
+    "hq3": "bat-wing-cape-+1"
+  },
+  {
+    "id": "wyrmund's-carapace",
+    "name": "Wyrmund's Carapace",
+    "craft": "blacksmith",
+    "difficulty": 14,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "nm-worm-shell": 1,
+      "copper-ingot": 2,
+      "king-sinew": 1
+    },
+    "result": "wyrmund's-carapace",
+    "hq1": "wyrmund's-carapace-+1",
+    "hq2": "wyrmund's-carapace-+1",
+    "hq3": "wyrmund's-carapace-+1"
+  },
+  {
+    "id": "king-sinew-bow",
+    "name": "King-Sinew Bow",
+    "craft": "woodworking",
+    "difficulty": 12,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "king-sinew": 1,
+      "ash-planks": 2
+    },
+    "result": "king-sinew-bow",
+    "hq1": "king-sinew-bow-+1",
+    "hq2": "king-sinew-bow-+1",
+    "hq3": "king-sinew-bow-+1"
+  },
+  {
+    "id": "sanguine-fang",
+    "name": "Sanguine Fang",
+    "craft": "bonecraft",
+    "difficulty": 15,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "nm-leech-fang": 1,
+      "marsh-blood": 1,
+      "bone-chip": 2
+    },
+    "result": "sanguine-fang",
+    "hq1": "sanguine-fang-+1",
+    "hq2": "sanguine-fang-+1",
+    "hq3": "sanguine-fang-+1"
+  },
+  {
+    "id": "sanguine-choker",
+    "name": "Sanguine Choker",
+    "craft": "alchemy",
+    "difficulty": 15,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "marsh-blood": 2,
+      "sinew-thread": 1
+    },
+    "result": "sanguine-choker",
+    "hq1": "sanguine-choker-+1",
+    "hq2": "sanguine-choker-+1",
+    "hq3": "sanguine-choker-+1"
+  },
+  {
+    "id": "crack-earth-crystal-hq",
+    "name": "Crack Earth Crystal (HQ)",
+    "craft": "alchemy",
+    "difficulty": 4,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "earth-crystal-hq": 1
+    },
+    "result": "earth-crystal",
+    "yield": 5
+  },
+  {
+    "id": "crack-water-crystal-hq",
+    "name": "Crack Water Crystal (HQ)",
+    "craft": "alchemy",
+    "difficulty": 4,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "water-crystal-hq": 1
+    },
+    "result": "water-crystal",
+    "yield": 5
+  },
+  {
+    "id": "sunderworm-plate",
+    "name": "Sunderworm Plate",
+    "craft": "blacksmith",
+    "difficulty": 36,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "sunderworm-carapace": 3,
+      "iron-ingot": 2
+    },
+    "result": "sunderworm-plate",
+    "hq1": "sunderworm-plate-+1",
+    "hq2": "sunderworm-plate-+1",
+    "hq3": "sunderworm-plate-+1"
+  },
+  {
+    "id": "brood-shell-helm",
+    "name": "Brood-Shell Helm",
+    "craft": "blacksmith",
+    "difficulty": 40,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "sunderworm-carapace-hq": 1,
+      "iron-ingot": 1
+    },
+    "result": "brood-shell-helm",
+    "hq1": "brood-shell-helm-+1",
+    "hq2": "brood-shell-helm-+1",
+    "hq3": "brood-shell-helm-+1"
+  },
+  {
+    "id": "sunderworm-core-ring",
+    "name": "Sunderworm Core Ring",
+    "craft": "goldsmithing",
+    "difficulty": 42,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "nm-sunderworm-core": 1,
+      "silver-ingot": 1
+    },
+    "result": "sunderworm-core-ring",
+    "hq1": "sunderworm-core-ring-+1",
+    "hq2": "sunderworm-core-ring-+1",
+    "hq3": "sunderworm-core-ring-+1"
+  },
+  {
+    "id": "owl-token-signet",
+    "name": "Owl-Token Signet",
+    "craft": "goldsmithing",
+    "difficulty": 20,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "nm-owl-token": 3,
+      "quill-brass-ingot": 1
+    },
+    "result": "owl-token-signet",
+    "hq1": "owl-token-signet-+1",
+    "hq2": "owl-token-signet-+1",
+    "hq3": "owl-token-signet-+1"
+  },
+  {
+    "id": "parliament-mantle",
+    "name": "Parliament Mantle",
+    "craft": "clothcraft",
+    "difficulty": 28,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "nm-owl-token": 5,
+      "down-cloth": 2
+    },
+    "result": "parliament-mantle",
+    "hq1": "parliament-mantle-+1",
+    "hq2": "parliament-mantle-+1",
+    "hq3": "parliament-mantle-+1"
   }
 ]

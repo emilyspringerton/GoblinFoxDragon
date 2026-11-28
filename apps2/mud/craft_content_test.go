@@ -122,7 +122,10 @@ func TestRecipeBookIsCompleteAndMakeable(t *testing.T) {
 			if !have[ing] {
 				t.Errorf("%s: ingredient %q cannot be obtained", r.ID, ing)
 			}
-			if _, ok := bySlug[ing]; !ok && !strings.HasPrefix(ing, "fish-") {
+			// legacy NM drops keep their original ids (renaming them would orphan stock already in
+			// IDUNA inventories) and are named through itemDisplayName instead
+			_, named := itemDisplayName[ing]
+			if _, ok := bySlug[ing]; !ok && !named && !strings.HasPrefix(ing, "fish-") {
 				t.Errorf("%s: ingredient %q is not a named item", r.ID, ing)
 			}
 		}
