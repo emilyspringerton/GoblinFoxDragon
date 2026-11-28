@@ -17,6 +17,48 @@ wm_rules.prn); BURROW compiles them to Go for the server (`apps2/mud/internal/bu
 
 ---
 
+## OPEN ITEMS (all undone work, one list; the dated entries below have the detail. Update this block whenever something is finished or added)
+
+**Blocked on a box with SDL2 dev headers** (this box has none; apps/lobby cannot be built or looked at here)
+- [ ] Lobby: `--level maps/gfd_city.wmap` smoke run; draw crystal rings + "G: <prompt>"; read G; run `crystal_widgets_tick`.
+- [ ] Mesh override native draw: scale the picked LOD to the box, normal-map shading (packages/render/material_shaders.h), `mesh_lod_pick` by distance.
+
+**Telecrystals**
+- [ ] GFD server endpoint for a cast request: validate against server/telecrystal's registry, charge the cost, return destination + spawner.
+- [ ] Client sends the request and hops scene on the server's OK.
+- [ ] Widget packet for networked play (crystals, like all widgets, are single-player-authority in the lobby today).
+- [ ] IDUNA widget store + NOCK editor panel for the crystal fields (check IDUNA's edu_widgets schema/validators accept machine_type 9 and the new keys).
+- [ ] Mines (scene 2) and docks (scene 3) maps + registry rows, so crystals have somewhere to land in the SHANKPIT client.
+- [ ] Decide: crystals in widget JSON only, or also registry-synced server data (proposed: widget JSON is map-side authoring; registry stays authority; a test pins them).
+- [ ] Decide: should `cast-teleport` and `dungeon-enter` also be blocked from combat (only `travel <crystal>` is gated today)?
+
+**Mesh override (glTF only)**
+- [ ] Asset registry + upload in IDUNA: store .smsh + normal-map TGA (content-addressed, size-capped), serve read-only, run the bake on upload (call mesh_bake or port it to Go); client fetch + cache like held_model.h.
+- [ ] NOCK UI: upload a glTF, preview LODs and the normal map, assign to a cube, lod_bias control.
+- [ ] v0 limits to lift: node transforms ignored; one merged mesh; float attributes only; no embedded textures; object-space normal map (a rotating prop needs the normal rotated in the shader; tangent-space bake later); TGA output (PNG later).
+
+**Town / maps**
+- [ ] Reconcile the two GFD towns in SHANKPIT: SHANKPIT's own docs/GFD_UNIFICATION.md + scripts/import_gfd_levels.py (Town from town_map.c -> var/maps/gfd_town.json) vs my port of physics.h's map_geo_city_base (maps/gfd_city.wmap). Pick one canonical, or keep both as named scenes.
+- [ ] New Handington (26 buildings, data/maps/town.wmap) as its own SHANKPIT scene.
+
+**Contract / PARENA / BURROW**
+- [ ] BURROW cannot yet emit: struct construction, (Vec Struct), match on a user defenum, non-I32 loop bindings. Needed before more GFD rules move to PARENA.
+- [ ] Move more GFD rules into PARENA mods (combat formula, stats, drops), each with a C/Go parity test.
+- [ ] PARENA CHANGELOG entries for worldmap landed under the 2026-11-26 heading, not today's; tidy.
+- [ ] CI for the drift test: apps/mud/internal/burrowgen's wm_rules drift check skips without a `burrow` binary and a sibling PARENA checkout, so CI never runs it.
+
+**Delivery**
+- [ ] GFD as a top-level SHANKPIT menu item (wss://wotan.okemily.com/GFD/ws, IDUNA sign-in; server authoritative).
+- [ ] DragonsNShit: the same client as its own app through the Netkit Android app, delivered by the GFD repo CI.
+
+**Infra / hygiene**
+- [ ] PRRJECT_FATBABY deploy.yml still dead GCP; deploy receivers have no CI tests; no alert when a deploy goes red.
+- [ ] Unrelated red workflows: IDUNA "IDUNA Construct", GFD "Factory" (serverctl.c `kill` implicit declaration).
+- [ ] shankpit-460 and DEADWEIGHT_2 clones are not in the monorepo README/bootstrap.
+- [ ] Security: ~/github (plaintext token) and ~/var-20261128T021420Z-1-001.zip (plaintext secrets) are still on the box; revoke/delete.
+
+---
+
 ## 2026-11-28 (3) -- NOCK widgets, telecrystals as widgets, mesh override with normal-map baking and LOD
 
 Direction: *"where are we at with the shankpit NOCK widget system, can we actually use shankpit nock maps to implement the telecrystals in
