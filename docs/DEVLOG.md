@@ -179,3 +179,10 @@ PARENA mods based work in GFD ... GFD is the server, SHANKPIT is the client ... 
 
 - [x] Auto-deploy for GFD and every service on the Vultr boxes (WOTAN/ops/deploy). [ ] PRRJECT_FATBABY deploy still dead GCP; receivers have no CI tests; no alert when a deploy goes red.
 - [ ] Cleanup: ~/github (plaintext token) and ~/var-20261128T021420Z-1-001.zip (plaintext secrets) are still on the box; revoke/delete.
+
+## 2026-11-28 (6) SURVIVAL: zones, GFD drawer, mouse + keyboard, CI-built APK, sign-in return fix
+- **CI delivers the APK**: every green push to SHANKPIT master publishes `SHANKPHONE.apk` (stable release key) to release `netkit-latest`.
+- **Mouse + keyboard like an FPS**: the app captures the pointer (WebView has no Pointer Lock; `NativeBridge.mouseCapture`, API 26+) and feeds relative look, buttons and wheel to `window.netkitMouse`. First person only; third person keeps the free cursor (click to move). Esc releases. Keyboard needed only WebView focus. Digits 1-6 pick weapons; 7-0 are forwarded but unbound in the engine.
+- **Zones**: each GFD room is a SURVIVAL scene (`PARENA/stdlib/shankpit_survival/sv_zone.prn`). Meadow for every zone for now (trees seeded from a hash of room+zone); walking off an edge sends `north|south|east|west`; the room change rebuilds the scene and you arrive on the opposite edge. Crystals/city are the city biome only (off in meadows). Not exercised against the live server.
+- **GFD drawer** in the SURVIVAL view (GFD button): vitals, who-is-here, compass, all 14 action buttons (same codes as the GFD tab).
+- **Sign-in return fix**: `WOTAN/shankphone/sso.js` rejected IDUNA's real fragment (extra `display_name`, URL-encoded player id), hence "nothing to hand back". Fixed; the app opens sign-in in a Custom Tab and is `singleTask`, so the return closes the tab. Needs a device check.
