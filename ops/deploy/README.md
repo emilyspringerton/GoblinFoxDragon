@@ -15,11 +15,11 @@ Every push to `master` (code, not docs) runs `.github/workflows/deploy.yml`:
 
 ## Status
 
-2026-11-28: box side done. `gfd-receive` is installed, and the `gfd-ci-deploy` key is in root's `authorized_keys` as a forced
-command (a backup of the old file is at `authorized_keys.bak-20261128`). A manual deploy over that key shipped `ea32c31`
-and passed the health check. **Remaining:** the `GFD_DEPLOY_SSH_KEY` repo secret (step 3).
+2026-11-28: **live.** `gfd-receive` is installed, the `gfd-ci-deploy` key is a forced command in root's `authorized_keys`, and the
+`GFD_DEPLOY_SSH_KEY` repo secret is set. CI run 46098948795 (workflow_dispatch) tested, built, shipped `f665ae9` and passed the
+health check. Every push to master now deploys. The private key exists only as that secret; the `.pub` is in `~/secrets`.
 
-## One-time setup (founder: needs root on the game box and admin on the GitHub repo)
+## One-time setup (already done; redo only if the box or key is lost. Needs root on the game box and admin on the GitHub repo)
 
 ```bash
 # 1. a deploy key just for this (no passphrase)
