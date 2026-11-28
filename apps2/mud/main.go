@@ -823,7 +823,9 @@ type player struct {
 	tp            *combatTp.TPState
 	statFX        *status.Stack
 	combat        *mob.PlayerCombat
-	travelPending bool // a combat travel roll is in flight
+	travelPending bool      // a combat travel roll is in flight
+	svPending     bool      // a SURVIVAL crystal cast is waiting out the combat delay
+	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64
 	fishingSkill  float64
 	// syncedMiningSkill/syncedFishingSkill (2026-09-12, founder real-time: "can we make sure
@@ -1132,6 +1134,9 @@ func initWorld() *world {
 	// or off in the meadow etc"). Non-fatal: an unreachable file just leaves every kind enabled
 	// (spawn.NewRegistry's own real fail-open default), matching the exact pre-existing
 	// behavior before this registry existed.
+	if err := loadSurvivalCrystals("data/maps/survival_city.wmap"); err != nil {
+		fmt.Printf("warn: survival crystals: %v (SURVIVAL casts will be refused)\n", err)
+	}
 	if err := spawnReg.LoadFile("data/mob_spawns.json"); err != nil {
 		fmt.Printf("warn: spawn rules load: %v (all mob kinds enabled by default)\n", err)
 	}
@@ -2786,6 +2791,8 @@ func handle(p *player, line string) {
 		cmdMeritSpend(p, args[0])
 	case "crystals":
 		cmdCrystals(p)
+	case "svtravel":
+		cmdSVTravel(p, args)
 	case "travel":
 		if len(args) < 1 {
 			p.send("Usage: travel <crystal-id>")
