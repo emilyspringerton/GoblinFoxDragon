@@ -44,22 +44,27 @@ Answers:
 - Mesh override with normal-map bake + LOD: **not possible today; it is a real feature with five parts** (below). Doable in slices; the
   collision box stays the authority and the mesh is a visual skin, which sidesteps MESH_EDITING Phase 2's hard problem (convex mesh collision).
 
-- [x] Dev log started (this file).
-- [x] Status of the widget system established from source (above).
-- [ ] **TELECRYSTAL widget kind.** (1) schema: extend `edu_widgets` entries with optional `dest`, `dest_spawner`, `cost`, `cast_total_ms`,
-      `cast_commit_ms`, `prompt` (absent = today's behaviour; level_boxes.h parser + level_save + IDUNA Go store + NOCK editor panel);
-      (2) `machine_type 9`; (3) widget_runtime hosts tc_tick for it and emits a cast request; (4) draw the ring + "G: <prompt>";
-      (5) server side: GFD validates the request against server/telecrystal's registry. Replaces the `crystal` lines in .wmap as the authoring path
-      (keep the .wmap line as the import/export form).
-- [ ] **Widget packet for networked play** (prerequisite for a crystal to work in a hosted GFD session, not just the local lobby).
-- [ ] **Mesh override on a cube** -- (a) level schema: per-box `mesh` asset id + optional `normal_map` asset id + `lod_bias`; (b) assets: NOCK
-      upload of a glTF/OBJ mesh and a normal-map PNG into an asset registry (IDUNA), content-addressed, size-capped; (c) the baker: a PARENA-first
-      tool that bakes a high-poly mesh's detail into a normal map on a low-poly proxy and emits LOD chain (3 levels) -- PARENA-first per the
-      monorepo rule, so it needs its own stdlib module and tests before the editor wires it; (d) native renderer: draw the mesh in the box's frame,
-      sample the normal map in packages/render/material_shaders.h, pick LOD by distance; (e) NOCK UI: upload, assign to a box, preview.
-      Collision stays on the box. Risk to decide with the founder: glTF only, or OBJ too; one normal map per mesh or per material.
-- [ ] Decide: do crystals live in the widget JSON only, or also in the registry-synced server data? (Proposed: widget JSON is the map-side
-      authoring; server/telecrystal registry stays the authority and a test pins them together, as the city.wmap test already does.)
+- [x] Dev log started (this file) (d22603d). Status of the widget system established from source (above).
+- Founder follow-up, same day: *"gltf for now is fine dooo it"* -> built both, glTF only.
+- [x] **TELECRYSTAL widget kind (machine_type 9)**: LevelEduWidget fields (dest_zone, dest_spawner, cost, cast_total_ms, cast_commit_ms, prompt), parse + save + clamps;
+      packages/simulation/crystal_widgets.h runs them over the shared cast rules; a .wmap crystal arrives as a widget too; circuit ignores kind 9, lobby skips it in
+      the EduVM bind. \. SHANKPIT e9a8285.
+- [ ] Crystal: draw the ring + "G: <prompt>" and read G in apps/lobby (**needs SDL2 dev headers to build**); send the cast request to the GFD server and hop on its OK.
+- [ ] Crystal: the server side of that request (validate against server/telecrystal's registry, charge the cost, return the destination + spawner).
+- [ ] Crystal: IDUNA widget store/NOCK editor panel for the new fields (IDUNA Wall got mesh fields; edu_widgets fields not yet checked against its schema/validators).
+- [ ] Widget packet for networked play (a crystal only works in the local lobby until then).
+- [x] **Mesh override, glTF only, parts 1-4 of 5**: (a) schema: LevelBox mesh / normal_map / lod_bias (ids validated, saved, subtract never carves a skinned box) SHANKPIT 058541e;
+      (c) the baker: packages/world/mesh_asset.h -- glTF 2.0 .glb/.gltf (embedded base64) loader, 3-level LOD chain by vertex clustering, object-space normal-map bake in the
+      mesh's own UVs (one map shades every LOD), .smsh runtime asset, \ CLI (\), \ (ASan/UBSan clean), run on a real .glb torus;
+      IDUNA Wall carries the fields (validated, kept through widget flattening) IDUNA d0b420c. SHANKPIT 1b49b22.
+- [ ] Mesh: **native draw** -- scale the picked LOD to the box, normal-map shading in packages/render/material_shaders.h, LOD by mesh_lod_pick. (Needs SDL2/GL to build and look at.)
+- [ ] Mesh: **asset registry + upload** -- IDUNA endpoints to store the .smsh + normal-map TGA (content-addressed, size-capped), serve them read-only to clients, and run the bake on upload
+      (call mesh_bake or port to Go); client fetch + cache like held_model.h does for MODEL_*.
+- [ ] Mesh: **NOCK UI** -- upload a glTF, preview LODs and the normal map, assign to a cube, lod_bias slider.
+- [ ] Mesh v0 limits to lift later: node transforms ignored, one merged mesh, float attributes only, no embedded textures, no tangent-space bake (object-space map; a rotating
+      prop needs the normal rotated by the box rotation -- do this in the shader), PNG output (TGA today).
+- [ ] Decide: do crystals live in the widget JSON only, or also in the registry-synced server data? (Proposed: widget JSON is the map-side authoring; the registry stays the
+      authority and a test pins them, as city.wmap's does.)
 
 ## 2026-11-28 (2) -- the town and telecrystals in SHANKPIT
 
