@@ -48,14 +48,14 @@ Answers:
 - Founder follow-up, same day: *"gltf for now is fine dooo it"* -> built both, glTF only.
 - [x] **TELECRYSTAL widget kind (machine_type 9)**: LevelEduWidget fields (dest_zone, dest_spawner, cost, cast_total_ms, cast_commit_ms, prompt), parse + save + clamps;
       packages/simulation/crystal_widgets.h runs them over the shared cast rules; a .wmap crystal arrives as a widget too; circuit ignores kind 9, lobby skips it in
-      the EduVM bind. \. SHANKPIT e9a8285.
+      the EduVM bind. `make test-crystal-widgets`. SHANKPIT e9a8285.
 - [ ] Crystal: draw the ring + "G: <prompt>" and read G in apps/lobby (**needs SDL2 dev headers to build**); send the cast request to the GFD server and hop on its OK.
 - [ ] Crystal: the server side of that request (validate against server/telecrystal's registry, charge the cost, return the destination + spawner).
 - [ ] Crystal: IDUNA widget store/NOCK editor panel for the new fields (IDUNA Wall got mesh fields; edu_widgets fields not yet checked against its schema/validators).
 - [ ] Widget packet for networked play (a crystal only works in the local lobby until then).
 - [x] **Mesh override, glTF only, parts 1-4 of 5**: (a) schema: LevelBox mesh / normal_map / lod_bias (ids validated, saved, subtract never carves a skinned box) SHANKPIT 058541e;
       (c) the baker: packages/world/mesh_asset.h -- glTF 2.0 .glb/.gltf (embedded base64) loader, 3-level LOD chain by vertex clustering, object-space normal-map bake in the
-      mesh's own UVs (one map shades every LOD), .smsh runtime asset, \ CLI (\), \ (ASan/UBSan clean), run on a real .glb torus;
+      mesh's own UVs (one map shades every LOD), .smsh runtime asset, `tools/mesh_bake` CLI (`make mesh-bake`), `make test-mesh-asset` (ASan/UBSan clean), run on a real .glb torus;
       IDUNA Wall carries the fields (validated, kept through widget flattening) IDUNA d0b420c. SHANKPIT 1b49b22.
 - [ ] Mesh: **native draw** -- scale the picked LOD to the box, normal-map shading in packages/render/material_shaders.h, LOD by mesh_lod_pick. (Needs SDL2/GL to build and look at.)
 - [ ] Mesh: **asset registry + upload** -- IDUNA endpoints to store the .smsh + normal-map TGA (content-addressed, size-capped), serve them read-only to clients, and run the bake on upload
