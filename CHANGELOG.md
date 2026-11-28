@@ -2715,3 +2715,4 @@
 
 ## 2026-11-28
 - feat(mud): the setjob-in-town-only rule and the combat-travel gate (742 ms, d20, <=4 fails) now come from PARENA's WORLDMAP contract (stdlib/worldmap/wm_rules.prn), compiled to Go by BURROW into internal/burrowgen/wm_rules_gen.go, so the SHANKPIT client runs the same rules. A drift test regenerates and compares when a sibling PARENA and a burrow binary exist. (session: sess-20261128-0210-7f8701d8)
+- feat(wmap): data/maps/town.wmap (New Handington: 17 buildings, 7 anchors, from the old GUI town's town_map.c) and apps2/mud/internal/wmap, a WORLDMAP v1 parser + validator that runs the contract's rules (generated from PARENA). Legacy shankpit .map files parse as one implicit arena zone. (session: sess-20261128-0210-7f8701d8)

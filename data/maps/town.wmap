@@ -1,0 +1,36 @@
+# town.wmap -- New Handington (GFD zone 4) in the WORLDMAP v1 format (PARENA/stdlib/worldmap/CONTRACT.md).
+# Seeded from packages/world/town_map.c (the old GFD GUI town). Coordinates are the seed units; the old GUI scaled x,z by 3.
+# This is the layout the SHANKPIT-engine town scene builds from.
+
+worldmap 1
+zone 4 town New_Handington
+bound 480
+box 0 -2 0 960 4 960   # floor slab (index 0)
+
+building auction_house Auction_House 60 58 28 22 30 enterable civic
+building town_hall Town_Hall 60 80 22 18 24 enterable civic
+building guild_house Guild_House 40 44 24 18 18 enterable civic
+building gold_guild Gold_Guild 84 92 22 18 18 market
+building post_office Post_Office 12 106 24 20 14 brush
+building blacksmith Blacksmith 28 128 24 18 14 enterable brush
+building weapons_guild Weapons_Guild 12 156 34 22 18 brush
+building potions Potions_Shop 94 144 34 24 20 market
+building alchemy_shop Alchemy_Shop 112 130 24 18 16 market
+building shady_dealer Back_Alley_Market 112 96 30 28 20 enterable market
+building fish_shop Fishmonger 2 60 34 20 16 warehouse
+building armor_shop Armor_Shop 2 86 32 20 16 warehouse
+building mineco_ops Mining_Co-op 22 88 20 14 12 brush
+building mining_supplies Mining_Supplies 28 46 20 14 12 warehouse
+building archery_guild Archery_Guild 132 34 30 20 22 financial
+building police Town_Watch 150 26 28 24 24 enterable financial
+building glove_shop Market_Exchange 122 14 24 18 18 financial
+
+poi Anchor_AUCTION_SQUARE 60 0 58   # radius 3.5
+poi Anchor_TOWN_HALL 60 0 86   # radius 3.5
+poi Anchor_STADIUM_ROAD 96 0 138   # radius 4.0
+poi Anchor_MARKET_WAY 120 0 24   # radius 4.0
+poi Anchor_WATERFRONT_GATE 8 0 62   # radius 4.5
+poi Anchor_BRUSH_GATE 16 0 118   # radius 4.5
+poi Anchor_RIVER_GATE 146 0 18   # radius 3.0
+
+spawn 60 1 40
