@@ -58,6 +58,7 @@ import (
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/k9"
 	"dragonsnshit/server/ledger"
+	"dragonsnshit/server/lineage"
 	"dragonsnshit/server/loot"
 	"dragonsnshit/server/market"
 	"dragonsnshit/server/merit"
@@ -683,9 +684,10 @@ type mobChainState struct {
 
 // activeLootPool is a pending treasure pool after a mob kill.
 type activeLootPool struct {
-	pool   *loot.Pool
-	poolID string
-	zoneID int
+	pool    *loot.Pool
+	poolID  string
+	zoneID  int
+	mobKind string // VS13: the emitter every award's lot names
 }
 
 type world struct {
@@ -1520,6 +1522,7 @@ func resolveKill(p *player, killedMob *mob.Mob, reg *mob.Registry, now time.Time
 	// Chaos Elementals drop crisis-shards.
 	if strings.HasPrefix(killedMob.ID, "nm-") && killedMob.Kind == "Chaos Elemental" {
 		p.inventory["crisis-shard"]++
+		noteGain(p, "crisis-shard", 1, lineage.Drop, killedMob.Kind, "crisis")
 		p.sendf("[Crisis] You obtain: Crisis Shard.")
 	}
 }
@@ -1669,6 +1672,7 @@ func openLootPool(killer *player, m *mob.Mob, now time.Time) {
 				killer.sendf("  You obtain: 100 Flow.")
 			} else {
 				killer.inventory[it.ID]++
+				noteGain(killer, it.ID, 1, lineage.Drop, m.Kind, "kill:"+m.ID)
 				killer.sendf("  You obtain: %s.", it.Name)
 			}
 		}
@@ -1678,7 +1682,7 @@ func openLootPool(killer *player, m *mob.Mob, now time.Time) {
 	// Party: open a pool.
 	poolID := fmt.Sprintf("%s-%d", m.ID, now.UnixNano())
 	pool := loot.NewPool(m.ID, eligible, drops, now.UnixNano())
-	gw.lootPools[poolID] = &activeLootPool{pool: pool, poolID: poolID, zoneID: killer.zoneID}
+	gw.lootPools[poolID] = &activeLootPool{pool: pool, poolID: poolID, zoneID: killer.zoneID, mobKind: m.Kind}
 
 	// Announce to eligible players.
 	for _, slot := range eligible {
@@ -1717,6 +1721,7 @@ func resolvePool(alp *activeLootPool) {
 				op.flow += 100
 			} else {
 				op.inventory[award.ItemID]++
+				noteGain(op, award.ItemID, 1, lineage.Drop, alp.mobKind, "pool:"+alp.poolID)
 			}
 			broadcastZoneNoLock(alp.zoneID,
 				fmt.Sprintf("[Loot] %s obtains %s! (lot: %d)", op.name, name, award.Roll), "")
@@ -3043,6 +3048,8 @@ func handle(p *player, line string) {
 		cmdCraft(p, strings.ToLower(args[0]), count)
 	case "recipes":
 		cmdRecipes(p, args)
+	case "provenance", "lineage", "origin":
+		cmdProvenance(p, args)
 	case "recipe":
 		if len(args) == 0 {
 			p.send("Usage: recipe <recipe-id>")
@@ -3479,12 +3486,14 @@ func cmdQuestTurnIn(p *player, questID string) {
 	saveQuestJournal(p)
 	if q != nil && len(q.RequireItems) > 0 {
 		removeItems(p, q.RequireItems) // the items you were asked to bring are handed over
+		noteSpend(p, q.RequireItems, "quest:"+questID)
 		p.sendf("You hand over the requested items.")
 	}
 	p.flow += res.Flow
 	p.sendf("Quest complete! +%d flow.", res.Flow)
 	if res.Item != "" {
 		p.inventory[res.Item]++
+		noteGain(p, res.Item, 1, lineage.Reward, "quest", "quest:"+questID)
 		p.sendf("  You received: %s", res.Item)
 	}
 	if res.RewardFame > 0 && res.FameNation != 0 {
@@ -4008,10 +4017,12 @@ func cmdMine(p *player) {
 	} else if y.HQ {
 		p.sendf(">>> HQ! <<< You excavate %s from %s! (x%d)", y.ItemName, pt.Name, y.Qty)
 		p.inventory[canonicalItemID(y.ItemID)] += y.Qty
+		noteGain(p, canonicalItemID(y.ItemID), y.Qty, lineage.Harvest, pt.Name, "mine-hq")
 		p.miningSkill += 0.5
 	} else {
 		p.sendf("You mine %s from %s.", y.ItemName, pt.Name)
 		p.inventory[canonicalItemID(y.ItemID)] += y.Qty
+		noteGain(p, canonicalItemID(y.ItemID), y.Qty, lineage.Harvest, pt.Name, "mine")
 		p.miningSkill += 0.1
 	}
 	if p.miningSkill > gather.SkillCap {
@@ -4955,10 +4966,12 @@ func cmdFish(p *player) {
 	} else if y.Trophy {
 		p.sendf(">>> TROPHY! <<< You reel in %s from %s! (x%d)", y.ItemName, pt.Name, y.Qty)
 		p.inventory[y.ItemID] += y.Qty
+		noteGain(p, y.ItemID, y.Qty, lineage.Harvest, pt.Name, "fish-trophy")
 		p.fishingSkill += 0.5
 	} else {
 		p.sendf("You catch a %s from %s.", y.ItemName, pt.Name)
 		p.inventory[y.ItemID] += y.Qty
+		noteGain(p, y.ItemID, y.Qty, lineage.Harvest, pt.Name, "fish")
 		p.fishingSkill += 0.1
 	}
 	if p.fishingSkill > gather.SkillCap {
@@ -5273,6 +5286,7 @@ func cmdShopBuy(p *player, itemID string) {
 	}
 	p.flow -= price
 	p.inventory[itemID]++
+	noteGain(p, itemID, 1, lineage.Vendor, npc.Name, "shop")
 	p.sendf("You buy %s for %d flow. (Flow remaining: %d)", itemName(itemID), price, p.flow)
 	p.prompt()
 }
@@ -5309,6 +5323,7 @@ func cmdShopSell(p *player, itemID string) {
 		sellPrice = 1
 	}
 	p.inventory[itemID]--
+	noteSpend(p, map[string]int{itemID: 1}, "sold:"+npc.Name)
 	p.flow += sellPrice
 	p.sendf("You sell %s to %s for %d flow. (Flow: %d)", itemName(itemID), npc.Name, sellPrice, p.flow)
 	p.prompt()
@@ -5876,6 +5891,7 @@ func ahSell(p *player, itemID string, price int64) {
 	if p.inventory[itemID] == 0 {
 		delete(p.inventory, itemID)
 	}
+	noteMove(p.name, ahOwner+":"+l.ID, itemID, 1, "ah-list:"+l.ID)
 	p.sendf("Listed %s for %d flow. (ID: %s)", itemName(itemID), price, l.ID)
 	p.prompt()
 }
@@ -5932,6 +5948,7 @@ func ahBuy(p *player, listingID string) {
 	}
 	p.flow -= int(rec.Price)
 	p.inventory[rec.ItemID] += rec.Qty
+	noteMove(ahOwner+":"+rec.ListingID, p.name, rec.ItemID, rec.Qty, "ah-buy:"+rec.ListingID)
 	p.sendf("You purchase %dx %s for %d flow. (flow remaining: %d)", rec.Qty, rec.ItemName, rec.Price, p.flow)
 	p.prompt()
 }
@@ -5970,6 +5987,7 @@ func ahCancel(p *player, listingID string) {
 		return
 	}
 	p.inventory[l.ItemID] += l.Qty
+	noteMove(ahOwner+":"+listingID, p.name, l.ItemID, l.Qty, "ah-cancel:"+listingID)
 	p.sendf("Listing cancelled. %dx %s returned to your inventory.", l.Qty, l.ItemName)
 	p.prompt()
 }
@@ -8161,6 +8179,7 @@ func cmdBazaar(p *player, args []string) {
 		seller.flow += price
 		p.inventory[itemID]++
 		seller.inventory[itemID]--
+		noteMove(seller.name, p.name, itemID, 1, "bazaar")
 		if seller.inventory[itemID] == 0 {
 			delete(baz, itemID)
 		}
@@ -8412,6 +8431,7 @@ Economy & items:
   equip <slot> <item> — equip an item; unequip <slot> to remove
   gear                — show equipped items + stat totals
   craft <recipe-id>   — craft an item (see 'recipes' for what you can make)
+  provenance [item]   — where everything you hold came from; 'provenance lot <id>' traces it back
   removedebuffs / erase — remove a debuff (requires an Echo Drop)
 
 Quests & NPCs:
@@ -9854,6 +9874,9 @@ func main() {
 	webPort := flag.Int("web-port", 8480, "browser WebSocket listener port (IDUNA-token auth; wotan.okemily.com/GFD; 0 = disabled)")
 	sshPort := flag.Int("ssh-port", 2222, "SSH listener port, public-key/TOFU only, no identity binding yet (SSH_TRANSPORT_IDENTITY_SPEC.md Stage 4; 0 = disabled)")
 	flag.Parse()
+
+	// VS13: replay the material ledger before anyone can gain or spend material.
+	openMaterialLedger()
 
 	// Load item definitions (non-fatal: equip restrictions skipped if missing).
 	if err := itemdefReg.LoadFile("data/items.json"); err != nil {

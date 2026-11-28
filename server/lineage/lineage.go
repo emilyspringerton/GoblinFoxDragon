@@ -34,6 +34,8 @@ const (
 	Crafted   Source = "CRAFT"     // a synthesis: tied to the consumed lots and the recipe
 	Issued    Source = "ISSUE"     // a governance/system grant: always audited, always shown
 	Vendor    Source = "VENDOR"    // bought from an NPC: the economy's coin sink
+	Reward    Source = "REWARD"    // a quest or world-event payout: tied to the quest/event id
+	Transfer  Source = "TRANSFER"  // changed hands (trade, bazaar, auction house): parents are the seller's lots
 	Untracked Source = "UNTRACKED" // a parent with no lot (pre-VS13 stock); never a lot's own source
 )
 
@@ -203,10 +205,10 @@ func (l *Ledger) Create(owner, item string, qty int, o Origin) (string, error) {
 		return "", fmt.Errorf("lineage: bad create %q x%d for %q", item, qty, owner)
 	}
 	switch o.Source {
-	case Harvest, Drop, Issued, Vendor:
-	case Crafted:
+	case Harvest, Drop, Issued, Vendor, Reward:
+	case Crafted, Transfer:
 		if len(o.Parents) == 0 {
-			return "", fmt.Errorf("lineage: craft of %s with no inputs", item)
+			return "", fmt.Errorf("lineage: %s of %s with no inputs", o.Source, item)
 		}
 	default:
 		return "", fmt.Errorf("lineage: %q is not a source", o.Source)
@@ -246,6 +248,15 @@ func (l *Ledger) Consume(owner, item string, qty int, cause string) []Parent {
 	}
 	l.emit(&Event{Kind: EvConsumed, Owner: owner, Item: item, Qty: qty, Parents: ps, Cause: cause})
 	return ps
+}
+
+// Move hands qty units of item from one owner to another: the sender's lots are consumed
+// (oldest first, untracked stock recorded as such) and the receiver gets one TRANSFER lot whose
+// parents are exactly those slices, so a trace walks straight through the sale to the origin.
+func (l *Ledger) Move(from, to, item string, qty int, ctx string) string {
+	ps := l.Consume(from, item, qty, "transfer:"+to)
+	id, _ := l.Create(to, item, qty, Origin{Source: Transfer, Emitter: from, Context: ctx, Parents: ps})
+	return id
 }
 
 // Lots are owner's live lots of item, oldest first.

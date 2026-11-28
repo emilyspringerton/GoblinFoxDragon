@@ -104,3 +104,20 @@ func TestReplayRebuildsTheSameProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMoveKeepsTheOriginThroughTheAuctionHouse(t *testing.T) {
+	l := New()
+	l.Create("Ann", "owl-token", 2, Origin{Source: Drop, Emitter: "Hedgemaw", Zone: 11})
+	l.Move("Ann", "@ah", "owl-token", 1, "ah-list")
+	id := l.Move("@ah", "Bo", "owl-token", 1, "ah-buy")
+	if l.Tracked("Ann", "owl-token") != 1 || l.Tracked("@ah", "owl-token") != 0 || l.Tracked("Bo", "owl-token") != 1 {
+		t.Fatal("move bookkeeping wrong")
+	}
+	n, _ := l.Trace(id)
+	if len(n.Children) != 1 || len(n.Children[0].Children) != 1 || n.Children[0].Children[0].Event.Emitter != "Hedgemaw" {
+		t.Fatalf("trace should reach the NM: %+v", n)
+	}
+	if _, err := l.Create("Bo", "owl-token", 1, Origin{Source: Transfer}); err == nil {
+		t.Fatal("a transfer with no inputs must be refused")
+	}
+}

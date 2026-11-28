@@ -21,6 +21,7 @@ import (
 
 	"dragonsnshit/server/enmity"
 	"dragonsnshit/server/job"
+	"dragonsnshit/server/lineage"
 	"dragonsnshit/server/mob"
 	"dragonsnshit/server/status"
 )
@@ -563,6 +564,7 @@ func applyKitOp(p *player, e *kitEntry, o kitOp, mobs []*mob.Mob, allies []*play
 			}
 			it := drops[kitRand.Intn(len(drops))]
 			p.inventory[it.ID]++
+			noteGain(p, it.ID, 1, lineage.Drop, m.Kind, "steal:"+m.ID)
 			r.lines = append(r.lines, fmt.Sprintf("You steal %s from %s!", it.Name, m.Kind))
 			engage(p, m, 300)
 		}

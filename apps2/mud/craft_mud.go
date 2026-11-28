@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"dragonsnshit/server/craft"
+	"dragonsnshit/server/lineage"
 	"dragonsnshit/server/weather"
 )
 
@@ -283,6 +284,9 @@ func cmdCraft(p *player, recipeID string, count int) {
 		p.prompt()
 		return
 	}
+	// VS13: retire lots for units that left by an unrecorded path (a consumable used, ...) so a
+	// synthesis consumes the lots the player really still holds.
+	matLedgerOf().Settle(p.name, ownedCounts(p))
 	for i := 0; i < count; i++ {
 		if ok, missing := canSynthesize(p, r); !ok {
 			if i == 0 {
@@ -310,8 +314,11 @@ func synthesizeOnce(p *player, r craft.Recipe) {
 	now := time.Now()
 	env := craftEnvAt(p.zoneID, now)
 	skill, _ := p.craftSkill.Level(r.CraftType)
+	cause := "craft:" + r.ID
+	var parents []lineage.Parent // VS13: exactly what this synthesis ate
 	if r.Crystal != "" {
 		removeItems(p, map[string]int{r.Crystal: 1}) // the crystal is spent no matter what
+		parents = append(parents, noteSpend(p, map[string]int{r.Crystal: 1}, cause)...)
 	}
 	res := craft.Synthesize(r, skill, env, gw.rng)
 	for _, n := range res.Notes {
@@ -321,7 +328,9 @@ func synthesizeOnce(p *player, r craft.Recipe) {
 	switch res.Outcome {
 	case craft.OutcomeSuccess:
 		removeItems(p, ings)
+		parents = append(parents, noteSpend(p, ings, cause)...)
 		p.inventory[res.ItemID] += res.Yield
+		noteCraft(p, res.ItemID, res.Yield, r.ID, parents)
 		qty := ""
 		if res.Yield > 1 {
 			qty = fmt.Sprintf(" x%d", res.Yield)
@@ -333,9 +342,11 @@ func synthesizeOnce(p *player, r craft.Recipe) {
 		}
 	case craft.OutcomeFail:
 		removeItems(p, res.Lost)
+		noteSpend(p, res.Lost, cause+":fail")
 		p.sendf("The synthesis fails. The %s is consumed%s.", itemName(r.Crystal), lostSummary(res.Lost))
 	case craft.OutcomeBreak:
 		removeItems(p, ings)
+		noteSpend(p, ings, cause+":break")
 		p.send(">>> BREAK! <<< The synthesis collapses -- the crystal and every ingredient are lost.")
 	}
 	if res.SkillGain > 0 && skill < craft.SkillCap {
