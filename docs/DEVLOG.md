@@ -71,7 +71,8 @@ Direction: *"wire it up to the server, i should have full command capabilities v
 - [x] **Camera** (PARENA, sv_camera.prn over stdlib/camera): wheel zoom, third person, click to move (left click on ground), WASD/arrive/stuck cancel, sniper disables it, right-drag orbit,
   fire turns to the nearest zombie. 17 headless checks.
 - [ ] Not exercised against the live server end to end (no SSO token on this box): the Go side and the wasm mailbox are tested separately; the host JS is syntax-checked and bundle-verified only.
-- [ ] Not done: click a zombie = attack target; crosshair still drawn in third person; no pinch/touch zoom buttons; no follow-style/recenter options (camera_follow_mod not linked).
+- [x] Click a zombie = attack target; crosshair hidden in third person; touch Zoom -/+ buttons (PARENA, SHANKPIT bundle).
+- [ ] Not done: no follow-style/recenter options (camera_follow_mod not linked); no pinch gesture.
 - [ ] The SURVIVAL chat panel is not yet shown in the Android app (rebuild the APK from SHANKPIT/android-netkit to pick up apps/netkit).
 
 ## 2026-11-28 (4) -- SURVIVAL is DragonsNShit: the value lands in the SHANKPHONE
