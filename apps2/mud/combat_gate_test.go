@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"dragonsnshit/apps2/mud/internal/burrowgen"
+)
 
 func TestSetJobBlockedReason(t *testing.T) {
 	cases := []struct {
@@ -23,7 +27,7 @@ func TestSetJobBlockedReason(t *testing.T) {
 
 func TestCombatTravelFailThreshold(t *testing.T) {
 	for roll := 1; roll <= 20; roll++ {
-		failed := roll <= combatTravelFailMax
+		failed := burrowgen.TravelRollFails(int32(roll))
 		if failed != (roll <= 4) {
 			t.Fatalf("roll %d", roll)
 		}

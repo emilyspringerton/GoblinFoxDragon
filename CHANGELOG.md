@@ -2712,3 +2712,6 @@
 - feat(mud): Flow is now pulled from IDUNA every 10s when the player has no unsynced local change
   (`reconcileFlow`), so hat-store purchases and designer earnings made on WOTAN show up in the
   MUD without reconnecting and a later local spend can no longer be silently rejected.
+
+## 2026-11-28
+- feat(mud): the setjob-in-town-only rule and the combat-travel gate (742 ms, d20, <=4 fails) now come from PARENA's WORLDMAP contract (stdlib/worldmap/wm_rules.prn), compiled to Go by BURROW into internal/burrowgen/wm_rules_gen.go, so the SHANKPIT client runs the same rules. A drift test regenerates and compares when a sibling PARENA and a burrow binary exist. (session: sess-20261128-0210-7f8701d8)

@@ -6118,10 +6118,12 @@ var enabledJobs = func() map[string]bool {
 // Combat gating (founder 2026-11-28): setjob only works in town; travelling out of combat is a
 // 742 ms wait then a d20, 4 or below = "Travel failed" and you stay in the same fight.
 const (
-	townZoneID          = 4 // New Handington
-	combatTravelDelay   = 742 * time.Millisecond
-	combatTravelFailMax = 4
+	townZoneID = 4 // New Handington
+	// The 742 ms wait and the d20 threshold live in the WORLDMAP contract (PARENA/stdlib/worldmap/wm_rules.prn), compiled
+	// to Go by BURROW, so the SHANKPIT client predicts with the same numbers.
 )
+
+var combatTravelDelay = time.Duration(burrowgen.TravelDelayMs()) * time.Millisecond
 
 var combatTravelRoll = func() int { return rand.Intn(20) + 1 }
 
@@ -6132,10 +6134,18 @@ func setJobBlockedReason(zoneID int, fighting bool) string {
 	if fighting {
 		return "You cannot change jobs in combat."
 	}
-	if zoneID != townZoneID {
+	if !burrowgen.JobChangeAllowed(zoneKind(zoneID), false) {
 		return "You can only change jobs in town."
 	}
 	return ""
+}
+
+// zoneKind maps a GFD zone id onto the contract's zone kinds (wm_rules.prn: 1 town, 2 field, 3 dungeon, 4 arena).
+func zoneKind(zoneID int) int32 {
+	if zoneID == townZoneID {
+		return 1
+	}
+	return 2
 }
 
 func cmdSetJob(p *player, jobID string) {
@@ -6393,7 +6403,7 @@ func cmdTravel(p *player, crystalID string) {
 			if p.homePoint.IsKO || p.zoneID != c.SourceScene {
 				return
 			}
-			if roll := combatTravelRoll(); roll <= combatTravelFailMax {
+			if roll := combatTravelRoll(); burrowgen.TravelRollFails(int32(roll)) {
 				p.sendf("Travel failed! (rolled %d)", roll)
 				p.prompt()
 				return
