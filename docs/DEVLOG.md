@@ -51,6 +51,10 @@ wm_rules.prn); BURROW compiles them to Go for the server (`apps2/mud/internal/bu
 - [ ] GFD as a top-level SHANKPIT menu item (wss://wotan.okemily.com/GFD/ws, IDUNA sign-in; server authoritative).
 - [ ] DragonsNShit: the same client as its own app through the Netkit Android app, delivered by the GFD repo CI.
 
+**Crafting / lineage** (entry (6))
+- [ ] Record the remaining material paths in the ledger (consumable use, trade, mog house, equip); GM grant command through ISSUE; ledger compaction.
+- [ ] Try the starter tier live: rabbit/worm/skeleton kills -> Rabbit-Hide set and Bone-Chip Knife, `provenance` after.
+
 **Infra / hygiene**
 - [ ] PRRJECT_FATBABY deploy.yml still dead GCP; deploy receivers have no CI tests; no alert when a deploy goes red.
 - [ ] Unrelated red workflows: IDUNA "IDUNA Construct", GFD "Factory" (serverctl.c `kill` implicit declaration).
@@ -58,6 +62,32 @@ wm_rules.prn); BURROW compiles them to Go for the server (`apps2/mud/internal/bu
 - [ ] Security: ~/github (plaintext token) and ~/var-20261128T021420Z-1-001.zip (plaintext secrets) are still on the box; revoke/delete.
 
 ---
+
+## 2026-11-28 (6) -- XP haircut, crafting progression, VS13 material lineage
+
+Direction: *"reduce all xp from mobs ... multiply by .618 and then multiply by .618 AGAIN"*, *"ADD SOME BASIC DROPS AND CRAFTABLE ITEMS I NEED PROGRESSION ALL I HAVE IS A SWORD
+THERE ARE RARE DROPS THAT MIGHT NOT BE RIGGED UP"*, plus the VS13 Source Material Lineage spec ("no artifact exists without origin").
+- [x] **XP x0.382** (6f5266a): `mobXP` in resolveKill, HNMs included, before party split and mod bonuses.
+- [x] **Progression audit**: 70 mob drops fed no recipe, including every first-zone drop and every legacy NM drop. (The uploaded gfd zip was two 0-byte
+  files from an unfinished GCS upload; nothing to restore from it.)
+- [x] **Starter tier** (65fcd21, scripts/gen_lore_items.py `starter_and_rare`): worm sinew -> Sinew Thread; rabbit hide -> Cured Rabbit Hide -> Rabbit-Hide Cap/Mitts/Jerkin;
+  bone chip -> Bone-Chip Knife/Hatchet; Sinew Shortbow; Whisker Earring; Pellet Charm; Bat-Wing Cape; Vole-Fur Boots. Lv 2-7, difficulty 1-8, crystals all drop in zones 0-3.
+- [x] **Rare drops rigged**: Wyrmund -> Wyrmund's Carapace, King-Sinew Bow; Lady Sanguine -> Sanguine Fang, Sanguine Choker; HQ crystals crack into 5;
+  Sunderworm brood -> Sunderworm Plate, Brood-Shell Helm, Sunderworm Core Ring; Owl Token (every Eastwind/Kuroshio NM) -> Owl-Token Signet (3), Parliament Mantle (5).
+  Legacy ids kept (renaming would orphan IDUNA stock: SetInventory is an upsert); the brood's two drops got display names.
+- [x] **VS13 lineage** (eec0908 server/lineage, 475c100 wiring). Done-definition status:
+  - [x] every material has an origin class: HARVEST, DROP, CRAFT, VENDOR, REWARD, TRANSFER, ISSUE (UNTRACKED only ever appears as a parent, never a source)
+  - [x] harvests (mine, fish) and drops (solo, treasure pool, steal, crisis shard) emit MaterialCreated with emitter + zone
+  - [x] crafting consumes real lots oldest-first (crystal included); the result's parents are those exact slices; fail/break losses are recorded
+  - [x] no spontaneous creation: CRAFT/TRANSFER without inputs and UNTRACKED as a source are refused
+  - [x] lineage queries: `provenance`, `provenance <item>`, `provenance lot <id>` (full tree), `provenance issues`
+  - [x] projection rebuild safe: var/material-ledger.jsonl is the truth, replayed at boot; tests replay and compare
+  - [~] governance issues audited: the ISSUE class and its listing exist, but there is no GM grant command yet to route through it
+- [ ] Not recorded yet (shows as untracked/phantom and is settled, never invented): consumable use, trades other than bazaar/AH, mog house is counted as held
+  but not evented, equip/unequip not evented, IDUNA inventory sync knows nothing about lots (a reconnect keeps lots because they're keyed by name).
+- [ ] Pre-ledger stock is UNTRACKED forever (no migration event; an ISSUE "migration" pass could adopt it if wanted).
+- [ ] Ledger file grows without bound; no snapshot/compaction yet. Owner key is the character name.
+- [ ] Not tried in the live game: Go tests only (drop -> craft -> trace end to end through openLootPool and cmdCraft).
 
 ## 2026-11-28 (5) -- SURVIVAL wired to the server; REDGARDEN camera and click to move
 
