@@ -1,44 +1,66 @@
-name: Build and push gfd image (auto-deploy)
+name: Deploy GFD to the game box
 
-# GFD auto-deploy (founder real-time 2026-10-16: "GFD needs auto deploy"). Every push to master
-# builds the gfd image (mud + server-go) via Cloud Build, tagged with the short commit SHA, with
-# Workload Identity auth (no stored key) -- same pattern as SHANKPIT/WOTAN/IDUNA. The in-cluster
-# gitops-autodeploy CronJob (EMILY/gitops/watch-tags.sh, GFD_TAG -> image `gfd`) notices the new
-# tag on its next poll, bumps tags.env, and gitops-sync applies it: no cluster credentials here.
-# The vars have in-workflow defaults (EMILY/gitops/CI_SETUP.md) so no repo Variables are needed.
+# GFD auto-deploy on the Vultr infra (founder 2026-10-16: "GFD needs auto deploy"; GCP gone 2026-11-26).
+# Every push to master: run the MUD + backend suites, build mud + server-go, and stream a release tarball over
+# SSH to play.okemily.com. The deploy key is bound to a forced command (ops/deploy/gfd-receive.sh), so all it
+# can do is hand over a release. The receiver installs it, restarts gfd-server-go + gfd-mud, health-checks,
+# and rolls back on failure. One-time setup: ops/deploy/README.md.
 on:
   push:
     branches: [master]
     paths-ignore: ['**.md', 'docs/**', 'docs2/**', 'apps2/battlegrounds_gui/**']
   workflow_dispatch: {}
 
+# Never cancel a deploy halfway through; queue the next one behind it.
 concurrency:
-  group: gfd-deploy-${{ github.ref }}
-  cancel-in-progress: true
+  group: gfd-deploy
+  cancel-in-progress: false
 
 permissions:
   contents: read
-  id-token: write
+
+env:
+  GFD_HOST: ${{ vars.GFD_DEPLOY_HOST || 'play.okemily.com' }}
+  # Pinned host key (both the name and the reserved IP 144.202.54.81 present this key). If the box is rebuilt,
+  # update it here, or set the GFD_DEPLOY_KNOWN_HOSTS repo variable to override.
+  GFD_KNOWN_HOSTS: ${{ vars.GFD_DEPLOY_KNOWN_HOSTS || 'play.okemily.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGVVKN0aWONQE1pLdY1ij8GWMqS17Q2lZu9GdzvNE7y4' }}
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test (gate the deploy on the MUD + backend suites)
-        uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: GOWORK=off go test ./apps2/mud/... ./server/...
 
-      - name: Auth to GCP (Workload Identity, no stored key)
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER || 'projects/532442865445/locations/global/workloadIdentityPools/github/providers/github' }}
-          service_account: ${{ vars.GCP_CI_SERVICE_ACCOUNT || 'github-ci@project-d24a71e9-2daf-4b2d-917.iam.gserviceaccount.com' }}
+      - name: Test (gate the deploy on the MUD + backend suites)
+        run: GOWORK=off go test ./apps2/mud/... ./server/...
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build release
+        run: |
+          set -euo pipefail
+          rel="$RUNNER_TEMP/rel"; mkdir -p "$rel/bin" "$rel/ops"
+          GOWORK=off CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$rel/bin/mud" ./apps2/mud
+          GOWORK=off CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$rel/bin/server-go" ./apps2/server-go
+          cp -r data "$rel/data"
+          cp -r ops/genesis "$rel/ops/genesis"
+          git rev-parse HEAD > "$rel/REVISION"
+          tar -czf "$RUNNER_TEMP/gfd-release.tgz" -C "$rel" .
+          ls -l "$RUNNER_TEMP/gfd-release.tgz"
 
-      - name: Build + push
-        run: scripts/build-image.sh "$(git rev-parse --short HEAD)"
+      - name: Ship to the game box
+        env:
+          DEPLOY_KEY: ${{ secrets.GFD_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::GFD_DEPLOY_SSH_KEY secret is not set -- see ops/deploy/README.md"; exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/gfd_deploy && chmod 600 ~/.ssh/gfd_deploy
+          printf '%s\n' "$GFD_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/gfd_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=15 "root@$GFD_HOST" < "$RUNNER_TEMP/gfd-release.tgz"
