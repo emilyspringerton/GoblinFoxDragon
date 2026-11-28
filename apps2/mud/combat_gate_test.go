@@ -36,3 +36,11 @@ func TestCombatTravelFailThreshold(t *testing.T) {
 		t.Fatalf("delay %v", combatTravelDelay)
 	}
 }
+
+func TestMobXPHaircut(t *testing.T) {
+	for raw, want := range map[int]int{0: 0, 1: 1, 100: 38, 1000: 381, 45000: 17186} {
+		if got := mobXP(raw); got != want {
+			t.Errorf("mobXP(%d) = %d, want %d", raw, got, want)
+		}
+	}
+}

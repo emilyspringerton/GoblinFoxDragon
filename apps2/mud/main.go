@@ -103,6 +103,9 @@ const (
 
 	// XP awarded per kill = mob.MaxHP * xpPerHP.
 	xpPerHP = 10
+	// Founder 2026-11-28: "mobs give too much experience ... multiply the xp by .618 and then by .618 AGAIN". Applied to every mob kill
+	// (HNMs included) before bonuses, and to the XP the `consider`/info line shows.
+	xpHaircut = 0.618 * 0.618
 	// Range within which party members receive XP (same zone = always in range).
 	partyXPRange = 99999.0
 )
@@ -1286,6 +1289,17 @@ func initWorld() *world {
 
 // ── XP helpers ────────────────────────────────────────────────────────────────
 
+// mobXP is the experience a mob kill is worth after the phi-squared haircut (never less than 1).
+func mobXP(raw int) int {
+	if raw <= 0 {
+		return 0
+	}
+	if v := int(float64(raw) * xpHaircut); v >= 1 {
+		return v
+	}
+	return 1
+}
+
 // awardXP grants xpAmount to p, applying field manual bonus for their zone.
 // Must be called with gw.mu held.
 func awardXP(p *player, baseXP int, now time.Time) {
@@ -1349,6 +1363,7 @@ func resolveKill(p *player, killedMob *mob.Mob, reg *mob.Registry, now time.Time
 		baseXP = d.XP // a fixed, sane award instead of HP*10
 		hnmKilled(d, p.name, now)
 	}
+	baseXP = mobXP(baseXP)
 
 	// GFD-x-123/124: real mod event broker "mob.death" publish -- any subscribed mod can react
 	// to a kill with a real, typed I32 decision. Real content today: the "nm-" ID prefix is the
@@ -4878,7 +4893,7 @@ func cmdMobs(p *player) {
 	for _, id := range ids {
 		m, _ := reg.Get(id)
 		p.sendf("  %-22s  kind=%-8s  hp=%d/%d  state=%s  XP=%d",
-			id, m.Label(), m.HP, m.MaxHP, m.State, m.MaxHP*xpPerHP)
+			id, m.Label(), m.HP, m.MaxHP, m.State, mobXP(m.MaxHP*xpPerHP))
 	}
 	p.prompt()
 }
