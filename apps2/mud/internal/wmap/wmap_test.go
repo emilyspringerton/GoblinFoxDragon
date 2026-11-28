@@ -93,3 +93,42 @@ func TestCityWmapMatchesPhysicsAndTelecrystalRegistry(t *testing.T) {
 		}
 	}
 }
+
+// SURVIVAL (the SHANKPHONE's DragonsNShit) authors its telecrystals in the same WORLDMAP v1 format. PARENA owns the file; this test
+// is the Go reader proving it is one contract with two readers (PARENA's generator is the other). Skipped without a sibling PARENA.
+func TestSurvivalCityWmapParsesAsWorldmap(t *testing.T) {
+	f, err := os.Open("../../../../../PARENA/stdlib/shankpit_survival/survival_city.wmap")
+	if err != nil {
+		t.Skip("no sibling PARENA checkout")
+	}
+	defer f.Close()
+	m, err := Parse(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Zones) != 1 {
+		t.Fatalf("zones = %d", len(m.Zones))
+	}
+	z := m.Zones[0]
+	if len(z.Crystals) != 4 {
+		t.Fatalf("crystals = %d", len(z.Crystals))
+	}
+	free := 0
+	for _, c := range z.Crystals {
+		if c.Dest != z.ID {
+			t.Errorf("%s hops out of the zone", c.ID)
+		}
+		if c.Cost == 0 {
+			free++
+		}
+		if c.CommitMs <= 0 || c.CommitMs > c.TotalMs {
+			t.Errorf("%s commit %d total %d", c.ID, c.CommitMs, c.TotalMs)
+		}
+	}
+	if free != 2 {
+		t.Errorf("free return crystals = %d, want 2", free)
+	}
+}

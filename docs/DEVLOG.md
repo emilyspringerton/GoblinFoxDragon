@@ -23,7 +23,7 @@ wm_rules.prn); BURROW compiles them to Go for the server (`apps2/mud/internal/bu
 - [ ] Lobby: `--level maps/gfd_city.wmap` smoke run; draw crystal rings + "G: <prompt>"; read G; run `crystal_widgets_tick`.
 - [ ] Mesh override native draw: scale the picked LOD to the box, normal-map shading (packages/render/material_shaders.h), `mesh_lod_pick` by distance.
 
-**Telecrystals**
+**Telecrystals** (SURVIVAL plays them offline now: see entry (4))
 - [ ] GFD server endpoint for a cast request: validate against server/telecrystal's registry, charge the cost, return destination + spawner.
 - [ ] Client sends the request and hops scene on the server's OK.
 - [ ] Widget packet for networked play (crystals, like all widgets, are single-player-authority in the lobby today).
@@ -58,6 +58,27 @@ wm_rules.prn); BURROW compiles them to Go for the server (`apps2/mud/internal/bu
 - [ ] Security: ~/github (plaintext token) and ~/var-20261128T021420Z-1-001.zip (plaintext secrets) are still on the box; revoke/delete.
 
 ---
+
+## 2026-11-28 (4) -- SURVIVAL is DragonsNShit: the value lands in the SHANKPHONE
+
+Direction: *"SURVIVAL is now the code name for DragonsNShit ... deliver the value there ... integrate it with GFD via the REDGARDEN SHANKPIT GFD
+unification plan ... deliver the value we have just built into the survival mode of the shank phone."* SURVIVAL = the SHANKPHONE's Survival button
+(`survival.wasm`, PARENA `stdlib/shankpit_survival/` on the shankpit-460 engine: waves, zombies, guns, chests, trees/wood, barricades). It is the
+shipping client, so this is where the contract has to be *played*, not just parsed.
+- [x] **Telecrystals in SURVIVAL** (PARENA 25b5845). `survival_city.wmap` (WORLDMAP v1, 4 crystals: two plaza hubs, two free returns) ->
+  `tools/sv_wmap_gen.py` -> `sv_crystal_data.prn`; `sv_crystal.prn` is the mod. All rules are `stdlib/worldmap/wm_rules.prn`, the file the GFD server
+  compiles to Go: ring, jump at COMMIT (not total), 1.5 slack interrupt, 250 ms re-cast guard, and **GFD's travel-from-combat gate** (fight = a living
+  zombie within 45; +742 ms, d20 <= 4 fizzles, nothing charged). Cost is wood, charged at commit. 55 headless checks (was 40) incl. both d20 outcomes.
+- [x] **Teleport touch button** (PARENA d75c3a8, `nk_garage` button 8 = G) and the regenerated bundle in SHANKPIT `apps/netkit` (a8bdb49; verify-web-bundle passes).
+- [x] **One contract, two readers**: GFD's Go `wmap.Parse`/`Validate` accept PARENA's `survival_city.wmap` (`TestSurvivalCityWmapParsesAsWorldmap`).
+- [x] Toolchain on this box: LLVM 18 (apt debs unpacked to `~/.local/opt/llvm-toolchain`, no root) + node 24 (`~/.local/opt/node`) -- the PARENA wasm builds work here now.
+- [ ] **No GFD server round trip.** The wasm imports nothing, so a cast cannot ask the registry; the host (nk-host) would carry it. Until then SURVIVAL's
+  crystals are offline, wood-priced, and trust the client.
+- [ ] Mesh skins are not in SURVIVAL (software rasteriser; the `.smsh` LODs + object-space normal map from SHANKPIT's pipeline have no wasm consumer).
+- [ ] The GFD town (`city.wmap`, 54 boxes) is not a SURVIVAL map: SURVIVAL still builds sv_city. A `box`-reading generator would let it host any `.wmap`.
+- [ ] GFD job stats (`stats_bridge.prn`) are not applied to the SURVIVAL hero.
+- [ ] The C client's SURVIVAL (`apps/lobby --survival`) has no crystals (needs SDL2 to build; the widget crystals exist, the lobby wiring is the blocked item above).
+- [ ] The Android app still ships as SHANKPHONE; the separate **DragonsNShit** app (own package id) is not built.
 
 ## 2026-11-28 (3) -- NOCK widgets, telecrystals as widgets, mesh override with normal-map baking and LOD
 
