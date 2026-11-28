@@ -74,3 +74,28 @@ func WithinBound(x float32, z float32, bound float32) bool {
 		return v
 	}(z) <= bound))
 }
+
+func RingPad() float32 {
+	return 1.5
+}
+
+func CrystalInRing(px float32, pz float32, cx float32, cz float32, r float32) bool {
+	return PointInCircle(px, pz, cx, cz, r)
+}
+
+func CrystalStillInRing(px float32, pz float32, cx float32, cz float32, r float32) bool {
+	return PointInCircle(px, pz, cx, cz, (r + 1.5))
+}
+
+func CastCommits(elapsed_ms int32, commit_ms int32) bool {
+	return (elapsed_ms >= commit_ms)
+}
+
+func CastInterrupted(elapsed_ms int32, commit_ms int32, still_inside bool) bool {
+	return func() any {
+		if still_inside {
+			return bool(false)
+		}
+		return bool((elapsed_ms < commit_ms))
+	}().(bool)
+}

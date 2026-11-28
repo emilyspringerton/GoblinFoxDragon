@@ -33,6 +33,16 @@ type Portal struct {
 	X, Z, R, DX, DZ float32
 	Dest            int
 }
+
+// Crystal is a telecrystal: stand in the ring, press G, the jump fires at CommitMs (wm_rules: cast-commits).
+type Crystal struct {
+	ID                      string
+	X, Z, R                 float32
+	Dest                    int
+	DX, DZ, Yaw             float32
+	Cost, TotalMs, CommitMs int
+	Prompt                  string
+}
 type NPC struct {
 	ID   string
 	X, Z float32
@@ -49,6 +59,7 @@ type Zone struct {
 	NPCs      []NPC
 	Exits     []Exit
 	Portals   []Portal
+	Crystals  []Crystal
 }
 type Map struct {
 	Version int // 0 = legacy .map (one implicit arena zone)
@@ -169,6 +180,25 @@ func Parse(r io.Reader) (*Map, error) {
 				return nil, fmt.Errorf("line %d: bad portal", n)
 			}
 			cur().Portals = append(cur().Portals, Portal{v[0], v[1], v[2], float32(mustF(f[5])), float32(dz), d})
+		case "crystal":
+			if len(f) < 13 {
+				return nil, fmt.Errorf("line %d: crystal <id> x z r dest dx dz yaw cost total commit prompt", n)
+			}
+			v, err := nums(2, 3)
+			if err != nil {
+				return nil, err
+			}
+			w, err := nums(6, 3)
+			if err != nil {
+				return nil, err
+			}
+			ints := make([]int, 4)
+			for i, idx := range []int{5, 9, 10, 11} {
+				if ints[i], err = strconv.Atoi(f[idx]); err != nil {
+					return nil, fmt.Errorf("line %d: bad integer %q", n, f[idx])
+				}
+			}
+			cur().Crystals = append(cur().Crystals, Crystal{f[1], v[0], v[1], v[2], ints[0], w[0], w[1], w[2], ints[1], ints[2], ints[3], strings.Join(f[12:], " ")})
 		default:
 			return nil, fmt.Errorf("line %d: unknown entry %q", n, f[0])
 		}
@@ -178,8 +208,11 @@ func Parse(r io.Reader) (*Map, error) {
 
 func mustF(s string) float64 { v, _ := strconv.ParseFloat(s, 32); return v }
 
-// Validate applies the contract's rules to every zone.
-func (m *Map) Validate() error {
+// Validate applies the contract's rules to every zone. Portals and crystals must land in a zone this map declares.
+func (m *Map) Validate() error { return m.ValidateAgainst(nil) }
+
+// ValidateAgainst is Validate for a map that is one file of a larger world: destinations also count if listed in known.
+func (m *Map) ValidateAgainst(known map[int]bool) error {
 	if len(m.Zones) == 0 {
 		return fmt.Errorf("no zones")
 	}
@@ -210,8 +243,16 @@ func (m *Map) Validate() error {
 	}
 	for _, z := range m.Zones {
 		for _, p := range z.Portals {
-			if !seen[p.Dest] {
+			if !seen[p.Dest] && !known[p.Dest] {
 				return fmt.Errorf("zone %d: portal to unknown zone %d", z.ID, p.Dest)
+			}
+		}
+		for _, c := range z.Crystals {
+			if !seen[c.Dest] && !known[c.Dest] {
+				return fmt.Errorf("zone %d: crystal %s to unknown zone %d", z.ID, c.ID, c.Dest)
+			}
+			if !burrowgen.WithinBound(c.X, c.Z, z.Bound) || c.CommitMs > c.TotalMs {
+				return fmt.Errorf("zone %d: crystal %s out of bound or commit after total", z.ID, c.ID)
 			}
 		}
 	}
