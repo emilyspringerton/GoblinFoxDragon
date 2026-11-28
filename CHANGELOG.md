@@ -1,5 +1,9 @@
 ## 2026-11-28
 
+- feat(mud): `setjob` only works in town (New Handington) and never in combat. `travel` during combat waits 742 ms, rolls a d20, and a 4 or below prints "Travel failed!" and leaves you in the same fight. New characters already default to WAR (MUD, server-go and IDUNA all do).
+
+## 2026-11-28
+
 - ci(deploy): **auto-deploy to the Vultr game box** (founder: "ensure that auto deploys are set up"; GCP is gone, so the old Cloud Build + Workload Identity `deploy.yml` was dead). Every code push to master runs the MUD + backend suites, builds `mud` + `server-go`, and streams a release tarball over SSH to `play.okemily.com`. The deploy key is a forced command bound to `ops/deploy/gfd-receive.sh`, which validates the tarball (no links, expected layout only), backs up the live release to `.prev/`, installs it, restarts `gfd-server-go` + `gfd-mud`, health-checks telnet 2323 / web 8480 / worldapi 7070, and rolls back on failure. `var/` is never touched. Tested locally against fake systemd: rollback, success and hostile-tarball paths. **Not live until the one-time setup in `ops/deploy/README.md` is done** (deploy key on the box + `GFD_DEPLOY_SSH_KEY` repo secret).
 
 ## 2026-10-19

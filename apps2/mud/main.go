@@ -814,17 +814,18 @@ func initTRAPXCity() {
 // ── player ────────────────────────────────────────────────────────────────────
 
 type player struct {
-	slot         string
-	name         string
-	zoneID       int
-	pos          mob.Pos
-	hp, maxHP    int
-	mp, maxMP    int
-	tp           *combatTp.TPState
-	statFX       *status.Stack
-	combat       *mob.PlayerCombat
-	miningSkill  float64
-	fishingSkill float64
+	slot          string
+	name          string
+	zoneID        int
+	pos           mob.Pos
+	hp, maxHP     int
+	mp, maxMP     int
+	tp            *combatTp.TPState
+	statFX        *status.Stack
+	combat        *mob.PlayerCombat
+	travelPending bool // a combat travel roll is in flight
+	miningSkill   float64
+	fishingSkill  float64
 	// syncedMiningSkill/syncedFishingSkill (2026-09-12, founder real-time: "can we make sure
 	// fishing skill persists too?") mirror headlessSyncedLevel/XP/Flow's own real delta-sync
 	// shape, applied to gather skills -- see char_progress_sync.go's syncGatherSkills. Unlike
@@ -6114,7 +6115,35 @@ var enabledJobs = func() map[string]bool {
 	return m
 }()
 
+// Combat gating (founder 2026-11-28): setjob only works in town; travelling out of combat is a
+// 742 ms wait then a d20, 4 or below = "Travel failed" and you stay in the same fight.
+const (
+	townZoneID          = 4 // New Handington
+	combatTravelDelay   = 742 * time.Millisecond
+	combatTravelFailMax = 4
+)
+
+var combatTravelRoll = func() int { return rand.Intn(20) + 1 }
+
+func inCombat(p *player) bool { return p.combat != nil && p.combat.TargetMobID != "" }
+
+// setJobBlockedReason returns "" when changing job is allowed, else the message to show.
+func setJobBlockedReason(zoneID int, fighting bool) string {
+	if fighting {
+		return "You cannot change jobs in combat."
+	}
+	if zoneID != townZoneID {
+		return "You can only change jobs in town."
+	}
+	return ""
+}
+
 func cmdSetJob(p *player, jobID string) {
+	if msg := setJobBlockedReason(p.zoneID, inCombat(p)); msg != "" {
+		p.send(msg)
+		p.prompt()
+		return
+	}
 	if p.homePoint.IsKO {
 		p.send("You cannot change jobs while KO'd.")
 		p.prompt()
@@ -6346,6 +6375,38 @@ func cmdTravel(p *player, crystalID string) {
 		p.prompt()
 		return
 	}
+	if inCombat(p) {
+		// Combat travel: 742 ms channel, then a d20; 4 or below fails and you stay in the fight.
+		if p.travelPending {
+			p.send("You are already trying to travel.")
+			p.prompt()
+			return
+		}
+		p.travelPending = true
+		p.send("You try to break away from combat and reach the crystal...")
+		p.prompt()
+		go func() {
+			time.Sleep(combatTravelDelay)
+			gw.mu.Lock() // handle() is not on this goroutine's stack, so taking the lock here is correct
+			defer gw.mu.Unlock()
+			p.travelPending = false
+			if p.homePoint.IsKO || p.zoneID != c.SourceScene {
+				return
+			}
+			if roll := combatTravelRoll(); roll <= combatTravelFailMax {
+				p.sendf("Travel failed! (rolled %d)", roll)
+				p.prompt()
+				return
+			}
+			finishTravel(p, c)
+		}()
+		return
+	}
+	finishTravel(p, c)
+}
+
+// finishTravel deducts the crystal's cost and moves the player. Caller must hold gw.mu.
+func finishTravel(p *player, c telecrystal.Crystal) {
 	// Deduct cost and teleport.
 	p.flow -= c.CastCost
 	p.sendf("The crystal resonates... you are transported to %s! (-%d Flow)", c.TargetName, c.CastCost)
