@@ -13,6 +13,12 @@ Every push to `master` (code, not docs) runs `.github/workflows/deploy.yml`:
 `/srv/games/gfd/var` (characters, player ids, the ssh host key) is never touched. The live commit is in
 `/srv/games/gfd/REVISION`.
 
+## Status
+
+2026-11-28: box side done. `gfd-receive` is installed, and the `gfd-ci-deploy` key is in root's `authorized_keys` as a forced
+command (a backup of the old file is at `authorized_keys.bak-20261128`). A manual deploy over that key shipped `ea32c31`
+and passed the health check. **Remaining:** the `GFD_DEPLOY_SSH_KEY` repo secret (step 3).
+
 ## One-time setup (founder: needs root on the game box and admin on the GitHub repo)
 
 ```bash
