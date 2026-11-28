@@ -59,6 +59,21 @@ wm_rules.prn); BURROW compiles them to Go for the server (`apps2/mud/internal/bu
 
 ---
 
+## 2026-11-28 (5) -- SURVIVAL wired to the server; REDGARDEN camera and click to move
+
+Direction: *"wire it up to the server, i should have full command capabilities via the chat log"*, then *"bring in the REDGARDEN OG DNA ... click to move
+... mouse wheel should zoom out ... disabled for abilities with a right click (sniper) ... camera adjustable like GFD OG (C)"*.
+- [x] **Server round trip** (GFD 1a1d511 `apps2/mud/svtravel.go`; PARENA mailbox; SHANKPIT bundle 3554e11). `svtravel <id> <x> <z> <fight>` -> `SVTRAVEL OK|FIZZLE|NO`.
+  The server owns existence, ring (+1.5 slack), 250 ms guard, Flow cost (charged on a jump only), destination, and the combat gate (742 ms + d20 via burrowgen).
+  `data/maps/survival_city.wmap` is a copy of PARENA's, drift-tested. Trust boundary: position and fight flag are client-reported (documented in svtravel.go).
+- [x] **Chat log = full commands.** SURVIVAL's Chat button: every line goes unchanged to the live GFD connection (signed in over wss, auto-resumed, or the guest session
+  the GFD tab opened); the MUD's lines come back. Not connected = the log says so; casts fall back to the offline wood rules.
+- [x] **Camera** (PARENA, sv_camera.prn over stdlib/camera): wheel zoom, third person, click to move (left click on ground), WASD/arrive/stuck cancel, sniper disables it, right-drag orbit,
+  fire turns to the nearest zombie. 17 headless checks.
+- [ ] Not exercised against the live server end to end (no SSO token on this box): the Go side and the wasm mailbox are tested separately; the host JS is syntax-checked and bundle-verified only.
+- [ ] Not done: click a zombie = attack target; crosshair still drawn in third person; no pinch/touch zoom buttons; no follow-style/recenter options (camera_follow_mod not linked).
+- [ ] The SURVIVAL chat panel is not yet shown in the Android app (rebuild the APK from SHANKPIT/android-netkit to pick up apps/netkit).
+
 ## 2026-11-28 (4) -- SURVIVAL is DragonsNShit: the value lands in the SHANKPHONE
 
 Direction: *"SURVIVAL is now the code name for DragonsNShit ... deliver the value there ... integrate it with GFD via the REDGARDEN SHANKPIT GFD
