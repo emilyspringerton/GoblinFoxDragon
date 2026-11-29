@@ -1,5 +1,6 @@
 ## 2026-11-29
 
+- feat(mud): **server-authoritative mobs for SURVIVAL** (the SHANKPHONE's zombie game). A SURVIVAL client reports its hero with `svpos <x> <z>`; the server keeps it inside the zone and limits how far it can move per report (clamped and answered with `SVPOS`). Every 1 Hz tick, and on arriving in a zone, the client gets `SVMOBS <zone> <entries>`: the nearest 9 live mobs with id, position, HP, chase state and name. Mobs chase and hit at the reported position on the server's own clock. `attack` walks a SURVIVAL hero to melee range instead of onto the mob, and an exact id now beats a prefix (`worm-1` no longer hits `worm-10`). Telnet players never see the stream. Shared arithmetic: PARENA `stdlib/worldmap/wm_mobsync.prn`, compiled to Go with burrow (`apps2/mud/svmobs.go`, `internal/burrowgen/wm_mobsync_gen.go`).
 - feat(mud): **job change takes off gear the new job is too low to wear.** Each job has its own level, so a Lv.30 WAR switching to a first-time Lv.1 RDM used to keep wearing Lv.30 gear. `setjob` now moves every item whose required level is above the new job's level back to the bag (saved to IDUNA, same as `unequip`) and names each one. Items with no level requirement stay on. (`apps2/mud/job_gear_gate.go`)
 - feat(mud): **level up refills HP and MP.** A ding now sets HP and MP to the new maxima.
 

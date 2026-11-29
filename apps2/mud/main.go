@@ -835,6 +835,9 @@ type player struct {
 	combat        *mob.PlayerCombat
 	travelPending bool      // a combat travel roll is in flight
 	svPending     bool      // a SURVIVAL crystal cast is waiting out the combat delay
+	svSync        bool      // svmobs.go: this connection is SURVIVAL (svpos seen): it gets SVMOBS every tick
+	svZone        int       // the zone the last SVMOBS / arrival was for
+	svPosAt       time.Time // when the last svpos landed (the speed rule's dt)
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64
 	fishingSkill  float64
@@ -1757,6 +1760,7 @@ func gameLoop() {
 	for range ticker.C {
 		gw.mu.Lock()
 		tickAll()
+		svBroadcastMobs()
 		gw.mu.Unlock()
 	}
 }
@@ -2819,6 +2823,8 @@ func handle(p *player, line string) {
 		cmdCrystals(p)
 	case "svtravel":
 		cmdSVTravel(p, args)
+	case "svpos":
+		cmdSVPos(p, args, time.Now())
 	case "travel":
 		if len(args) < 1 {
 			p.send("Usage: travel <crystal-id>")
@@ -3791,7 +3797,18 @@ func cmdBattlegrounds(p *player) {
 func cmdAttack(p *player, target string) {
 	reg := gw.mobRegs[p.zoneID]
 	var found *mob.Mob
+	// An exact id wins over a prefix (SURVIVAL sends the exact id it drew: "worm-1" must not hit "worm-10").
 	for _, id := range reg.All() {
+		if m, ok := reg.Get(id); ok && m.State != mob.StateDead &&
+			(strings.EqualFold(id, target) || strings.EqualFold(displayMobID(id), target)) {
+			found = m
+			break
+		}
+	}
+	for _, id := range reg.All() {
+		if found != nil {
+			break
+		}
 		m, _ := reg.Get(id)
 		if strings.HasPrefix(strings.ToLower(id), strings.ToLower(target)) ||
 			strings.HasPrefix(strings.ToLower(displayMobID(id)), strings.ToLower(target)) ||
@@ -3822,7 +3839,9 @@ func cmdAttack(p *player, target string) {
 	// minimal fix that doesn't require a whole new intra-zone movement system
 	// (none exists today -- n/s/e/w already means zone-to-zone travel).
 	if mob.Dist(p.pos, found.Pos) > mob.DefaultPlayerMeleeRange {
-		p.pos = found.Pos
+		if !svApproach(p, found) {
+			p.pos = found.Pos
+		}
 		p.sendf("You close the distance to %s.", found.ID)
 	}
 	p.combat.TargetMobID = found.ID
