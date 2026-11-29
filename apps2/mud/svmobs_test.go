@@ -44,7 +44,7 @@ func TestSVPos_ArrivalSendsTheZoneMobsInSurvivalUnits(t *testing.T) {
 	p, out, _ := svWorld(t)
 	cmdSVPos(p, []string{"0", "0"}, time.Now())
 	got := strings.TrimSpace(out.String())
-	want := "SVMOBS 0 worm-1,120.0,0.0,40,50,0,worm;worm-10,0.0,240.0,50,50,0,worm"
+	want := "SVMOBS 0 worm-1,100.0,0.0,40,50,0,worm;worm-10,0.0,200.0,50,50,0,worm"
 	if got != want {
 		t.Fatalf("arrival snapshot\n got %q\nwant %q", got, want)
 	}
@@ -58,12 +58,12 @@ func TestSVPos_ATeleportingReportIsClampedAndCorrected(t *testing.T) {
 	t0 := time.Now()
 	cmdSVPos(p, []string{"0", "0"}, t0)
 	out.Reset()
-	cmdSVPos(p, []string{"400", "0"}, t0.Add(500*time.Millisecond)) // 33 GFD units in half a second
-	// reach = slack 4 + speed 8 * 0.5 s = 8 GFD units = 96 SURVIVAL units
+	cmdSVPos(p, []string{"400", "0"}, t0.Add(500*time.Millisecond)) // 40 GFD units in half a second
+	// reach = slack 4 + speed 8 * 0.5 s = 8 GFD units = 80 SURVIVAL units
 	if p.pos.X < 7.99 || p.pos.X > 8.01 || p.pos.Z != 0 {
 		t.Fatalf("server position after a teleport claim = (%v,%v), want (8,0)", p.pos.X, p.pos.Z)
 	}
-	if !strings.Contains(out.String(), "SVPOS 96.0 0.0") {
+	if !strings.Contains(out.String(), "SVPOS 80.0 0.0") {
 		t.Fatalf("expected a SVPOS correction, got %q", out.String())
 	}
 }
@@ -73,7 +73,7 @@ func TestSVPos_AnHonestWalkIsAccepted(t *testing.T) {
 	t0 := time.Now()
 	cmdSVPos(p, []string{"0", "0"}, t0)
 	out.Reset()
-	cmdSVPos(p, []string{"24", "12"}, t0.Add(250*time.Millisecond))
+	cmdSVPos(p, []string{"20", "10"}, t0.Add(250*time.Millisecond))
 	if p.pos.X != 2 || p.pos.Z != 1 {
 		t.Fatalf("pos = (%v,%v), want (2,1)", p.pos.X, p.pos.Z)
 	}
@@ -92,7 +92,7 @@ func TestSVBroadcast_ZoneChangeByCommandSendsPositionAndTheNewZone(t *testing.T)
 	out.Reset()
 	svBroadcastMobs()
 	got := out.String()
-	if !strings.Contains(got, "SVPOS 0.0 0.0") || !strings.Contains(got, "SVMOBS 1 rabbit-0,180.0,60.0,20,20,0,rabbit") {
+	if !strings.Contains(got, "SVPOS 0.0 0.0") || !strings.Contains(got, "SVMOBS 1 rabbit-0,150.0,50.0,20,20,0,rabbit") {
 		t.Fatalf("after a zone change: %q", got)
 	}
 }
@@ -111,7 +111,7 @@ func TestSVMobs_ChasingStateAndNameSeparatorsAreSafe(t *testing.T) {
 	m.State = mob.StatePursuing
 	m.DisplayName = "Worm; the, Big"
 	line := svMobsLine(p)
-	if !strings.Contains(line, "worm-1,120.0,0.0,40,50,1,Worm  the  Big;") {
+	if !strings.Contains(line, "worm-1,100.0,0.0,40,50,1,Worm  the  Big;") {
 		t.Fatalf("line = %q", line)
 	}
 }
@@ -127,7 +127,7 @@ func TestCmdAttack_SurvivalHeroStopsAtMeleeRangeAndExactIDWins(t *testing.T) {
 	if p.pos.X != 7.5 || p.pos.Z != 0 {
 		t.Fatalf("hero at (%v,%v), want 2.5 short of the worm at (7.5,0)", p.pos.X, p.pos.Z)
 	}
-	if !strings.Contains(out.String(), "SVPOS 90.0 0.0") {
+	if !strings.Contains(out.String(), "SVPOS 75.0 0.0") {
 		t.Fatalf("no SVPOS after the approach: %q", out.String())
 	}
 }

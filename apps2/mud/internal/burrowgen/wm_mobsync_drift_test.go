@@ -29,7 +29,7 @@ func TestWmMobsyncGeneratedFileIsCurrent(t *testing.T) {
 }
 
 func TestWmMobsyncContract(t *testing.T) {
-	if MsToSv(10) != 120 || MsToGfd(120) != 10 || MsClamp(50) != 34 || MsClamp(-50) != -34 {
+	if MsToSv(10) != 100 || MsToGfd(100) != 10 || MsClamp(50) != 40 || MsClamp(-50) != -40 {
 		t.Fatal("scale / square")
 	}
 	if MsMaxStep(0.5) != 8 || MsMaxStep(9) != 20 || !MsStepOk(6, 0, 0.5) || MsStepOk(9, 0, 0.5) {

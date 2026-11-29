@@ -3,29 +3,29 @@
 package burrowgen
 
 func MsScale() float32 {
-	return 12.0
+	return 10.0
 }
 
 func MsToSv(g float32) float32 {
-	return (g * 12.0)
+	return (g * 10.0)
 }
 
 func MsToGfd(s float32) float32 {
-	return (s / 12.0)
+	return (s / 10.0)
 }
 
 func MsZoneHalf() float32 {
-	return 34.0
+	return 40.0
 }
 
 func MsClamp(v float32) float32 {
 	return func() any {
-		if v < -34.0 {
-			return float32(-34.0)
+		if v < -40.0 {
+			return float32(-40.0)
 		}
 		return float32(func() any {
-			if v > 34.0 {
-				return float32(34.0)
+			if v > 40.0 {
+				return float32(40.0)
 			}
 			return float32(v)
 		}().(float32))
