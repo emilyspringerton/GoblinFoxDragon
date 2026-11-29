@@ -1338,6 +1338,7 @@ func awardXP(p *player, baseXP int, now time.Time) {
 	}
 	if leveled {
 		applyJobStats(p)
+		refillOnLevelUp(p)
 		p.sendf("  >>> LEVEL UP! You are now level %d! (HP: %d/%d  MP: %d/%d) <<<",
 			p.charXP.Level, p.hp, p.maxHP, p.mp, p.maxMP)
 		broadcastZoneNoLock(p.zoneID, fmt.Sprintf(">>> %s reaches level %d! <<<", p.name, p.charXP.Level), p.slot)
@@ -6237,6 +6238,9 @@ func cmdSetJob(p *player, jobID string) {
 		p.charJob.MainLvl = p.charXP.Level
 	}
 	p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
+	// Gear the new job's level can't wear goes back to the bag (job_gear_gate.go), before
+	// applyJobStats so its HP/MP bonuses drop out of the new maxima.
+	removedGear := unequipOverLevel(p)
 	applyJobStats(p)
 	// Restore HP to full on job change (FFXI-style rest at moogle).
 	p.hp = p.maxHP
@@ -6267,6 +6271,9 @@ func cmdSetJob(p *player, jobID string) {
 		mpStr = "MP: --  (melee job)"
 	}
 	p.sendf("Job changed to %s. Lv.%d  HP: %d  %s", jobID, p.charXP.Level, p.maxHP, mpStr)
+	for _, name := range removedGear {
+		p.sendf("  Unequipped %s (level too high for %s Lv.%d).", name, jobID, p.charXP.Level)
+	}
 	p.prompt()
 }
 

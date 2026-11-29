@@ -1,3 +1,8 @@
+## 2026-11-29
+
+- feat(mud): **job change takes off gear the new job is too low to wear.** Each job has its own level, so a Lv.30 WAR switching to a first-time Lv.1 RDM used to keep wearing Lv.30 gear. `setjob` now moves every item whose required level is above the new job's level back to the bag (saved to IDUNA, same as `unequip`) and names each one. Items with no level requirement stay on. (`apps2/mud/job_gear_gate.go`)
+- feat(mud): **level up refills HP and MP.** A ding now sets HP and MP to the new maxima.
+
 ## 2026-11-28
 
 - feat(mud): `setjob` only works in town (New Handington) and never in combat. `travel` during combat waits 742 ms, rolls a d20, and a 4 or below prints "Travel failed!" and leaves you in the same fight. New characters already default to WAR (MUD, server-go and IDUNA all do).
