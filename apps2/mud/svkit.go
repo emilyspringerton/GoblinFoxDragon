@@ -1,0 +1,337 @@
+package main
+
+// svkit.go -- what SURVIVAL's FFXI-style menu, action bars and unit frames are built from (founder 2026-11-29: "we need ffxi
+// style menu like it should show inventory, status, magic, job abilities and you can navigate the menu to cast your magic it
+// should show the spells and abilities that you can cast ... we need in combat indicator and ... unit frames and action bars").
+//
+// The client draws; the server says what there is. All of it rides the SURVIVAL connection (svmobs.go) and is never shown in a
+// log:
+//
+//   client -> server  svkit                        "send me the menu": SVKIT, SVBAG and SVSHEET at once
+//   server -> client  SVKIT i/n <entries>          (SVKIT, SVBAG and SVSHEET come in chunks of at most 900 bytes, i = 0..n-1:
+//                                                  the client's GFD line buffer is 1023 bytes)
+//                                                  the hero's spells and job abilities, kit order, ';'-joined:
+//                                                  "k,id,name,mp,level,ready,target,recast" -- k s (spell) or a (ability);
+//                                                  ready 1 = the hero's level and job can use it now; target 0 enemy 1 area
+//                                                  2 self 3 ally 4 zone; recast = seconds still to wait (0 = ready)
+//                     SVBAG i/n <entries>            the bag: "id,name,qty,usable", id order (usable 1 = `use` does something)
+//                     SVSHEET i/n <line>|<line>     the status page (cmdStatus's numbers and statSheet's lines)
+//                     SVSTAT hp hpmax mp mpmax tp combat level job sub name
+//                                                  every tick: the unit frame. combat 1 = the hero is fighting (it has a
+//                                                  target) or a mob is chasing it
+//
+// Casting, abilities and items stay the MUD's own commands (`cast <id> [target]`, `ja <id> [target]`, `use <id>`): the menu and
+// the bars only send them, so every rule (MP, recasts, levels, targets) is the one the text game has.
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"dragonsnshit/server/job"
+	"dragonsnshit/server/mob"
+)
+
+func svKitTarget(t kitTarget) int {
+	switch t {
+	case tgtArea:
+		return 1
+	case tgtSelf:
+		return 2
+	case tgtAlly:
+		return 3
+	case tgtZone:
+		return 4
+	}
+	return 0
+}
+
+// svKitRecast is the seconds still to wait before e can be used again (0 = ready).
+func svKitRecast(p *player, e *kitEntry, now time.Time) int {
+	if until, ok := p.kitRecasts[e.ID]; ok && now.Before(until) {
+		return int(until.Sub(now).Seconds() + 0.999)
+	}
+	if p.recastTracker != nil {
+		if rem, err := p.recastTracker.RecastRemaining(e.ID, now); err == nil && rem > 0 {
+			return int(rem.Seconds() + 0.999)
+		}
+	}
+	return 0
+}
+
+// svChunks splits a list across lines the client can take (its line buffer is 1023 bytes): "TAG i/n part<sep>part...",
+// i from 0; an empty list is the one line "TAG 0/1 ".
+func svChunks(tag string, parts []string, sep string) []string {
+	const max = 900
+	var groups [][]string
+	cur, size := []string{}, 0
+	for _, part := range parts {
+		if len(part) > max {
+			part = part[:max]
+		}
+		if size > 0 && size+len(sep)+len(part) > max {
+			groups = append(groups, cur)
+			cur, size = []string{}, 0
+		}
+		if size > 0 {
+			size += len(sep)
+		}
+		cur = append(cur, part)
+		size += len(part)
+	}
+	groups = append(groups, cur)
+	out := make([]string, len(groups))
+	for i, g := range groups {
+		out[i] = fmt.Sprintf("%s %d/%d %s", tag, i, len(groups), strings.Join(g, sep))
+	}
+	return out
+}
+
+// svKitLine: every spell and ability the hero's jobs have (also the ones its level does not reach yet, marked not ready, the
+// way `spells` marks them with x).
+func svKitLine(p *player, now time.Time) string {
+	return "SVKIT " + strings.Join(svKitParts(p, now), ";")
+}
+
+func svKitParts(p *player, now time.Time) []string {
+	parts := []string{}
+	for _, kind := range []kitKind{kitSpell, kitAbility} {
+		for _, e := range kitOrdered {
+			if e.Kind != kind {
+				continue
+			}
+			ok, need, role := kitLevelFor(p, e)
+			if role == "" || role == "item" {
+				continue
+			}
+			k, ready := "a", 0
+			if kind == kitSpell {
+				k = "s"
+			}
+			if ok {
+				ready = 1
+			}
+			parts = append(parts, fmt.Sprintf("%s,%s,%s,%d,%d,%d,%d,%d", k, svWireName(e.ID), svWireName(e.Name), e.MP, need, ready,
+				svKitTarget(e.Target), svKitRecast(p, e, now)))
+		}
+	}
+	// the hand-written spells cmdCast routes before the kit (Cure, the nukes, songs, ninjutsu ...), for the jobs that can cast them
+	for _, l := range svLegacySpells {
+		if !svHasJob(p, l.jobs) {
+			continue
+		}
+		mp := l.mp
+		if d, ok := blmSpells[l.id]; ok {
+			mp = d.MPCost
+		}
+		parts = append(parts, fmt.Sprintf("s,%s,%s,%d,1,1,%d,0", l.id, svWireName(l.name), mp, l.tgt))
+	}
+	// the jobs' own abilities that are not kit entries (WAR's Provoke and Berserk, THF's Sneak Attack ...): `ja <id>` runs them
+	for _, a := range abilitiesFor(p) {
+		if _, kit := kitByID[a.ID]; kit {
+			continue
+		}
+		ready, rc := 0, 0
+		if p.charXP.Level >= a.MinLevel {
+			ready = 1
+		}
+		if p.recastTracker != nil {
+			if rem, err := p.recastTracker.RecastRemaining(a.ID, now); err == nil && rem > 0 {
+				rc = int(rem.Seconds() + 0.999)
+			}
+		}
+		parts = append(parts, fmt.Sprintf("a,%s,%s,0,%d,%d,0,%d", svWireName(a.ID), svWireName(svTitle(a.ID)), a.MinLevel, ready, rc))
+	}
+	return parts
+}
+
+// svTitle: "sneak-attack" -> "Sneak Attack"
+func svTitle(id string) string {
+	w := strings.FieldsFunc(id, func(r rune) bool { return r == '-' || r == '_' || r == ' ' })
+	for i, s := range w {
+		w[i] = strings.ToUpper(s[:1]) + s[1:]
+	}
+	return strings.Join(w, " ")
+}
+
+// svItemUsable: does `use <id>` do something with this item (a kit item, a food, a remedy, a bandage)?
+func svItemUsable(p *player, id string) bool {
+	if _, ok := itemKits[id]; ok {
+		return true
+	}
+	if _, _, isFood := resolveFood(p, id); isFood {
+		return true
+	}
+	switch id {
+	case "echo-drop", "antidote":
+		return true
+	}
+	if def, ok := itemdefReg.ByName(id); ok {
+		switch strings.ToLower(string(def.Category)) {
+		case "consumable", "food", "medicine", "potion":
+			return true
+		}
+		if def.Name == "Scrap Bandage" {
+			return true
+		}
+	}
+	return false
+}
+
+func svBagLine(p *player) string { return "SVBAG " + strings.Join(svBagParts(p), ";") }
+
+func svBagParts(p *player) []string {
+	ids := make([]string, 0, len(p.inventory))
+	for id, n := range p.inventory {
+		if n > 0 {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	parts := make([]string, 0, len(ids))
+	for _, id := range ids {
+		u := 0
+		if svItemUsable(p, id) {
+			u = 1
+		}
+		parts = append(parts, fmt.Sprintf("%s,%s,%d,%d", svWireName(id), svWireName(itemName(id)), p.inventory[id], u))
+	}
+	return parts
+}
+
+func svSheetLine(p *player) string { return "SVSHEET " + strings.Join(svSheetParts(p), "|") }
+
+func svSheetParts(p *player) []string {
+	clean := func(s string) string {
+		return strings.NewReplacer("|", "/", "\r", " ", "\n", " ").Replace(strings.TrimSpace(s))
+	}
+	sub := ""
+	if p.charJob != nil && p.charJob.Sub != "" {
+		sub = "/" + string(p.charJob.Sub)
+	}
+	lines := []string{
+		fmt.Sprintf("%s  %s%s Lv%d", p.name, p.jobID, sub, p.charXP.Level),
+		fmt.Sprintf("XP %d/%d   Flow %d", p.charXP.CurrentXP, p.charXP.XPToNextLevel(), p.flow),
+		fmt.Sprintf("HP %d/%d   MP %d/%d   TP %d", p.hp, p.maxHP, p.mp, p.maxMP, p.tp.Current),
+		fmt.Sprintf("Weapon skill: %s", p.wsSkill),
+		fmt.Sprintf("Zone: %s", zoneName(p.zoneID)),
+	}
+	if p.statFX != nil {
+		if p.statFX.IsParalyzed() {
+			lines = append(lines, "** PARALYZED **")
+		}
+		if p.statFX.IsSilenced() {
+			lines = append(lines, "** SILENCED **")
+		}
+	}
+	for _, l := range statSheet(p) {
+		lines = append(lines, l)
+	}
+	for i := range lines {
+		lines[i] = clean(lines[i])
+	}
+	return lines
+}
+
+// svInCombat: the hero has a target, or a living mob in its zone is chasing it.
+func svInCombat(p *player) bool {
+	if p.combat != nil && p.combat.TargetMobID != "" {
+		return true
+	}
+	if reg := gw.mobRegs[p.zoneID]; reg != nil {
+		for _, id := range reg.All() {
+			if m, ok := reg.Get(id); ok && m.State == mob.StatePursuing && m.AggroSlot == p.slot {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func svStatLine(p *player) string {
+	c := 0
+	if svInCombat(p) {
+		c = 1
+	}
+	sub := "-"
+	if p.charJob != nil && p.charJob.Sub != "" {
+		sub = string(p.charJob.Sub)
+	}
+	job := p.jobID
+	if job == "" {
+		job = "-"
+	}
+	tp := 0
+	if p.tp != nil {
+		tp = p.tp.Current
+	}
+	return fmt.Sprintf("SVSTAT %d %d %d %d %d %d %d %s %s %s", p.hp, p.maxHP, p.mp, p.maxMP, tp, c, p.charXP.Level, job, sub,
+		svWireName(p.name))
+}
+
+// cmdSVKit: `svkit`.
+func cmdSVKit(p *player, now time.Time) {
+	for _, l := range svChunks("SVKIT", svKitParts(p, now), ";") {
+		p.send(l)
+	}
+	for _, l := range svChunks("SVBAG", svBagParts(p), ";") {
+		p.send(l)
+	}
+	for _, l := range svChunks("SVSHEET", svSheetParts(p), "|") {
+		p.send(l)
+	}
+	p.send(svStatLine(p))
+}
+
+// svLegacySpells: the spells castNow handles by name (main.go), with the jobs whose gate lets them through (main or sub).
+// MP: the blmSpells table where it has the spell, else the hand-written cost (0 = the case does not charge a fixed cost).
+// No level gate exists for these in castNow, so they list at level 1.
+var svLegacySpells = []struct {
+	id, name string
+	mp, tgt  int
+	jobs     []string
+}{
+	{"cure", "Cure", 50, 3, []string{job.WHM, job.RDM}},
+	{"cure2", "Cure II", 0, 3, []string{job.WHM}},
+	{"protect", "Protect", 0, 3, []string{job.WHM, job.RDM}},
+	{"shell", "Shell", 0, 3, []string{job.WHM, job.RDM}},
+	{"haste", "Haste", 0, 3, []string{job.WHM, job.RDM}},
+	{"regen", "Regen", 0, 3, []string{job.WHM}},
+	{"refresh", "Refresh", 0, 3, []string{job.RDM}},
+	{"dia", "Dia", 0, 0, []string{job.WHM, job.RDM}},
+	{"sneak", "Sneak", 0, 3, []string{job.WHM, job.RDM}},
+	{"invisible", "Invisible", 0, 3, []string{job.WHM, job.RDM}},
+	{"fire", "Fire", 0, 0, []string{job.BLM, job.RDM}},
+	{"blizzard", "Blizzard", 0, 0, []string{job.BLM, job.RDM}},
+	{"thunder", "Thunder", 0, 0, []string{job.BLM, job.RDM}},
+	{"stone", "Stone", 0, 0, []string{job.BLM, job.RDM}},
+	{"water", "Water", 0, 0, []string{job.BLM, job.RDM}},
+	{"aero", "Aero", 0, 0, []string{job.BLM, job.RDM}},
+	{"poison", "Poison", 0, 0, []string{job.BLM, job.RDM}},
+	{"bio", "Bio", 0, 0, []string{job.BLM, job.RDM}},
+	{"fire2", "Fire II", 0, 0, []string{job.BLM, job.RDM}},
+	{"blizzard2", "Blizzard II", 0, 0, []string{job.BLM, job.RDM}},
+	{"thunder2", "Thunder II", 0, 0, []string{job.BLM, job.RDM}},
+	{"drain", "Drain", 0, 0, []string{job.DRK}},
+	{"aspir", "Aspir", 0, 0, []string{job.DRK}},
+	{"march", "March", 0, 2, []string{job.BRD}},
+	{"paeon", "Paeon", 0, 2, []string{job.BRD}},
+	{"ballad", "Ballad", 0, 2, []string{job.BRD}},
+	{"minne", "Minne", 0, 2, []string{job.BRD}},
+	{"katon", "Katon", 0, 0, []string{job.NIN}},
+	{"hyoton", "Hyoton", 0, 0, []string{job.NIN}},
+	{"raiton", "Raiton", 0, 0, []string{job.NIN}},
+	{"flash", "Flash", 0, 0, []string{job.PLD}},
+	{"banish", "Banish", 0, 0, []string{job.PLD}},
+	{"holy", "Holy", 0, 0, []string{job.PLD}},
+}
+
+func svHasJob(p *player, jobs []string) bool {
+	for _, j := range jobs {
+		if p.jobID == j || (p.charJob != nil && string(p.charJob.Sub) == j) {
+			return true
+		}
+	}
+	return false
+}

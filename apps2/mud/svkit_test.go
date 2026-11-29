@@ -1,0 +1,106 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"dragonsnshit/server/job"
+	"dragonsnshit/server/mob"
+)
+
+// svkit_test.go: founder 2026-11-29 -- "ffxi style menu like it should show inventory, status, magic, job abilities ... it
+// should show the spells and abilities that you can cast ... we need in combat indicator".
+
+func TestSVKit_WarriorGetsItsJobAbilitiesAndBlackMageItsSpells(t *testing.T) {
+	p, _, _ := svWorld(t)
+	p.jobID = job.WAR
+	p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
+	line := svKitLine(p, time.Now())
+	if !strings.HasPrefix(line, "SVKIT ") || !strings.Contains(line, "a,provoke,Provoke,0,") {
+		t.Fatalf("WAR kit has no Provoke: %q", line)
+	}
+	p.jobID = job.BLM
+	p.charXP.Level = 1
+	if l := svKitLine(p, time.Now()); !strings.Contains(l, "s,fire,Fire,30,1,1,0,0") || strings.Contains(l, "s,cure,") {
+		t.Fatalf("BLM lists Fire (30 MP from blmSpells) and not Cure: %q", l)
+	}
+	line = svKitLine(p, time.Now())
+	if !strings.Contains(line, "s,sleep,Sleep,40,20,0,0,0") {
+		t.Fatalf("BLM Sleep (MP 40, Lv20, not ready at Lv1, enemy, no recast) missing: %q", line)
+	}
+	p.charXP.Level = 25
+	p.kitRecasts = map[string]time.Time{"sleep": time.Now().Add(7500 * time.Millisecond)}
+	if line = svKitLine(p, time.Now()); !strings.Contains(line, "s,sleep,Sleep,40,20,1,0,8") {
+		t.Fatalf("Sleep ready at Lv25 with 8 s recast left: %q", line)
+	}
+	for _, e := range strings.Split(strings.TrimPrefix(line, "SVKIT "), ";") {
+		if n := len(strings.Split(e, ",")); n != 8 {
+			t.Fatalf("entry %q has %d fields, want 8", e, n)
+		}
+	}
+}
+
+func TestSVKit_BagSheetAndStat(t *testing.T) {
+	p, out, reg := svWorld(t)
+	p.jobID = job.WAR
+	p.name = "Hero"
+	p.hp, p.maxHP, p.mp, p.maxMP = 80, 100, 5, 10
+	p.inventory["shell-salve"] = 3
+	p.inventory["copper-ore"] = 2
+	if got := svBagLine(p); got != "SVBAG copper-ore,copper-ore,2,0;shell-salve,shell-salve,3,1" {
+		t.Fatalf("bag = %q", got)
+	}
+	if s := svSheetLine(p); !strings.HasPrefix(s, "SVSHEET Hero  WAR Lv1|") || !strings.Contains(s, "HP 80/100") {
+		t.Fatalf("sheet = %q", s)
+	}
+	if got := svStatLine(p); got != "SVSTAT 80 100 5 10 0 0 1 WAR - Hero" {
+		t.Fatalf("stat out of combat = %q", got)
+	}
+	m, _ := reg.Get("worm-1")
+	m.State, m.AggroSlot = mob.StatePursuing, p.slot
+	if got := svStatLine(p); !strings.HasPrefix(got, "SVSTAT 80 100 5 10 0 1 ") {
+		t.Fatalf("a worm chasing the hero is combat: %q", got)
+	}
+	m.State = mob.StateIdle
+	p.combat.TargetMobID = "worm-10"
+	if !svInCombat(p) {
+		t.Fatal("a target is combat")
+	}
+	out.Reset()
+	cmdSVKit(p, time.Now())
+	for _, w := range []string{"SVKIT ", "SVBAG ", "SVSHEET ", "SVSTAT "} {
+		if !strings.Contains(out.String(), w) {
+			t.Fatalf("svkit did not send %s: %q", w, out.String())
+		}
+	}
+}
+
+func TestSVChunks_LongListsFitTheClientsLineBuffer(t *testing.T) {
+	parts := make([]string, 0, 120)
+	for i := 0; i < 120; i++ {
+		parts = append(parts, strings.Repeat("x", 30))
+	}
+	lines := svChunks("SVKIT", parts, ";")
+	if len(lines) < 4 {
+		t.Fatalf("120 x 31 bytes should need several lines, got %d", len(lines))
+	}
+	n := 0
+	for i, l := range lines {
+		if len(l) > 1000 {
+			t.Fatalf("line %d is %d bytes", i, len(l))
+		}
+		want := fmt.Sprintf("SVKIT %d/%d ", i, len(lines))
+		if !strings.HasPrefix(l, want) {
+			t.Fatalf("line %d = %q, want prefix %q", i, l[:20], want)
+		}
+		n += len(strings.Split(strings.TrimPrefix(l, want), ";"))
+	}
+	if n != 120 {
+		t.Fatalf("%d parts came back, want 120", n)
+	}
+	if got := svChunks("SVBAG", nil, ";"); len(got) != 1 || got[0] != "SVBAG 0/1 " {
+		t.Fatalf("empty = %q", got)
+	}
+}

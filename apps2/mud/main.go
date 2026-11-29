@@ -2834,6 +2834,8 @@ func handle(p *player, line string) {
 		cmdSVTravel(p, args)
 	case "svpos":
 		cmdSVPos(p, args, time.Now())
+	case "svkit":
+		cmdSVKit(p, time.Now())
 	case "travel":
 		if len(args) < 1 {
 			p.send("Usage: travel <crystal-id>")
