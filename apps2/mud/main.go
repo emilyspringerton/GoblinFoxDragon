@@ -5091,6 +5091,9 @@ func cmdUseItem(p *player, itemID string) {
 	case "Ether":
 		useRestoreMP(p, itemID, def.Name, 30)
 		return
+	case "Scrap Bandage": // SHANKPIT Archipelago (docs/ARCHIPELAGO_ITEMS.md)
+		useRestoreHP(p, itemID, def.Name, 40)
+		return
 	}
 
 	p.sendf("You go to use %s, but nothing happens yet -- its effect isn't wired up.", def.Name)

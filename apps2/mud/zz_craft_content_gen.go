@@ -22,6 +22,7 @@ func init() {
 	npcVendorCatalog["quartermaster"] = append(npcVendorCatalog["quartermaster"], VendorItem{ID: "brine-salt", Price: 20})
 	npcVendorCatalog["quartermaster"] = append(npcVendorCatalog["quartermaster"], VendorItem{ID: "spring-water", Price: 15})
 	npcVendorCatalog["quartermaster"] = append(npcVendorCatalog["quartermaster"], VendorItem{ID: "shrine-greens", Price: 35})
+	npcVendorCatalog["quartermaster"] = append(npcVendorCatalog["quartermaster"], VendorItem{ID: "seawater", Price: 4})
 	npcVendorCatalog["guildmaster"] = append(npcVendorCatalog["guildmaster"], VendorItem{ID: "fire-crystal", Price: 120})
 	npcVendorCatalog["guildmaster"] = append(npcVendorCatalog["guildmaster"], VendorItem{ID: "water-crystal", Price: 120})
 	npcVendorCatalog["guildmaster"] = append(npcVendorCatalog["guildmaster"], VendorItem{ID: "wind-crystal", Price: 120})
@@ -45,6 +46,8 @@ func init() {
 	npcVendorCatalog["customs-clerk-obe"] = append(npcVendorCatalog["customs-clerk-obe"], VendorItem{ID: "brine-salt", Price: 22})
 	npcVendorCatalog["customs-clerk-obe"] = append(npcVendorCatalog["customs-clerk-obe"], VendorItem{ID: "tanuki-rice", Price: 32})
 	npcVendorCatalog["customs-clerk-obe"] = append(npcVendorCatalog["customs-clerk-obe"], VendorItem{ID: "lamp-wick", Price: 42})
+	npcVendorCatalog["customs-clerk-obe"] = append(npcVendorCatalog["customs-clerk-obe"], VendorItem{ID: "seawater", Price: 4})
+	npcVendorCatalog["customs-clerk-obe"] = append(npcVendorCatalog["customs-clerk-obe"], VendorItem{ID: "pine-tar", Price: 35})
 	npcVendorCatalog["wren-9"] = append(npcVendorCatalog["wren-9"], VendorItem{ID: "heather-lumber", Price: 90})
 	npcVendorCatalog["wren-9"] = append(npcVendorCatalog["wren-9"], VendorItem{ID: "lamp-wick", Price: 40})
 	npcVendorCatalog["wren-9"] = append(npcVendorCatalog["wren-9"], VendorItem{ID: "light-crystal", Price: 180})
@@ -84,4 +87,7 @@ var loreFoods = []food.Food{
 	{ID: "tidepool-stew", Name: "Tidepool Stew", HPBonus: 160, MNDBonus: 6, VITBonus: 8, Duration: 45 * time.Minute},
 	{ID: "tanuki-tea-ceremony", Name: "Tanuki Tea Ceremony", INTBonus: 8, MNDBonus: 8, MPBonus: 150, Duration: 60 * time.Minute},
 	{ID: "paradox-pie", Name: "Paradox Pie", AGIBonus: 9, DEXBonus: 9, HPBonus: 200, INTBonus: 9, MNDBonus: 9, MPBonus: 150, STRBonus: 9, VITBonus: 9, Duration: 60 * time.Minute},
+	{ID: "salt-cured-ration", Name: "Salt-Cured Ration", HPBonus: 30, VITBonus: 2, Duration: 120 * time.Minute},
+	{ID: "ship's-hardtack", Name: "Ship's Hardtack", HPBonus: 20, VITBonus: 1, Duration: 180 * time.Minute},
+	{ID: "brine-pickled-eel", Name: "Brine-Pickled Eel", HPBonus: 30, STRBonus: 3, VITBonus: 3, Duration: 90 * time.Minute},
 }

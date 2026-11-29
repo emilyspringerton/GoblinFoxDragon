@@ -14996,5 +14996,2647 @@
     },
     "model_id": "cape_yellow_01",
     "description": "Five Owl Tokens sewn into down. The owls know whose it is. (High quality.)"
+  },
+  {
+    "id": 2444,
+    "name": "Rusted Scrap Plate",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Torn red sheet metal off a dead hull. Rivet holes already punched."
+  },
+  {
+    "id": 2445,
+    "name": "Hull Rivets",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "A fistful of iron rivets, most of them still straight."
+  },
+  {
+    "id": 2446,
+    "name": "Volcanic Sulfur",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Yellow crust scraped from a vent on a basalt stack. Gunpowder, flares, thermite."
+  },
+  {
+    "id": 2447,
+    "name": "Basalt Chunk",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Dark sea-stack stone. Heavy, and it holds an edge."
+  },
+  {
+    "id": 2448,
+    "name": "Seabird Guano",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Roost leavings. Saltpeter, if you are patient and do not breathe."
+  },
+  {
+    "id": 2449,
+    "name": "Driftwood",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Sea-bleached timber. It floats, which is the whole point."
+  },
+  {
+    "id": 2450,
+    "name": "Prison Cloth Scrap",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "A strip of white jumpsuit, torn at the number. Bandage, wick or disguise."
+  },
+  {
+    "id": 2451,
+    "name": "Seawater",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "A stoppered cask of the sea. Undrinkable. Boil it for salt or distil it for water."
+  },
+  {
+    "id": 2452,
+    "name": "Pine Tar",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Black, sticky and smells of a shipyard. Seals seams and burns dark."
+  },
+  {
+    "id": 2453,
+    "name": "Unfiled Convict Chain",
+    "category": "material",
+    "stack_size": 4,
+    "model_id": "item_material_fat",
+    "description": "Wrist chain nobody ever filed off. It conducts, and it climbs wet rigging."
+  },
+  {
+    "id": 2454,
+    "name": "Bell Clapper",
+    "category": "material",
+    "stack_size": 4,
+    "model_id": "item_material_fat",
+    "description": "The iron tongue of a drowned chapel bell. It still wants to ring."
+  },
+  {
+    "id": 2455,
+    "name": "Heliograph Glass",
+    "category": "material",
+    "stack_size": 4,
+    "model_id": "item_material_fat",
+    "description": "A disc of mirror-flat salt glass. Catches the sun and throws it miles."
+  },
+  {
+    "id": 2456,
+    "name": "Brass Diving Faceplate",
+    "category": "material",
+    "stack_size": 4,
+    "model_id": "item_material_fat",
+    "description": "The window of a deep-water helm, the brass gone green."
+  },
+  {
+    "id": 2457,
+    "name": "Exosuit Servo",
+    "category": "material",
+    "stack_size": 4,
+    "model_id": "item_material_fat",
+    "description": "A rusted joint from a sealed walking suit. It only turns one way: forward."
+  },
+  {
+    "id": 2458,
+    "name": "Spyglass Lens",
+    "category": "material",
+    "stack_size": 4,
+    "model_id": "item_material_fat",
+    "description": "Ground glass from a brass spyglass. Reads draft depth at a mile."
+  },
+  {
+    "id": 2459,
+    "name": "Crown Cipher Ledger",
+    "category": "key_item",
+    "stack_size": 1,
+    "model_id": "item_stone_103",
+    "description": "The Harbor Master's brass-bound ledger: encrypted Crown shipping tables. Whoever reads it reads the empire's logistics."
+  },
+  {
+    "id": 2460,
+    "name": "Sea Salt",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Boiled out of seawater. Cures rations so they keep on a long voyage."
+  },
+  {
+    "id": 2461,
+    "name": "Distilled Water",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Fresh water from a salt still. The crew drinks this or nothing."
+  },
+  {
+    "id": 2462,
+    "name": "Saltpeter",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Nitrate leached from guano. Half of gunpowder."
+  },
+  {
+    "id": 2463,
+    "name": "Charcoal",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Burnt driftwood. The other half of gunpowder."
+  },
+  {
+    "id": 2464,
+    "name": "Black Powder",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Saltpeter, sulfur and charcoal. Keep it dry."
+  },
+  {
+    "id": 2465,
+    "name": "Pitch",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Pine tar cut with fish oil. Seals a hull, fuels a flare."
+  },
+  {
+    "id": 2466,
+    "name": "Driftwood Planks",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Driftwood sawn flat. Patches, armor, rafts."
+  },
+  {
+    "id": 2467,
+    "name": "Riveted Plate",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Scrap plate riveted double. A hull patch or a gauntlet."
+  },
+  {
+    "id": 2468,
+    "name": "Sailcloth",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Kelp fibre woven tight. Sails, tarps, flags, coats."
+  },
+  {
+    "id": 2469,
+    "name": "Rigging Line",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Kelp and tarred rope laid together. Rigging, lashings, grapples."
+  },
+  {
+    "id": 2470,
+    "name": "Oil Wick",
+    "category": "material",
+    "stack_size": 12,
+    "model_id": "item_material_fat",
+    "description": "Prison cloth soaked in fish oil. Lights a flare or a bomb."
+  },
+  {
+    "id": 2471,
+    "name": "Scrap Bandage",
+    "category": "consumable",
+    "stack_size": 12,
+    "model_id": "item_potion",
+    "description": "Prison cloth torn into strips. Restores 40 HP."
+  },
+  {
+    "id": 2472,
+    "name": "Hull Patch Kit",
+    "category": "consumable",
+    "stack_size": 6,
+    "model_id": "item_potion",
+    "description": "Riveted plate and a pot of pitch. Seals one breach below the waterline."
+  },
+  {
+    "id": 2473,
+    "name": "Red Salt Flare",
+    "category": "consumable",
+    "stack_size": 12,
+    "model_id": "item_potion",
+    "description": "Burns red. In the crew's code: supplies here."
+  },
+  {
+    "id": 2474,
+    "name": "Yellow Sulfur Flare",
+    "category": "consumable",
+    "stack_size": 12,
+    "model_id": "item_potion",
+    "description": "Burns yellow and stinks. In the crew's code: Crown sail on the horizon."
+  },
+  {
+    "id": 2475,
+    "name": "Black Tar Flare",
+    "category": "consumable",
+    "stack_size": 12,
+    "model_id": "item_potion",
+    "description": "Thick black smoke, no light. In the crew's code: scatter."
+  },
+  {
+    "id": 2476,
+    "name": "Thermite Charge",
+    "category": "consumable",
+    "stack_size": 6,
+    "model_id": "item_potion",
+    "description": "Packed scrap and sulfur. Melts locks, hinges and rigging."
+  },
+  {
+    "id": 2477,
+    "name": "Powder Keg Bomb",
+    "category": "consumable",
+    "stack_size": 6,
+    "model_id": "item_potion",
+    "description": "A small keg, a wick, and a lot of faith. Blows open crates, bulkheads and ground."
+  },
+  {
+    "id": 2478,
+    "name": "Bilge Pump",
+    "category": "key_item",
+    "stack_size": 1,
+    "model_id": "item_stone_103",
+    "description": "A hand pump and a hose. Bail faster than you sink."
+  },
+  {
+    "id": 2479,
+    "name": "Rain Tarp",
+    "category": "key_item",
+    "stack_size": 1,
+    "model_id": "item_stone_103",
+    "description": "Pitched sailcloth with a spout. Catches a squall into a barrel."
+  },
+  {
+    "id": 2480,
+    "name": "Grapple Hook",
+    "category": "key_item",
+    "stack_size": 1,
+    "model_id": "item_stone_103",
+    "description": "Three iron tines on a coil of line. Board, tow, tether, climb."
+  },
+  {
+    "id": 2481,
+    "name": "Signal Flag Set",
+    "category": "key_item",
+    "stack_size": 1,
+    "model_id": "item_stone_103",
+    "description": "Coloured squares for the yardarm. The crew reads them; the Crown sees laundry."
+  },
+  {
+    "id": 2482,
+    "name": "Unseen Atlas",
+    "category": "key_item",
+    "stack_size": 1,
+    "model_id": "item_stone_103",
+    "description": "A blank reef chart in ward ink. The channels the Crown calls impassable go in here."
+  },
+  {
+    "id": 2483,
+    "name": "Salt-Cured Ration",
+    "category": "consumable",
+    "stack_size": 12,
+    "model_id": "item_food_minestrone",
+    "description": "Fish packed in sea salt. Keeps for a voyage."
+  },
+  {
+    "id": 2484,
+    "name": "Ship's Hardtack",
+    "category": "consumable",
+    "stack_size": 12,
+    "model_id": "item_food_minestrone",
+    "description": "A biscuit that will outlive you. Sea salt, flour and still water."
+  },
+  {
+    "id": 2485,
+    "name": "Brine-Pickled Eel",
+    "category": "consumable",
+    "stack_size": 12,
+    "model_id": "item_food_minestrone",
+    "description": "Eel in salt and still water. Sour, strong, and it keeps."
+  },
+  {
+    "id": 2486,
+    "name": "Unfiled Chain Wraps",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "h2h",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "MNK",
+      "PUP",
+      "WAR",
+      "THF"
+    ],
+    "level": 14,
+    "stats": {
+      "attack": 31,
+      "str": 2,
+      "accuracy": 1,
+      "vit": 1
+    },
+    "model_id": "h2h_heavy_claws_01",
+    "delay": 400,
+    "description": "Wrist chains wrapped as knuckles: whip, grapple and climb. They conduct a charge."
+  },
+  {
+    "id": 2487,
+    "name": "Unfiled Chain Wraps +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "h2h",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "MNK",
+      "PUP",
+      "WAR",
+      "THF"
+    ],
+    "level": 14,
+    "stats": {
+      "attack": 34,
+      "str": 3,
+      "accuracy": 2,
+      "vit": 2
+    },
+    "model_id": "h2h_heavy_claws_01",
+    "delay": 400,
+    "description": "Wrist chains wrapped as knuckles: whip, grapple and climb. They conduct a charge. (High quality.)"
+  },
+  {
+    "id": 2488,
+    "name": "Riveted Forearm Gauntlet",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "hand-l",
+      "hand-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 12,
+    "stats": {
+      "defense": 13,
+      "vit": 1
+    },
+    "model_id": "hands_knuckles",
+    "description": "One plated arm to deflect, one bare arm to be fast."
+  },
+  {
+    "id": 2489,
+    "name": "Riveted Forearm Gauntlet +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "hand-l",
+      "hand-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 12,
+    "stats": {
+      "defense": 14,
+      "vit": 2
+    },
+    "model_id": "hands_knuckles",
+    "description": "One plated arm to deflect, one bare arm to be fast. (High quality.)"
+  },
+  {
+    "id": 2490,
+    "name": "Brace Knee Plate",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "legs"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 12,
+    "stats": {
+      "defense": 15,
+      "agi": 1
+    },
+    "model_id": "legs_chain",
+    "description": "Kneel, slide, brace."
+  },
+  {
+    "id": 2491,
+    "name": "Brace Knee Plate +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "legs"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 12,
+    "stats": {
+      "defense": 16,
+      "agi": 2
+    },
+    "model_id": "legs_chain",
+    "description": "Kneel, slide, brace. (High quality.)"
+  },
+  {
+    "id": 2492,
+    "name": "Convict Jumpsuit",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 4,
+    "stats": {
+      "defense": 14,
+      "hp": 6
+    },
+    "model_id": "body_novice",
+    "description": "Torn white prison issue. Crown patrols know exactly what it means."
+  },
+  {
+    "id": 2493,
+    "name": "Convict Jumpsuit +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 4,
+    "stats": {
+      "defense": 15,
+      "hp": 7
+    },
+    "model_id": "body_novice",
+    "description": "Torn white prison issue. Crown patrols know exactly what it means. (High quality.)"
+  },
+  {
+    "id": 2494,
+    "name": "Outboard Pry-Axe",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN",
+      "THF",
+      "PUP"
+    ],
+    "level": 18,
+    "stats": {
+      "attack": 45,
+      "str": 1,
+      "accuracy": 2
+    },
+    "model_id": "axe_hand",
+    "delay": 300,
+    "description": "An outboard blade on a pry bar. Bulkheads, mooring lines, hatches, heads."
+  },
+  {
+    "id": 2495,
+    "name": "Outboard Pry-Axe +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN",
+      "THF",
+      "PUP"
+    ],
+    "level": 18,
+    "stats": {
+      "attack": 49,
+      "str": 2,
+      "accuracy": 3
+    },
+    "model_id": "axe_hand",
+    "delay": 300,
+    "description": "An outboard blade on a pry bar. Bulkheads, mooring lines, hatches, heads. (High quality.)"
+  },
+  {
+    "id": 2496,
+    "name": "Aviator Goggles",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 10,
+    "stats": {
+      "defense": 11,
+      "accuracy": 2
+    },
+    "model_id": "head_leather",
+    "description": "Spray, smoke and ash stay out."
+  },
+  {
+    "id": 2497,
+    "name": "Aviator Goggles +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 10,
+    "stats": {
+      "defense": 12,
+      "accuracy": 3
+    },
+    "model_id": "head_leather",
+    "description": "Spray, smoke and ash stay out. (High quality.)"
+  },
+  {
+    "id": 2498,
+    "name": "Fingerless Grip Gloves",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "hand-l",
+      "hand-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 8,
+    "stats": {
+      "defense": 10,
+      "dex": 1
+    },
+    "model_id": "hands_leather",
+    "description": "Wet rigging, throttles, valves."
+  },
+  {
+    "id": 2499,
+    "name": "Fingerless Grip Gloves +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "hand-l",
+      "hand-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 8,
+    "stats": {
+      "defense": 11,
+      "dex": 2
+    },
+    "model_id": "hands_leather",
+    "description": "Wet rigging, throttles, valves. (High quality.)"
+  },
+  {
+    "id": 2500,
+    "name": "High-Vis Utility Vest",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 10,
+    "stats": {
+      "defense": 19,
+      "agi": 1
+    },
+    "model_id": "body_rugged",
+    "description": "Yellow, pocketed, and you can see it through fog."
+  },
+  {
+    "id": 2501,
+    "name": "High-Vis Utility Vest +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 10,
+    "stats": {
+      "defense": 20,
+      "agi": 2
+    },
+    "model_id": "body_rugged",
+    "description": "Yellow, pocketed, and you can see it through fog. (High quality.)"
+  },
+  {
+    "id": 2502,
+    "name": "Long-Arm Rifle",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 20,
+    "stats": {
+      "attack": 44,
+      "ranged_attack": 40,
+      "accuracy": 4,
+      "ranged_accuracy": 3
+    },
+    "model_id": "bow_composite",
+    "delay": 480,
+    "description": "Steadier braced on a mast, a yardarm or a rock."
+  },
+  {
+    "id": 2503,
+    "name": "Long-Arm Rifle +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 20,
+    "stats": {
+      "attack": 48,
+      "ranged_attack": 44,
+      "accuracy": 5,
+      "ranged_accuracy": 4
+    },
+    "model_id": "bow_composite",
+    "delay": 480,
+    "description": "Steadier braced on a mast, a yardarm or a rock. (High quality.)"
+  },
+  {
+    "id": 2504,
+    "name": "Squall Face-Wrap",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 14,
+    "stats": {
+      "defense": 14,
+      "evasion": 3
+    },
+    "model_id": "head_rugged",
+    "description": "Hood and wrap: no face for the bounty boards, no sulfur in the lungs."
+  },
+  {
+    "id": 2505,
+    "name": "Squall Face-Wrap +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 14,
+    "stats": {
+      "defense": 15,
+      "evasion": 4
+    },
+    "model_id": "head_rugged",
+    "description": "Hood and wrap: no face for the bounty boards, no sulfur in the lungs. (High quality.)"
+  },
+  {
+    "id": 2506,
+    "name": "Multi-Pouch Bandolier",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "waist"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 16,
+    "stats": {
+      "ranged_accuracy": 4,
+      "store_tp": 2
+    },
+    "model_id": "waist_sash",
+    "description": "More pockets than anyone needs. Splinter needs them."
+  },
+  {
+    "id": 2507,
+    "name": "Multi-Pouch Bandolier +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "waist"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 16,
+    "stats": {
+      "ranged_accuracy": 5,
+      "store_tp": 3
+    },
+    "model_id": "waist_sash",
+    "description": "More pockets than anyone needs. Splinter needs them. (High quality.)"
+  },
+  {
+    "id": 2508,
+    "name": "Ship's Bell Shield",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 22,
+    "stats": {
+      "defense": 32,
+      "vit": 2
+    },
+    "model_id": "helm_turtle_01",
+    "description": "A cast-iron bell on a strap. Stops buckshot; rung, it cuts through a storm."
+  },
+  {
+    "id": 2509,
+    "name": "Ship's Bell Shield +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 22,
+    "stats": {
+      "defense": 35,
+      "vit": 3
+    },
+    "model_id": "helm_turtle_01",
+    "description": "A cast-iron bell on a strap. Stops buckshot; rung, it cuts through a storm. (High quality.)"
+  },
+  {
+    "id": 2510,
+    "name": "Flare Pistol",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR",
+      "BRD",
+      "THF"
+    ],
+    "level": 16,
+    "stats": {
+      "attack": 37,
+      "ranged_attack": 33,
+      "accuracy": 2
+    },
+    "model_id": "bow_simple",
+    "delay": 420,
+    "description": "Lights oil slicks, blinds night eyes, talks to ships over the horizon."
+  },
+  {
+    "id": 2511,
+    "name": "Flare Pistol +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR",
+      "BRD",
+      "THF"
+    ],
+    "level": 16,
+    "stats": {
+      "attack": 40,
+      "ranged_attack": 36,
+      "accuracy": 3
+    },
+    "model_id": "bow_simple",
+    "delay": 420,
+    "description": "Lights oil slicks, blinds night eyes, talks to ships over the horizon. (High quality.)"
+  },
+  {
+    "id": 2512,
+    "name": "Foul-Weather Coat",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 18,
+    "stats": {
+      "defense": 26,
+      "vit": 2,
+      "hp": 15
+    },
+    "model_id": "body_rugged",
+    "description": "Waxed sailcloth to the shins. Cold spray runs off it."
+  },
+  {
+    "id": 2513,
+    "name": "Foul-Weather Coat +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 18,
+    "stats": {
+      "defense": 28,
+      "vit": 3,
+      "hp": 16
+    },
+    "model_id": "body_rugged",
+    "description": "Waxed sailcloth to the shins. Cold spray runs off it. (High quality.)"
+  },
+  {
+    "id": 2514,
+    "name": "Knit Watch Beanie",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 6,
+    "stats": {
+      "defense": 8,
+      "hp": 8
+    },
+    "model_id": "head_novice",
+    "description": "Warm ears in a squall."
+  },
+  {
+    "id": 2515,
+    "name": "Knit Watch Beanie +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 6,
+    "stats": {
+      "defense": 9,
+      "hp": 9
+    },
+    "model_id": "head_novice",
+    "description": "Warm ears in a squall. (High quality.)"
+  },
+  {
+    "id": 2516,
+    "name": "Sharpened Boat-Hook",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "DRG",
+      "WAR",
+      "THF",
+      "COR"
+    ],
+    "level": 12,
+    "stats": {
+      "attack": 33,
+      "str": 2,
+      "accuracy": 2
+    },
+    "model_id": "axe_hand",
+    "delay": 320,
+    "description": "Pull them off the rail into deep water, or pull yourself onto a passing hull."
+  },
+  {
+    "id": 2517,
+    "name": "Sharpened Boat-Hook +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "DRG",
+      "WAR",
+      "THF",
+      "COR"
+    ],
+    "level": 12,
+    "stats": {
+      "attack": 36,
+      "str": 3,
+      "accuracy": 3
+    },
+    "model_id": "axe_hand",
+    "delay": 320,
+    "description": "Pull them off the rail into deep water, or pull yourself onto a passing hull. (High quality.)"
+  },
+  {
+    "id": 2518,
+    "name": "Bilge Rat Dagger",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "dagger",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "MNK",
+      "RDM",
+      "THF",
+      "BST",
+      "NIN",
+      "DNC",
+      "ASN",
+      "COR"
+    ],
+    "level": 10,
+    "stats": {
+      "attack": 22,
+      "str": 2,
+      "accuracy": 1,
+      "agi": 1
+    },
+    "model_id": "dagger_basic",
+    "delay": 170,
+    "description": "Low, under the bayonet, at the ankle."
+  },
+  {
+    "id": 2519,
+    "name": "Bilge Rat Dagger +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "dagger",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "MNK",
+      "RDM",
+      "THF",
+      "BST",
+      "NIN",
+      "DNC",
+      "ASN",
+      "COR"
+    ],
+    "level": 10,
+    "stats": {
+      "attack": 24,
+      "str": 3,
+      "accuracy": 2,
+      "agi": 2
+    },
+    "model_id": "dagger_basic",
+    "delay": 170,
+    "description": "Low, under the bayonet, at the ankle. (High quality.)"
+  },
+  {
+    "id": 2520,
+    "name": "Driftwood Plank Armor",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 14,
+    "stats": {
+      "defense": 28,
+      "hp": 20
+    },
+    "model_id": "body_chain",
+    "description": "Lashed sea-wood. Heavy on land, and you will never sink."
+  },
+  {
+    "id": 2521,
+    "name": "Driftwood Plank Armor +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 14,
+    "stats": {
+      "defense": 30,
+      "hp": 22
+    },
+    "model_id": "body_chain",
+    "description": "Lashed sea-wood. Heavy on land, and you will never sink. (High quality.)"
+  },
+  {
+    "id": 2522,
+    "name": "Basalt Mining Pick",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN",
+      "THF"
+    ],
+    "level": 12,
+    "stats": {
+      "attack": 33,
+      "str": 1,
+      "accuracy": 1
+    },
+    "model_id": "axe_hand",
+    "delay": 330,
+    "description": "Breaks coral, opens ore on the volcanic beaches."
+  },
+  {
+    "id": 2523,
+    "name": "Basalt Mining Pick +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN",
+      "THF"
+    ],
+    "level": 12,
+    "stats": {
+      "attack": 36,
+      "str": 2,
+      "accuracy": 2
+    },
+    "model_id": "axe_hand",
+    "delay": 330,
+    "description": "Breaks coral, opens ore on the volcanic beaches. (High quality.)"
+  },
+  {
+    "id": 2524,
+    "name": "Squall Cutlass",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "sword",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "RDM",
+      "NIN",
+      "RUN",
+      "BLU",
+      "COR"
+    ],
+    "level": 24,
+    "stats": {
+      "attack": 51,
+      "str": 3,
+      "accuracy": 3,
+      "chr": 1
+    },
+    "model_id": "sabre_01",
+    "delay": 236,
+    "description": "Typhoon's blade. Salting the deck."
+  },
+  {
+    "id": 2525,
+    "name": "Squall Cutlass +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "sword",
+    "equip_slots": [
+      "main",
+      "off"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "RDM",
+      "NIN",
+      "RUN",
+      "BLU",
+      "COR"
+    ],
+    "level": 24,
+    "stats": {
+      "attack": 56,
+      "str": 4,
+      "accuracy": 4,
+      "chr": 2
+    },
+    "model_id": "sabre_01",
+    "delay": 236,
+    "description": "Typhoon's blade. Salting the deck. (High quality.)"
+  },
+  {
+    "id": 2526,
+    "name": "Brass Megaphone",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "neck"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 20,
+    "stats": {
+      "chr": 3,
+      "enmity": 3
+    },
+    "model_id": "neck_priestess_charm",
+    "description": "Carries a voice across a squall. Orders, threats, and orders that are not yours to give."
+  },
+  {
+    "id": 2527,
+    "name": "Brass Megaphone +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "neck"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 20,
+    "stats": {
+      "chr": 4,
+      "enmity": 4
+    },
+    "model_id": "neck_priestess_charm",
+    "description": "Carries a voice across a squall. Orders, threats, and orders that are not yours to give. (High quality.)"
+  },
+  {
+    "id": 2528,
+    "name": "Brass Spyglass",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "waist"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 22,
+    "stats": {
+      "ranged_accuracy": 5,
+      "accuracy": 3
+    },
+    "model_id": "waist_belt_life",
+    "description": "Riptide's. Marks a ship's draft and the current under it."
+  },
+  {
+    "id": 2529,
+    "name": "Brass Spyglass +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "waist"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 22,
+    "stats": {
+      "ranged_accuracy": 6,
+      "accuracy": 4
+    },
+    "model_id": "waist_belt_life",
+    "description": "Riptide's. Marks a ship's draft and the current under it. (High quality.)"
+  },
+  {
+    "id": 2530,
+    "name": "Rusted Exosuit Shell",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 36,
+    "stats": {
+      "defense": 53,
+      "vit": 5,
+      "hp": 50
+    },
+    "model_id": "body_plate_knight",
+    "description": "King-Crab's suit. Walks the reef floor. Has no reverse."
+  },
+  {
+    "id": 2531,
+    "name": "Rusted Exosuit Shell +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 36,
+    "stats": {
+      "defense": 58,
+      "vit": 6,
+      "hp": 55
+    },
+    "model_id": "body_plate_knight",
+    "description": "King-Crab's suit. Walks the reef floor. Has no reverse. (High quality.)"
+  },
+  {
+    "id": 2532,
+    "name": "Gunner's Sun Visor",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 20,
+    "stats": {
+      "defense": 18,
+      "ranged_accuracy": 4
+    },
+    "model_id": "head_rugged",
+    "description": "Sunstroke never squints."
+  },
+  {
+    "id": 2533,
+    "name": "Gunner's Sun Visor +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 20,
+    "stats": {
+      "defense": 19,
+      "ranged_accuracy": 5
+    },
+    "model_id": "head_rugged",
+    "description": "Sunstroke never squints. (High quality.)"
+  },
+  {
+    "id": 2534,
+    "name": "Piston Wrench",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN",
+      "PUP"
+    ],
+    "level": 20,
+    "stats": {
+      "attack": 48,
+      "str": 3,
+      "accuracy": 2,
+      "vit": 1
+    },
+    "model_id": "axe_hand",
+    "delay": 310,
+    "description": "Spark-Plug's. Restarts a stalled engine, or a stalled argument."
+  },
+  {
+    "id": 2535,
+    "name": "Piston Wrench +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN",
+      "PUP"
+    ],
+    "level": 20,
+    "stats": {
+      "attack": 52,
+      "str": 4,
+      "accuracy": 3,
+      "vit": 2
+    },
+    "model_id": "axe_hand",
+    "delay": 310,
+    "description": "Spark-Plug's. Restarts a stalled engine, or a stalled argument. (High quality.)"
+  },
+  {
+    "id": 2536,
+    "name": "Spiked Trench Club",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN"
+    ],
+    "level": 22,
+    "stats": {
+      "attack": 52,
+      "str": 2,
+      "accuracy": 2
+    },
+    "model_id": "axe_hand",
+    "delay": 340,
+    "description": "Cupcake's. Doors are a suggestion."
+  },
+  {
+    "id": 2537,
+    "name": "Spiked Trench Club +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "axe",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "BST",
+      "RUN"
+    ],
+    "level": 22,
+    "stats": {
+      "attack": 57,
+      "str": 3,
+      "accuracy": 3
+    },
+    "model_id": "axe_hand",
+    "delay": 340,
+    "description": "Cupcake's. Doors are a suggestion. (High quality.)"
+  },
+  {
+    "id": 2538,
+    "name": "Butcher's Apron",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 16,
+    "stats": {
+      "defense": 24,
+      "str": 2
+    },
+    "model_id": "pink_apron_model",
+    "description": "Stained. Do not ask with what."
+  },
+  {
+    "id": 2539,
+    "name": "Butcher's Apron +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU"
+    ],
+    "level": 16,
+    "stats": {
+      "defense": 26,
+      "str": 3
+    },
+    "model_id": "pink_apron_model",
+    "description": "Stained. Do not ask with what. (High quality.)"
+  },
+  {
+    "id": 2540,
+    "name": "Coiled Rope Harness",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "waist"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 18,
+    "stats": {
+      "agi": 2,
+      "evasion": 3
+    },
+    "model_id": "waist_sash",
+    "description": "Keel-Hauler's. Clip on and go down a cliff or a hull."
+  },
+  {
+    "id": 2541,
+    "name": "Coiled Rope Harness +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "waist"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 18,
+    "stats": {
+      "agi": 3,
+      "evasion": 4
+    },
+    "model_id": "waist_sash",
+    "description": "Keel-Hauler's. Clip on and go down a cliff or a hull. (High quality.)"
+  },
+  {
+    "id": 2542,
+    "name": "Oilskin Trench Coat",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 26,
+    "stats": {
+      "defense": 33,
+      "evasion": 5,
+      "agi": 2
+    },
+    "model_id": "body_wizcoat",
+    "description": "Tallow's. Slick: hard to grab, harder to pin."
+  },
+  {
+    "id": 2543,
+    "name": "Oilskin Trench Coat +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "body"
+    ],
+    "jobs": [
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 26,
+    "stats": {
+      "defense": 36,
+      "evasion": 6,
+      "agi": 3
+    },
+    "model_id": "body_wizcoat",
+    "description": "Tallow's. Slick: hard to grab, harder to pin. (High quality.)"
+  },
+  {
+    "id": 2544,
+    "name": "Anchor Maul",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "greatsword",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "RUN"
+    ],
+    "level": 30,
+    "stats": {
+      "attack": 98,
+      "str": 4,
+      "accuracy": 3,
+      "vit": 2
+    },
+    "model_id": "greatsword_icewraith",
+    "delay": 480,
+    "description": "Meat-Hook's anchor on a chain. Sweeps a deck; dropped overboard, turns a boat on a coin."
+  },
+  {
+    "id": 2545,
+    "name": "Anchor Maul +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "greatsword",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "DRK",
+      "RUN"
+    ],
+    "level": 30,
+    "stats": {
+      "attack": 107,
+      "str": 5,
+      "accuracy": 4,
+      "vit": 3
+    },
+    "model_id": "greatsword_icewraith",
+    "delay": 480,
+    "description": "Meat-Hook's anchor on a chain. Sweeps a deck; dropped overboard, turns a boat on a coin. (High quality.)"
+  },
+  {
+    "id": 2546,
+    "name": "Stacked Deck",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ring-l",
+      "ring-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 20,
+    "stats": {
+      "crit_rate": 3,
+      "dex": 2
+    },
+    "model_id": "ring_glass_01",
+    "description": "Jackpot's. The locked room always has a little more in it."
+  },
+  {
+    "id": 2547,
+    "name": "Stacked Deck +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ring-l",
+      "ring-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 20,
+    "stats": {
+      "crit_rate": 4,
+      "dex": 3
+    },
+    "model_id": "ring_glass_01",
+    "description": "Jackpot's. The locked room always has a little more in it. (High quality.)"
+  },
+  {
+    "id": 2548,
+    "name": "Brass Diving Helm",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 30,
+    "stats": {
+      "defense": 31,
+      "vit": 3,
+      "hp": 25,
+      "magic_defense_bonus": 2
+    },
+    "model_id": "helm_turtle_01",
+    "description": "A deep-water helm. Long breaths on the reef floor."
+  },
+  {
+    "id": 2549,
+    "name": "Brass Diving Helm +1",
+    "category": "armor",
+    "stack_size": 1,
+    "equip_slots": [
+      "head"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN"
+    ],
+    "level": 30,
+    "stats": {
+      "defense": 34,
+      "vit": 4,
+      "hp": 27,
+      "magic_defense_bonus": 3
+    },
+    "model_id": "helm_turtle_01",
+    "description": "A deep-water helm. Long breaths on the reef floor. (High quality.)"
+  },
+  {
+    "id": 2550,
+    "name": "Shock Harpoon",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 28,
+    "stats": {
+      "attack": 58,
+      "ranged_attack": 4,
+      "accuracy": 5
+    },
+    "model_id": "bow_composite",
+    "delay": 500,
+    "description": "Tethers to a hull and puts a charge down the line."
+  },
+  {
+    "id": 2551,
+    "name": "Shock Harpoon +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR"
+    ],
+    "level": 28,
+    "stats": {
+      "attack": 63,
+      "ranged_attack": 5,
+      "accuracy": 6
+    },
+    "model_id": "bow_composite",
+    "delay": 500,
+    "description": "Tethers to a hull and puts a charge down the line. (High quality.)"
+  },
+  {
+    "id": 2552,
+    "name": "Mirror Compass",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ear-l",
+      "ear-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 18,
+    "stats": {
+      "accuracy": 3,
+      "evasion": 2
+    },
+    "model_id": "ear_mage",
+    "description": "A heliograph in a compass case: Morse by sunlight, no radio to intercept."
+  },
+  {
+    "id": 2553,
+    "name": "Mirror Compass +1",
+    "category": "accessory",
+    "stack_size": 1,
+    "equip_slots": [
+      "ear-l",
+      "ear-r"
+    ],
+    "jobs": [
+      "WAR",
+      "PLD",
+      "DRK",
+      "SAM",
+      "DRG",
+      "RUN",
+      "THF",
+      "NIN",
+      "DNC",
+      "MNK",
+      "BST",
+      "RNG",
+      "ASN",
+      "COR",
+      "PUP",
+      "BLU",
+      "WHM",
+      "BLM",
+      "RDM",
+      "SMN",
+      "SCH",
+      "GEO",
+      "BRD"
+    ],
+    "level": 18,
+    "stats": {
+      "accuracy": 4,
+      "evasion": 3
+    },
+    "model_id": "ear_mage",
+    "description": "A heliograph in a compass case: Morse by sunlight, no radio to intercept. (High quality.)"
+  },
+  {
+    "id": 2554,
+    "name": "Silent Crossbow",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR",
+      "THF",
+      "NIN"
+    ],
+    "level": 18,
+    "stats": {
+      "attack": 41,
+      "ranged_attack": 37,
+      "accuracy": 4,
+      "agi": 1
+    },
+    "model_id": "bow_simple",
+    "delay": 400,
+    "description": "No flash, no report."
+  },
+  {
+    "id": 2555,
+    "name": "Silent Crossbow +1",
+    "category": "weapon",
+    "stack_size": 1,
+    "weapon_type": "bow",
+    "equip_slots": [
+      "main"
+    ],
+    "jobs": [
+      "WAR",
+      "RNG",
+      "NIN",
+      "COR",
+      "THF",
+      "NIN"
+    ],
+    "level": 18,
+    "stats": {
+      "attack": 45,
+      "ranged_attack": 40,
+      "accuracy": 5,
+      "agi": 2
+    },
+    "model_id": "bow_simple",
+    "delay": 400,
+    "description": "No flash, no report. (High quality.)"
   }
 ]

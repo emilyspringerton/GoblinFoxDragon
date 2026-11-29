@@ -623,6 +623,253 @@ def starter_and_rare():
     acc("Parliament Mantle", ["back"], 22, {"defense": 10, "agi": 2, "mnd": 2}, "cape_yellow_01", desc="Five Owl Tokens sewn into down. The owls know whose it is.")
     recipe("clothcraft", "Parliament Mantle", 28, WIND, {"nm-owl-token": 5, "down-cloth": 2})
 
+# ------------------------------------------- SHANKPIT Archipelago (founder 2026-11-29)
+# "ok im gonna drop a fat list of affordances can we add them to the game as items rare drops crafting materials whatever
+# makes sense we are going to start shifting this towards shankpit archapelligo" -- the Big O Master Affordance List
+# (docs/ARCHIPELAGO_ITEMS.md maps each affordance to what landed here and what is still a system to build).
+# Drops go onto the coast and cave mobs that already exist (Handington Docks, Salt Flats, Tidepool Fields, the Sunken
+# Chapel, Foreclosure Anchorage, the Geode Mines); ARCH_DROPS is merged into data/mob_drops.json by item id, so rerun
+# this script after gen_owl_zones.py / gen_dungeons.py (which rewrite whole tables).
+ARCH_DROPS = []  # (mob kind, item slug, item name, chance)
+
+def drop(kind, sl, chance):
+    name = next(i["name"] for i in items if slug(i["name"]) == sl)
+    ARCH_DROPS.append((kind, sl, name, chance))
+
+def key(name, desc):
+    return add(name, "key_item", model_id="item_stone_103", description=desc)
+
+ALL = HEAVY + LIGHT + ROBE
+
+def archipelago():
+    # ---- raw: what the sea, the stacks and the wrecks give (dropped; seawater and pine tar sold on the docks)
+    for n, d in [("Rusted Scrap Plate", "Torn red sheet metal off a dead hull. Rivet holes already punched."),
+                 ("Hull Rivets", "A fistful of iron rivets, most of them still straight."),
+                 ("Volcanic Sulfur", "Yellow crust scraped from a vent on a basalt stack. Gunpowder, flares, thermite."),
+                 ("Basalt Chunk", "Dark sea-stack stone. Heavy, and it holds an edge."),
+                 ("Seabird Guano", "Roost leavings. Saltpeter, if you are patient and do not breathe."),
+                 ("Driftwood", "Sea-bleached timber. It floats, which is the whole point."),
+                 ("Prison Cloth Scrap", "A strip of white jumpsuit, torn at the number. Bandage, wick or disguise."),
+                 ("Seawater", "A stoppered cask of the sea. Undrinkable. Boil it for salt or distil it for water."),
+                 ("Pine Tar", "Black, sticky and smells of a shipyard. Seals seams and burns dark.")]:
+        mat(n, d)
+    # ---- rare raw
+    for n, d in [("Unfiled Convict Chain", "Wrist chain nobody ever filed off. It conducts, and it climbs wet rigging."),
+                 ("Bell Clapper", "The iron tongue of a drowned chapel bell. It still wants to ring."),
+                 ("Heliograph Glass", "A disc of mirror-flat salt glass. Catches the sun and throws it miles."),
+                 ("Brass Diving Faceplate", "The window of a deep-water helm, the brass gone green."),
+                 ("Exosuit Servo", "A rusted joint from a sealed walking suit. It only turns one way: forward."),
+                 ("Spyglass Lens", "Ground glass from a brass spyglass. Reads draft depth at a mile.")]:
+        mat(n, d, stack=4)
+    key("Crown Cipher Ledger", "The Harbor Master's brass-bound ledger: encrypted Crown shipping tables. Whoever reads it reads "
+        "the empire's logistics.")
+
+    # ---- intermediates
+    for n, d in [("Sea Salt", "Boiled out of seawater. Cures rations so they keep on a long voyage."),
+                 ("Distilled Water", "Fresh water from a salt still. The crew drinks this or nothing."),
+                 ("Saltpeter", "Nitrate leached from guano. Half of gunpowder."),
+                 ("Charcoal", "Burnt driftwood. The other half of gunpowder."),
+                 ("Black Powder", "Saltpeter, sulfur and charcoal. Keep it dry."),
+                 ("Pitch", "Pine tar cut with fish oil. Seals a hull, fuels a flare."),
+                 ("Driftwood Planks", "Driftwood sawn flat. Patches, armor, rafts."),
+                 ("Riveted Plate", "Scrap plate riveted double. A hull patch or a gauntlet."),
+                 ("Sailcloth", "Kelp fibre woven tight. Sails, tarps, flags, coats."),
+                 ("Rigging Line", "Kelp and tarred rope laid together. Rigging, lashings, grapples."),
+                 ("Oil Wick", "Prison cloth soaked in fish oil. Lights a flare or a bomb.")]:
+        mat(n, d)
+    recipe("alchemy", "Sea Salt", 3, FIRE, {"seawater": 2}, yield_=2, hq=False)
+    recipe("alchemy", "Distilled Water", 4, FIRE, {"seawater": 2}, hq=False)
+    recipe("alchemy", "Saltpeter", 10, WATER, {"seabird-guano": 2}, hq=False)
+    recipe("woodworking", "Charcoal", 4, FIRE, {"driftwood": 1}, yield_=2, hq=False)
+    recipe("alchemy", "Black Powder", 16, FIRE, {"saltpeter": 1, "volcanic-sulfur": 1, "charcoal": 1}, yield_=2, hq=False)
+    recipe("alchemy", "Pitch", 6, FIRE, {"pine-tar": 1, "fish-oil": 1}, yield_=2, hq=False)
+    recipe("woodworking", "Driftwood Planks", 3, WIND, {"driftwood": 2}, hq=False)
+    recipe("blacksmith", "Riveted Plate", 8, FIRE, {"rusted-scrap-plate": 2, "hull-rivets": 1}, hq=False)
+    recipe("clothcraft", "Sailcloth", 6, WIND, {"kelp-fiber": 3}, hq=False)
+    recipe("clothcraft", "Rigging Line", 5, WIND, {"kelp-fiber": 1, "tarred-rope": 1}, yield_=2, hq=False)
+    recipe("clothcraft", "Oil Wick", 3, FIRE, {"prison-cloth-scrap": 1, "fish-oil": 1}, yield_=3, hq=False)
+
+    # ---- consumables: patch, bail, signal, burn, blow up
+    cons("Scrap Bandage", "Prison cloth torn into strips. Restores 40 HP.")
+    recipe("clothcraft", "Scrap Bandage", 2, WIND, {"prison-cloth-scrap": 1}, yield_=3, hq=False)
+    cons("Hull Patch Kit", "Riveted plate and a pot of pitch. Seals one breach below the waterline.", stack=6)
+    recipe("blacksmith", "Hull Patch Kit", 12, FIRE, {"riveted-plate": 1, "pitch": 1}, hq=False)
+    cons("Red Salt Flare", "Burns red. In the crew's code: supplies here.", stack=12)
+    recipe("alchemy", "Red Salt Flare", 14, FIRE, {"black-powder": 1, "sea-salt": 1, "oil-wick": 1}, yield_=2, hq=False)
+    cons("Yellow Sulfur Flare", "Burns yellow and stinks. In the crew's code: Crown sail on the horizon.", stack=12)
+    recipe("alchemy", "Yellow Sulfur Flare", 14, FIRE, {"black-powder": 1, "volcanic-sulfur": 1, "oil-wick": 1}, yield_=2, hq=False)
+    cons("Black Tar Flare", "Thick black smoke, no light. In the crew's code: scatter.", stack=12)
+    recipe("alchemy", "Black Tar Flare", 14, FIRE, {"black-powder": 1, "pitch": 1, "oil-wick": 1}, yield_=2, hq=False)
+    cons("Thermite Charge", "Packed scrap and sulfur. Melts locks, hinges and rigging.", stack=6)
+    recipe("alchemy", "Thermite Charge", 30, FIRE, {"rusted-scrap-plate": 1, "volcanic-sulfur": 2, "black-powder": 1}, hq=False)
+    cons("Powder Keg Bomb", "A small keg, a wick, and a lot of faith. Blows open crates, bulkheads and ground.", stack=6)
+    recipe("alchemy", "Powder Keg Bomb", 24, FIRE, {"black-powder": 2, "driftwood-planks": 1, "oil-wick": 1}, hq=False)
+
+    # ---- tools: the raft's own kit (key items; the systems that read them are cards, see the doc)
+    key("Bilge Pump", "A hand pump and a hose. Bail faster than you sink.")
+    recipe("blacksmith", "Bilge Pump", 18, FIRE, {"riveted-plate": 1, "driftwood-planks": 1, "rigging-line": 1}, hq=False)
+    key("Rain Tarp", "Pitched sailcloth with a spout. Catches a squall into a barrel.")
+    recipe("clothcraft", "Rain Tarp", 10, WIND, {"sailcloth": 2, "pitch": 1}, hq=False)
+    key("Grapple Hook", "Three iron tines on a coil of line. Board, tow, tether, climb.")
+    recipe("blacksmith", "Grapple Hook", 15, FIRE, {"iron-ingot": 1, "rigging-line": 2}, hq=False)
+    key("Signal Flag Set", "Coloured squares for the yardarm. The crew reads them; the Crown sees laundry.")
+    recipe("clothcraft", "Signal Flag Set", 12, WIND, {"sailcloth": 2, "fish-oil": 1}, hq=False)
+    key("Unseen Atlas", "A blank reef chart in ward ink. The channels the Crown calls impassable go in here.")
+    recipe("clothcraft", "Unseen Atlas", 20, DARK, {"stale-ledger-page": 3, "ward-ink": 1}, hq=False)
+
+    # ---- food: salt is the empire
+    food("Salt-Cured Ration", "Fish packed in sea salt. Keeps for a voyage.", {"VIT": 2, "HP": 30}, 120)
+    recipe("cooking", "Salt-Cured Ration", 6, FIRE, {"fish-carp": 1, "sea-salt": 1}, yield_=2, hq=False)
+    food("Ship's Hardtack", "A biscuit that will outlive you. Sea salt, flour and still water.", {"VIT": 1, "HP": 20}, 180)
+    recipe("cooking", "Ship's Hardtack", 4, FIRE, {"party-store-flour": 1, "distilled-water": 1, "sea-salt": 1}, yield_=3, hq=False)
+    food("Brine-Pickled Eel", "Eel in salt and still water. Sour, strong, and it keeps.", {"STR": 3, "VIT": 3, "HP": 30}, 90)
+    recipe("cooking", "Brine-Pickled Eel", 22, FIRE, {"fish-eel": 1, "sea-salt": 1, "distilled-water": 1}, hq=False)
+
+    # ---- the crew's kit (section 3 of the affordance list)
+    B = "blacksmith"
+    # Rust-Link
+    weapon("Unfiled Chain Wraps", "h2h", 14, "h2h_heavy_claws_01", H2H + ["WAR", "THF"], 400, {"vit": 1},
+           "Wrist chains wrapped as knuckles: whip, grapple and climb. They conduct a charge.")
+    recipe(B, "Unfiled Chain Wraps", 18, FIRE, {"unfiled-convict-chain": 1, "iron-ingot": 1})
+    armor("Riveted Forearm Gauntlet", "hand-l", 12, "hands_knuckles", HEAVY + LIGHT, {"vit": 1},
+          "One plated arm to deflect, one bare arm to be fast.")
+    recipe(B, "Riveted Forearm Gauntlet", 14, FIRE, {"riveted-plate": 1, "hull-rivets": 1})
+    armor("Brace Knee Plate", "legs", 12, "legs_chain", HEAVY + LIGHT, {"agi": 1}, "Kneel, slide, brace.")
+    recipe(B, "Brace Knee Plate", 15, FIRE, {"riveted-plate": 2})
+    armor("Convict Jumpsuit", "body", 4, "body_novice", ALL, {"hp": 6},
+          "Torn white prison issue. Crown patrols know exactly what it means.")
+    recipe("clothcraft", "Convict Jumpsuit", 4, WIND, {"prison-cloth-scrap": 3})
+    # Prop-Wash
+    weapon("Outboard Pry-Axe", "axe", 18, "axe_hand", AXE + ["THF", "PUP"], 300, {"str": 1},
+           "An outboard blade on a pry bar. Bulkheads, mooring lines, hatches, heads.", slots=["main"])
+    recipe(B, "Outboard Pry-Axe", 22, FIRE, {"riveted-plate": 2, "iron-ingot": 1, "driftwood-planks": 1})
+    armor("Aviator Goggles", "head", 10, "head_leather", ALL, {"accuracy": 2}, "Spray, smoke and ash stay out.")
+    recipe("leathercraft", "Aviator Goggles", 12, EARTH, {"quartz-sliver": 1, "eel-skin": 1})
+    armor("Fingerless Grip Gloves", "hand-l", 8, "hands_leather", ALL, {"dex": 1}, "Wet rigging, throttles, valves.")
+    recipe("leathercraft", "Fingerless Grip Gloves", 9, EARTH, {"eel-skin": 2})
+    armor("High-Vis Utility Vest", "body", 10, "body_rugged", HEAVY + LIGHT, {"agi": 1},
+          "Yellow, pocketed, and you can see it through fog.")
+    recipe("clothcraft", "High-Vis Utility Vest", 12, WIND, {"sailcloth": 2, "rigging-line": 1})
+    # Splinter
+    weapon("Long-Arm Rifle", "bow", 20, "bow_composite", BOW, 480, {"ranged_accuracy": 3},
+           "Steadier braced on a mast, a yardarm or a rock.")
+    recipe(B, "Long-Arm Rifle", 24, FIRE, {"iron-ingot": 2, "driftwood-planks": 1, "black-powder": 1})
+    armor("Squall Face-Wrap", "head", 14, "head_rugged", LIGHT + ROBE, {"evasion": 3},
+          "Hood and wrap: no face for the bounty boards, no sulfur in the lungs.")
+    recipe("clothcraft", "Squall Face-Wrap", 15, WIND, {"sailcloth": 1, "kelp-fiber": 2})
+    acc("Multi-Pouch Bandolier", ["waist"], 16, {"ranged_accuracy": 4, "store_tp": 2}, "waist_sash", ALL,
+        "More pockets than anyone needs. Splinter needs them.")
+    recipe("leathercraft", "Multi-Pouch Bandolier", 18, EARTH, {"eel-skin": 2, "rigging-line": 1})
+    # Brine-Gargler
+    armor("Ship's Bell Shield", "off", 22, "helm_turtle_01", HEAVY, {"vit": 2},
+          "A cast-iron bell on a strap. Stops buckshot; rung, it cuts through a storm.", heavy=True)
+    recipe(B, "Ship's Bell Shield", 26, FIRE, {"bell-clapper": 1, "copper-ingot": 3, "anchor-link": 1})
+    weapon("Flare Pistol", "bow", 16, "bow_simple", BOW + ["BRD", "THF"], 420, {"accuracy": 2},
+           "Lights oil slicks, blinds night eyes, talks to ships over the horizon.")
+    recipe(B, "Flare Pistol", 18, FIRE, {"copper-ingot": 2, "black-powder": 1})
+    armor("Foul-Weather Coat", "body", 18, "body_rugged", ALL, {"vit": 2, "hp": 15},
+          "Waxed sailcloth to the shins. Cold spray runs off it.")
+    recipe("leathercraft", "Foul-Weather Coat", 20, EARTH, {"sailcloth": 2, "pitch": 1})
+    armor("Knit Watch Beanie", "head", 6, "head_novice", ALL, {"hp": 8}, "Warm ears in a squall.")
+    recipe("clothcraft", "Knit Watch Beanie", 6, WIND, {"kelp-fiber": 2})
+    # Keel-Scum, Rat-Bite, The Driftwood
+    weapon("Sharpened Boat-Hook", "axe", 12, "axe_hand", ["DRG", "WAR", "THF", "COR"], 320, {"accuracy": 2},
+           "Pull them off the rail into deep water, or pull yourself onto a passing hull.", slots=["main"])
+    recipe(B, "Sharpened Boat-Hook", 13, FIRE, {"iron-ingot": 1, "driftwood-planks": 1})
+    weapon("Bilge Rat Dagger", "dagger", 10, "dagger_basic", DAGGER, 170, {"agi": 1}, "Low, under the bayonet, at the ankle.")
+    recipe(B, "Bilge Rat Dagger", 10, FIRE, {"rusted-scrap-plate": 1, "rat-tail": 2})
+    armor("Driftwood Plank Armor", "body", 14, "body_chain", HEAVY, {"hp": 20},
+          "Lashed sea-wood. Heavy on land, and you will never sink.", heavy=True)
+    recipe("woodworking", "Driftwood Plank Armor", 16, WIND, {"driftwood-planks": 3, "rigging-line": 1})
+    weapon("Basalt Mining Pick", "axe", 12, "axe_hand", AXE + ["THF"], 330, {"str": 1},
+           "Breaks coral, opens ore on the volcanic beaches.", slots=["main"])
+    recipe(B, "Basalt Mining Pick", 14, FIRE, {"basalt-chunk": 2, "iron-ingot": 1, "driftwood-planks": 1})
+    # Raid and Skiff Crew
+    weapon("Squall Cutlass", "sword", 24, "sabre_01", SWORD, 236, {"chr": 1}, "Typhoon's blade. Salting the deck.")
+    recipe(B, "Squall Cutlass", 28, FIRE, {"iron-ingot": 2, "riveted-plate": 1})
+    acc("Brass Megaphone", ["neck"], 20, {"chr": 3, "enmity": 3}, "neck_priestess_charm", ALL,
+        "Carries a voice across a squall. Orders, threats, and orders that are not yours to give.")
+    recipe("goldsmithing", "Brass Megaphone", 22, FIRE, {"quill-brass-ingot": 2, "gull-feather": 1})
+    acc("Brass Spyglass", ["waist"], 22, {"ranged_accuracy": 5, "accuracy": 3}, "waist_belt_life", ALL,
+        "Riptide's. Marks a ship's draft and the current under it.")
+    recipe("goldsmithing", "Brass Spyglass", 26, FIRE, {"spyglass-lens": 1, "quill-brass-ingot": 1})
+    armor("Rusted Exosuit Shell", "body", 36, "body_plate_knight", HEAVY, {"vit": 5, "hp": 50},
+          "King-Crab's suit. Walks the reef floor. Has no reverse.", heavy=True)
+    recipe(B, "Rusted Exosuit Shell", 42, FIRE, {"exosuit-servo": 1, "riveted-plate": 3, "iron-ingot": 2})
+    armor("Gunner's Sun Visor", "head", 20, "head_rugged", ALL, {"ranged_accuracy": 4}, "Sunstroke never squints.")
+    recipe("leathercraft", "Gunner's Sun Visor", 21, EARTH, {"eel-skin": 1, "quartz-sliver": 1})
+    # Tavern and Heavy Specialists
+    weapon("Piston Wrench", "axe", 20, "axe_hand", AXE + ["PUP"], 310, {"vit": 1},
+           "Spark-Plug's. Restarts a stalled engine, or a stalled argument.", slots=["main"])
+    recipe(B, "Piston Wrench", 22, FIRE, {"riveted-plate": 1, "iron-ingot": 2})
+    weapon("Spiked Trench Club", "axe", 22, "axe_hand", AXE, 340, {"str": 2}, "Cupcake's. Doors are a suggestion.",
+           slots=["main"])
+    recipe(B, "Spiked Trench Club", 24, FIRE, {"driftwood-planks": 1, "hull-rivets": 3})
+    armor("Butcher's Apron", "body", 16, "pink_apron_model", HEAVY + LIGHT, {"str": 2}, "Stained. Do not ask with what.")
+    recipe("leathercraft", "Butcher's Apron", 17, EARTH, {"eel-skin": 2})
+    acc("Coiled Rope Harness", ["waist"], 18, {"agi": 2, "evasion": 3}, "waist_sash", ALL,
+        "Keel-Hauler's. Clip on and go down a cliff or a hull.")
+    recipe("clothcraft", "Coiled Rope Harness", 19, WIND, {"rigging-line": 3})
+    armor("Oilskin Trench Coat", "body", 26, "body_wizcoat", LIGHT + ROBE, {"evasion": 5, "agi": 2},
+          "Tallow's. Slick: hard to grab, harder to pin.")
+    recipe("leathercraft", "Oilskin Trench Coat", 30, EARTH, {"eel-skin": 3, "fish-oil": 2})
+    weapon("Anchor Maul", "greatsword", 30, "greatsword_icewraith", GREAT, 480, {"vit": 2},
+           "Meat-Hook's anchor on a chain. Sweeps a deck; dropped overboard, turns a boat on a coin.")
+    recipe(B, "Anchor Maul", 34, FIRE, {"anchor-link": 4, "iron-ingot": 2})
+    acc("Stacked Deck", ["ring-l", "ring-r"], 20, {"crit_rate": 3, "dex": 2}, "ring_glass_01", ALL,
+        "Jackpot's. The locked room always has a little more in it.")
+    # New Challengers
+    armor("Brass Diving Helm", "head", 30, "helm_turtle_01", HEAVY, {"vit": 3, "hp": 25, "magic_defense_bonus": 2},
+          "A deep-water helm. Long breaths on the reef floor.", heavy=True)
+    recipe("goldsmithing", "Brass Diving Helm", 34, FIRE, {"brass-diving-faceplate": 1, "quill-brass-ingot": 2, "eel-skin": 1})
+    weapon("Shock Harpoon", "bow", 28, "bow_composite", BOW, 500, {"ranged_attack": 4},
+           "Tethers to a hull and puts a charge down the line.")
+    recipe(B, "Shock Harpoon", 32, THUNDER, {"iron-ingot": 2, "rigging-line": 2})
+    acc("Mirror Compass", ["ear-l", "ear-r"], 18, {"accuracy": 3, "evasion": 2}, "ear_mage", ALL,
+        "A heliograph in a compass case: Morse by sunlight, no radio to intercept.")
+    recipe("goldsmithing", "Mirror Compass", 20, FIRE, {"heliograph-glass": 1, "copper-ingot": 1})
+    weapon("Silent Crossbow", "bow", 18, "bow_simple", BOW + ["THF", "NIN"], 400, {"agi": 1}, "No flash, no report.")
+    recipe("woodworking", "Silent Crossbow", 20, WIND, {"driftwood-planks": 2, "rigging-line": 1})
+
+    # ---- where it drops (chance per kill)
+    for kind, sl, ch in [
+            ("anchor-wight", "rusted-scrap-plate", .40), ("foreclosure-bailiff", "rusted-scrap-plate", .25),
+            ("No Foreclosure, the Crustocrat", "rusted-scrap-plate", .60),
+            ("anchor-wight", "hull-rivets", .35), ("quay-rat", "hull-rivets", .25),
+            ("brine-scorpion", "volcanic-sulfur", .35), ("glass-lizard", "volcanic-sulfur", .30), ("quartz-crawler", "volcanic-sulfur", .20),
+            ("geode-beetle", "basalt-chunk", .35), ("quartz-crawler", "basalt-chunk", .30), ("sea-hag", "basalt-chunk", .15),
+            ("customs-gull", "seabird-guano", .40), ("cormorant", "seabird-guano", .40),
+            ("tidepool-crab", "driftwood", .35), ("mud-skipper", "driftwood", .35), ("dock-crab", "driftwood", .25),
+            ("foreclosure-bailiff", "prison-cloth-scrap", .30), ("quay-rat", "prison-cloth-scrap", .15),
+            # rare
+            ("anchor-wight", "unfiled-convict-chain", .05),
+            ("drowned-choirboy", "bell-clapper", .04), ("shell-sexton", "bell-clapper", .04),
+            ("glass-lizard", "heliograph-glass", .05), ("Dame Halite", "heliograph-glass", .30),
+            ("Cardinal Brinewright", "brass-diving-faceplate", .20),
+            ("No Foreclosure, the Crustocrat", "exosuit-servo", .15),
+            ("ledger-eel", "spyglass-lens", .06), ("Admiral Vesper Foreclose", "spyglass-lens", .25),
+            ("Admiral Vesper Foreclose", "crown-cipher-ledger", .05),
+            ("leaf-bandit", "stacked-deck", .03)]:
+        drop(kind, sl, ch)
+
+ARCH_VENDOR = {"customs-clerk-obe": [("seawater", 4), ("pine-tar", 35)], "quartermaster": [("seawater", 4)]}
+
+def merge_arch_drops():
+    tables = json.load(open(P("data/mob_drops.json")))
+    owned = {sl for _, sl, _, _ in ARCH_DROPS}
+    for t in tables:
+        t["items"] = [i for i in t["items"] if i["id"] not in owned]
+    by_kind = {}
+    for t in tables:
+        by_kind.setdefault(t["kind"].lower(), []).append(t)
+    for kind, sl, name, ch in ARCH_DROPS:
+        hit = by_kind.get(kind.lower())
+        assert hit, f"archipelago drop on unknown mob kind {kind!r}"
+        for t in hit:  # some kinds have a table per zone row; every one of them drops it
+            t["items"].append({"id": sl, "name": name, "drop_chance": ch})
+    json.dump(tables, open(P("data/mob_drops.json"), "w"), indent=2, ensure_ascii=False)
+    open(P("data/mob_drops.json"), "a").write("\n")
+
 def main():
     load_stable()
     build_materials()
@@ -631,6 +878,10 @@ def main():
     blacksmith(); goldsmith(); woodworking(); leathercraft(); clothcraft(); bonecraft(); alchemy(); cooking()
     continent_crafts()
     starter_and_rare()
+    archipelago()
+    for npc, stock in ARCH_VENDOR.items():
+        VENDOR_STOCK[npc] = [s for s in VENDOR_STOCK.get(npc, []) if s[0] not in {x for x, _ in stock}] + stock
+    merge_arch_drops()
 
     # items.json
     existing = json.load(open(P("data/items.json")))

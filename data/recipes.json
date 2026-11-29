@@ -2794,5 +2794,841 @@
     "hq1": "parliament-mantle-+1",
     "hq2": "parliament-mantle-+1",
     "hq3": "parliament-mantle-+1"
+  },
+  {
+    "id": "sea-salt",
+    "name": "Sea Salt",
+    "craft": "alchemy",
+    "difficulty": 3,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "seawater": 2
+    },
+    "result": "sea-salt",
+    "yield": 2
+  },
+  {
+    "id": "distilled-water",
+    "name": "Distilled Water",
+    "craft": "alchemy",
+    "difficulty": 4,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "seawater": 2
+    },
+    "result": "distilled-water"
+  },
+  {
+    "id": "saltpeter",
+    "name": "Saltpeter",
+    "craft": "alchemy",
+    "difficulty": 10,
+    "crystal": "water-crystal",
+    "ingredients": {
+      "seabird-guano": 2
+    },
+    "result": "saltpeter"
+  },
+  {
+    "id": "charcoal",
+    "name": "Charcoal",
+    "craft": "woodworking",
+    "difficulty": 4,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "driftwood": 1
+    },
+    "result": "charcoal",
+    "yield": 2
+  },
+  {
+    "id": "black-powder",
+    "name": "Black Powder",
+    "craft": "alchemy",
+    "difficulty": 16,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "saltpeter": 1,
+      "volcanic-sulfur": 1,
+      "charcoal": 1
+    },
+    "result": "black-powder",
+    "yield": 2
+  },
+  {
+    "id": "pitch",
+    "name": "Pitch",
+    "craft": "alchemy",
+    "difficulty": 6,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "pine-tar": 1,
+      "fish-oil": 1
+    },
+    "result": "pitch",
+    "yield": 2
+  },
+  {
+    "id": "driftwood-planks",
+    "name": "Driftwood Planks",
+    "craft": "woodworking",
+    "difficulty": 3,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "driftwood": 2
+    },
+    "result": "driftwood-planks"
+  },
+  {
+    "id": "riveted-plate",
+    "name": "Riveted Plate",
+    "craft": "blacksmith",
+    "difficulty": 8,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "rusted-scrap-plate": 2,
+      "hull-rivets": 1
+    },
+    "result": "riveted-plate"
+  },
+  {
+    "id": "sailcloth",
+    "name": "Sailcloth",
+    "craft": "clothcraft",
+    "difficulty": 6,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "kelp-fiber": 3
+    },
+    "result": "sailcloth"
+  },
+  {
+    "id": "rigging-line",
+    "name": "Rigging Line",
+    "craft": "clothcraft",
+    "difficulty": 5,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "kelp-fiber": 1,
+      "tarred-rope": 1
+    },
+    "result": "rigging-line",
+    "yield": 2
+  },
+  {
+    "id": "oil-wick",
+    "name": "Oil Wick",
+    "craft": "clothcraft",
+    "difficulty": 3,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "prison-cloth-scrap": 1,
+      "fish-oil": 1
+    },
+    "result": "oil-wick",
+    "yield": 3
+  },
+  {
+    "id": "scrap-bandage",
+    "name": "Scrap Bandage",
+    "craft": "clothcraft",
+    "difficulty": 2,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "prison-cloth-scrap": 1
+    },
+    "result": "scrap-bandage",
+    "yield": 3
+  },
+  {
+    "id": "hull-patch-kit",
+    "name": "Hull Patch Kit",
+    "craft": "blacksmith",
+    "difficulty": 12,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "riveted-plate": 1,
+      "pitch": 1
+    },
+    "result": "hull-patch-kit"
+  },
+  {
+    "id": "red-salt-flare",
+    "name": "Red Salt Flare",
+    "craft": "alchemy",
+    "difficulty": 14,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "black-powder": 1,
+      "sea-salt": 1,
+      "oil-wick": 1
+    },
+    "result": "red-salt-flare",
+    "yield": 2
+  },
+  {
+    "id": "yellow-sulfur-flare",
+    "name": "Yellow Sulfur Flare",
+    "craft": "alchemy",
+    "difficulty": 14,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "black-powder": 1,
+      "volcanic-sulfur": 1,
+      "oil-wick": 1
+    },
+    "result": "yellow-sulfur-flare",
+    "yield": 2
+  },
+  {
+    "id": "black-tar-flare",
+    "name": "Black Tar Flare",
+    "craft": "alchemy",
+    "difficulty": 14,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "black-powder": 1,
+      "pitch": 1,
+      "oil-wick": 1
+    },
+    "result": "black-tar-flare",
+    "yield": 2
+  },
+  {
+    "id": "thermite-charge",
+    "name": "Thermite Charge",
+    "craft": "alchemy",
+    "difficulty": 30,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "rusted-scrap-plate": 1,
+      "volcanic-sulfur": 2,
+      "black-powder": 1
+    },
+    "result": "thermite-charge"
+  },
+  {
+    "id": "powder-keg-bomb",
+    "name": "Powder Keg Bomb",
+    "craft": "alchemy",
+    "difficulty": 24,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "black-powder": 2,
+      "driftwood-planks": 1,
+      "oil-wick": 1
+    },
+    "result": "powder-keg-bomb"
+  },
+  {
+    "id": "bilge-pump",
+    "name": "Bilge Pump",
+    "craft": "blacksmith",
+    "difficulty": 18,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "riveted-plate": 1,
+      "driftwood-planks": 1,
+      "rigging-line": 1
+    },
+    "result": "bilge-pump"
+  },
+  {
+    "id": "rain-tarp",
+    "name": "Rain Tarp",
+    "craft": "clothcraft",
+    "difficulty": 10,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "sailcloth": 2,
+      "pitch": 1
+    },
+    "result": "rain-tarp"
+  },
+  {
+    "id": "grapple-hook",
+    "name": "Grapple Hook",
+    "craft": "blacksmith",
+    "difficulty": 15,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "iron-ingot": 1,
+      "rigging-line": 2
+    },
+    "result": "grapple-hook"
+  },
+  {
+    "id": "signal-flag-set",
+    "name": "Signal Flag Set",
+    "craft": "clothcraft",
+    "difficulty": 12,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "sailcloth": 2,
+      "fish-oil": 1
+    },
+    "result": "signal-flag-set"
+  },
+  {
+    "id": "unseen-atlas",
+    "name": "Unseen Atlas",
+    "craft": "clothcraft",
+    "difficulty": 20,
+    "crystal": "dark-crystal",
+    "ingredients": {
+      "stale-ledger-page": 3,
+      "ward-ink": 1
+    },
+    "result": "unseen-atlas"
+  },
+  {
+    "id": "salt-cured-ration",
+    "name": "Salt-Cured Ration",
+    "craft": "cooking",
+    "difficulty": 6,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "fish-carp": 1,
+      "sea-salt": 1
+    },
+    "result": "salt-cured-ration",
+    "yield": 2
+  },
+  {
+    "id": "ship's-hardtack",
+    "name": "Ship's Hardtack",
+    "craft": "cooking",
+    "difficulty": 4,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "party-store-flour": 1,
+      "distilled-water": 1,
+      "sea-salt": 1
+    },
+    "result": "ship's-hardtack",
+    "yield": 3
+  },
+  {
+    "id": "brine-pickled-eel",
+    "name": "Brine-Pickled Eel",
+    "craft": "cooking",
+    "difficulty": 22,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "fish-eel": 1,
+      "sea-salt": 1,
+      "distilled-water": 1
+    },
+    "result": "brine-pickled-eel"
+  },
+  {
+    "id": "unfiled-chain-wraps",
+    "name": "Unfiled Chain Wraps",
+    "craft": "blacksmith",
+    "difficulty": 18,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "unfiled-convict-chain": 1,
+      "iron-ingot": 1
+    },
+    "result": "unfiled-chain-wraps",
+    "hq1": "unfiled-chain-wraps-+1",
+    "hq2": "unfiled-chain-wraps-+1",
+    "hq3": "unfiled-chain-wraps-+1"
+  },
+  {
+    "id": "riveted-forearm-gauntlet",
+    "name": "Riveted Forearm Gauntlet",
+    "craft": "blacksmith",
+    "difficulty": 14,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "riveted-plate": 1,
+      "hull-rivets": 1
+    },
+    "result": "riveted-forearm-gauntlet",
+    "hq1": "riveted-forearm-gauntlet-+1",
+    "hq2": "riveted-forearm-gauntlet-+1",
+    "hq3": "riveted-forearm-gauntlet-+1"
+  },
+  {
+    "id": "brace-knee-plate",
+    "name": "Brace Knee Plate",
+    "craft": "blacksmith",
+    "difficulty": 15,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "riveted-plate": 2
+    },
+    "result": "brace-knee-plate",
+    "hq1": "brace-knee-plate-+1",
+    "hq2": "brace-knee-plate-+1",
+    "hq3": "brace-knee-plate-+1"
+  },
+  {
+    "id": "convict-jumpsuit",
+    "name": "Convict Jumpsuit",
+    "craft": "clothcraft",
+    "difficulty": 4,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "prison-cloth-scrap": 3
+    },
+    "result": "convict-jumpsuit",
+    "hq1": "convict-jumpsuit-+1",
+    "hq2": "convict-jumpsuit-+1",
+    "hq3": "convict-jumpsuit-+1"
+  },
+  {
+    "id": "outboard-pry-axe",
+    "name": "Outboard Pry-Axe",
+    "craft": "blacksmith",
+    "difficulty": 22,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "riveted-plate": 2,
+      "iron-ingot": 1,
+      "driftwood-planks": 1
+    },
+    "result": "outboard-pry-axe",
+    "hq1": "outboard-pry-axe-+1",
+    "hq2": "outboard-pry-axe-+1",
+    "hq3": "outboard-pry-axe-+1"
+  },
+  {
+    "id": "aviator-goggles",
+    "name": "Aviator Goggles",
+    "craft": "leathercraft",
+    "difficulty": 12,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "quartz-sliver": 1,
+      "eel-skin": 1
+    },
+    "result": "aviator-goggles",
+    "hq1": "aviator-goggles-+1",
+    "hq2": "aviator-goggles-+1",
+    "hq3": "aviator-goggles-+1"
+  },
+  {
+    "id": "fingerless-grip-gloves",
+    "name": "Fingerless Grip Gloves",
+    "craft": "leathercraft",
+    "difficulty": 9,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "eel-skin": 2
+    },
+    "result": "fingerless-grip-gloves",
+    "hq1": "fingerless-grip-gloves-+1",
+    "hq2": "fingerless-grip-gloves-+1",
+    "hq3": "fingerless-grip-gloves-+1"
+  },
+  {
+    "id": "high-vis-utility-vest",
+    "name": "High-Vis Utility Vest",
+    "craft": "clothcraft",
+    "difficulty": 12,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "sailcloth": 2,
+      "rigging-line": 1
+    },
+    "result": "high-vis-utility-vest",
+    "hq1": "high-vis-utility-vest-+1",
+    "hq2": "high-vis-utility-vest-+1",
+    "hq3": "high-vis-utility-vest-+1"
+  },
+  {
+    "id": "long-arm-rifle",
+    "name": "Long-Arm Rifle",
+    "craft": "blacksmith",
+    "difficulty": 24,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "iron-ingot": 2,
+      "driftwood-planks": 1,
+      "black-powder": 1
+    },
+    "result": "long-arm-rifle",
+    "hq1": "long-arm-rifle-+1",
+    "hq2": "long-arm-rifle-+1",
+    "hq3": "long-arm-rifle-+1"
+  },
+  {
+    "id": "squall-face-wrap",
+    "name": "Squall Face-Wrap",
+    "craft": "clothcraft",
+    "difficulty": 15,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "sailcloth": 1,
+      "kelp-fiber": 2
+    },
+    "result": "squall-face-wrap",
+    "hq1": "squall-face-wrap-+1",
+    "hq2": "squall-face-wrap-+1",
+    "hq3": "squall-face-wrap-+1"
+  },
+  {
+    "id": "multi-pouch-bandolier",
+    "name": "Multi-Pouch Bandolier",
+    "craft": "leathercraft",
+    "difficulty": 18,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "eel-skin": 2,
+      "rigging-line": 1
+    },
+    "result": "multi-pouch-bandolier",
+    "hq1": "multi-pouch-bandolier-+1",
+    "hq2": "multi-pouch-bandolier-+1",
+    "hq3": "multi-pouch-bandolier-+1"
+  },
+  {
+    "id": "ship's-bell-shield",
+    "name": "Ship's Bell Shield",
+    "craft": "blacksmith",
+    "difficulty": 26,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "bell-clapper": 1,
+      "copper-ingot": 3,
+      "anchor-link": 1
+    },
+    "result": "ship's-bell-shield",
+    "hq1": "ship's-bell-shield-+1",
+    "hq2": "ship's-bell-shield-+1",
+    "hq3": "ship's-bell-shield-+1"
+  },
+  {
+    "id": "flare-pistol",
+    "name": "Flare Pistol",
+    "craft": "blacksmith",
+    "difficulty": 18,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "copper-ingot": 2,
+      "black-powder": 1
+    },
+    "result": "flare-pistol",
+    "hq1": "flare-pistol-+1",
+    "hq2": "flare-pistol-+1",
+    "hq3": "flare-pistol-+1"
+  },
+  {
+    "id": "foul-weather-coat",
+    "name": "Foul-Weather Coat",
+    "craft": "leathercraft",
+    "difficulty": 20,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "sailcloth": 2,
+      "pitch": 1
+    },
+    "result": "foul-weather-coat",
+    "hq1": "foul-weather-coat-+1",
+    "hq2": "foul-weather-coat-+1",
+    "hq3": "foul-weather-coat-+1"
+  },
+  {
+    "id": "knit-watch-beanie",
+    "name": "Knit Watch Beanie",
+    "craft": "clothcraft",
+    "difficulty": 6,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "kelp-fiber": 2
+    },
+    "result": "knit-watch-beanie",
+    "hq1": "knit-watch-beanie-+1",
+    "hq2": "knit-watch-beanie-+1",
+    "hq3": "knit-watch-beanie-+1"
+  },
+  {
+    "id": "sharpened-boat-hook",
+    "name": "Sharpened Boat-Hook",
+    "craft": "blacksmith",
+    "difficulty": 13,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "iron-ingot": 1,
+      "driftwood-planks": 1
+    },
+    "result": "sharpened-boat-hook",
+    "hq1": "sharpened-boat-hook-+1",
+    "hq2": "sharpened-boat-hook-+1",
+    "hq3": "sharpened-boat-hook-+1"
+  },
+  {
+    "id": "bilge-rat-dagger",
+    "name": "Bilge Rat Dagger",
+    "craft": "blacksmith",
+    "difficulty": 10,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "rusted-scrap-plate": 1,
+      "rat-tail": 2
+    },
+    "result": "bilge-rat-dagger",
+    "hq1": "bilge-rat-dagger-+1",
+    "hq2": "bilge-rat-dagger-+1",
+    "hq3": "bilge-rat-dagger-+1"
+  },
+  {
+    "id": "driftwood-plank-armor",
+    "name": "Driftwood Plank Armor",
+    "craft": "woodworking",
+    "difficulty": 16,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "driftwood-planks": 3,
+      "rigging-line": 1
+    },
+    "result": "driftwood-plank-armor",
+    "hq1": "driftwood-plank-armor-+1",
+    "hq2": "driftwood-plank-armor-+1",
+    "hq3": "driftwood-plank-armor-+1"
+  },
+  {
+    "id": "basalt-mining-pick",
+    "name": "Basalt Mining Pick",
+    "craft": "blacksmith",
+    "difficulty": 14,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "basalt-chunk": 2,
+      "iron-ingot": 1,
+      "driftwood-planks": 1
+    },
+    "result": "basalt-mining-pick",
+    "hq1": "basalt-mining-pick-+1",
+    "hq2": "basalt-mining-pick-+1",
+    "hq3": "basalt-mining-pick-+1"
+  },
+  {
+    "id": "squall-cutlass",
+    "name": "Squall Cutlass",
+    "craft": "blacksmith",
+    "difficulty": 28,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "iron-ingot": 2,
+      "riveted-plate": 1
+    },
+    "result": "squall-cutlass",
+    "hq1": "squall-cutlass-+1",
+    "hq2": "squall-cutlass-+1",
+    "hq3": "squall-cutlass-+1"
+  },
+  {
+    "id": "brass-megaphone",
+    "name": "Brass Megaphone",
+    "craft": "goldsmithing",
+    "difficulty": 22,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "quill-brass-ingot": 2,
+      "gull-feather": 1
+    },
+    "result": "brass-megaphone",
+    "hq1": "brass-megaphone-+1",
+    "hq2": "brass-megaphone-+1",
+    "hq3": "brass-megaphone-+1"
+  },
+  {
+    "id": "brass-spyglass",
+    "name": "Brass Spyglass",
+    "craft": "goldsmithing",
+    "difficulty": 26,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "spyglass-lens": 1,
+      "quill-brass-ingot": 1
+    },
+    "result": "brass-spyglass",
+    "hq1": "brass-spyglass-+1",
+    "hq2": "brass-spyglass-+1",
+    "hq3": "brass-spyglass-+1"
+  },
+  {
+    "id": "rusted-exosuit-shell",
+    "name": "Rusted Exosuit Shell",
+    "craft": "blacksmith",
+    "difficulty": 42,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "exosuit-servo": 1,
+      "riveted-plate": 3,
+      "iron-ingot": 2
+    },
+    "result": "rusted-exosuit-shell",
+    "hq1": "rusted-exosuit-shell-+1",
+    "hq2": "rusted-exosuit-shell-+1",
+    "hq3": "rusted-exosuit-shell-+1"
+  },
+  {
+    "id": "gunner's-sun-visor",
+    "name": "Gunner's Sun Visor",
+    "craft": "leathercraft",
+    "difficulty": 21,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "eel-skin": 1,
+      "quartz-sliver": 1
+    },
+    "result": "gunner's-sun-visor",
+    "hq1": "gunner's-sun-visor-+1",
+    "hq2": "gunner's-sun-visor-+1",
+    "hq3": "gunner's-sun-visor-+1"
+  },
+  {
+    "id": "piston-wrench",
+    "name": "Piston Wrench",
+    "craft": "blacksmith",
+    "difficulty": 22,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "riveted-plate": 1,
+      "iron-ingot": 2
+    },
+    "result": "piston-wrench",
+    "hq1": "piston-wrench-+1",
+    "hq2": "piston-wrench-+1",
+    "hq3": "piston-wrench-+1"
+  },
+  {
+    "id": "spiked-trench-club",
+    "name": "Spiked Trench Club",
+    "craft": "blacksmith",
+    "difficulty": 24,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "driftwood-planks": 1,
+      "hull-rivets": 3
+    },
+    "result": "spiked-trench-club",
+    "hq1": "spiked-trench-club-+1",
+    "hq2": "spiked-trench-club-+1",
+    "hq3": "spiked-trench-club-+1"
+  },
+  {
+    "id": "butcher's-apron",
+    "name": "Butcher's Apron",
+    "craft": "leathercraft",
+    "difficulty": 17,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "eel-skin": 2
+    },
+    "result": "butcher's-apron",
+    "hq1": "butcher's-apron-+1",
+    "hq2": "butcher's-apron-+1",
+    "hq3": "butcher's-apron-+1"
+  },
+  {
+    "id": "coiled-rope-harness",
+    "name": "Coiled Rope Harness",
+    "craft": "clothcraft",
+    "difficulty": 19,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "rigging-line": 3
+    },
+    "result": "coiled-rope-harness",
+    "hq1": "coiled-rope-harness-+1",
+    "hq2": "coiled-rope-harness-+1",
+    "hq3": "coiled-rope-harness-+1"
+  },
+  {
+    "id": "oilskin-trench-coat",
+    "name": "Oilskin Trench Coat",
+    "craft": "leathercraft",
+    "difficulty": 30,
+    "crystal": "earth-crystal",
+    "ingredients": {
+      "eel-skin": 3,
+      "fish-oil": 2
+    },
+    "result": "oilskin-trench-coat",
+    "hq1": "oilskin-trench-coat-+1",
+    "hq2": "oilskin-trench-coat-+1",
+    "hq3": "oilskin-trench-coat-+1"
+  },
+  {
+    "id": "anchor-maul",
+    "name": "Anchor Maul",
+    "craft": "blacksmith",
+    "difficulty": 34,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "anchor-link": 4,
+      "iron-ingot": 2
+    },
+    "result": "anchor-maul",
+    "hq1": "anchor-maul-+1",
+    "hq2": "anchor-maul-+1",
+    "hq3": "anchor-maul-+1"
+  },
+  {
+    "id": "brass-diving-helm",
+    "name": "Brass Diving Helm",
+    "craft": "goldsmithing",
+    "difficulty": 34,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "brass-diving-faceplate": 1,
+      "quill-brass-ingot": 2,
+      "eel-skin": 1
+    },
+    "result": "brass-diving-helm",
+    "hq1": "brass-diving-helm-+1",
+    "hq2": "brass-diving-helm-+1",
+    "hq3": "brass-diving-helm-+1"
+  },
+  {
+    "id": "shock-harpoon",
+    "name": "Shock Harpoon",
+    "craft": "blacksmith",
+    "difficulty": 32,
+    "crystal": "thunder-crystal",
+    "ingredients": {
+      "iron-ingot": 2,
+      "rigging-line": 2
+    },
+    "result": "shock-harpoon",
+    "hq1": "shock-harpoon-+1",
+    "hq2": "shock-harpoon-+1",
+    "hq3": "shock-harpoon-+1"
+  },
+  {
+    "id": "mirror-compass",
+    "name": "Mirror Compass",
+    "craft": "goldsmithing",
+    "difficulty": 20,
+    "crystal": "fire-crystal",
+    "ingredients": {
+      "heliograph-glass": 1,
+      "copper-ingot": 1
+    },
+    "result": "mirror-compass",
+    "hq1": "mirror-compass-+1",
+    "hq2": "mirror-compass-+1",
+    "hq3": "mirror-compass-+1"
+  },
+  {
+    "id": "silent-crossbow",
+    "name": "Silent Crossbow",
+    "craft": "woodworking",
+    "difficulty": 20,
+    "crystal": "wind-crystal",
+    "ingredients": {
+      "driftwood-planks": 2,
+      "rigging-line": 1
+    },
+    "result": "silent-crossbow",
+    "hq1": "silent-crossbow-+1",
+    "hq2": "silent-crossbow-+1",
+    "hq3": "silent-crossbow-+1"
   }
 ]
