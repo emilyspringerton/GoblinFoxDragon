@@ -8873,6 +8873,8 @@ func applyFetchedCharacter(p *player, ch *idunaclient.Character) {
 	// found-live twin bug fixed in the same edit: this used to never call applyJobStats after
 	// loading a returning character's real level, so p.maxHP/maxMP stayed at the level-1
 	// defaults regardless of the character's real level.
+	// The job the character was last playing (setjob persists it with UpdateJob), BEFORE its per-job level loads.
+	restoreJobFromCharacter(p, ch)
 	persistedLevels, plErr := gw.iduna.GetJobLevels(ch.CharacterID)
 	if plErr != nil {
 		persistedLevels = map[string]idunaclient.JobLevel{}
@@ -8900,6 +8902,36 @@ func applyFetchedCharacter(p *player, ch *idunaclient.Character) {
 // negative here (a real home genuinely set at Meadow's own literal origin, scene 0 / 0,0,0) just
 // falls back to "no home set" behavior, not a regression; getOrCreateHeadlessPlayer's own restore
 // uses this identical guard already.
+// restoreJobFromCharacter: founder 2026-11-29, "the current job should be persisted when i log in it always defaults back to
+// warrior". `setjob` always saved the job to IDUNA (UpdateJob), and getOrCreateHeadlessPlayer always read it back, but the
+// two connection paths (an SSH identity, a returning name -- what the SHANKPHONE uses) built every player as WAR and
+// never looked at ch.JobMain. An unknown or empty saved job keeps WAR; a sub job that is unknown or the same as the main
+// one is dropped. Levels come after (loadJobXP / applyJobStats sync the CharJob's levels).
+func restoreJobFromCharacter(p *player, ch *idunaclient.Character) {
+	main := ch.JobMain
+	if main == "" {
+		return
+	}
+	if _, err := job.StatsFor(main); err != nil {
+		return
+	}
+	sub := ch.JobSub
+	if sub != "" {
+		if _, err := job.StatsFor(sub); err != nil || sub == main {
+			sub = ""
+		}
+	}
+	p.jobID = main
+	subLvl := 0
+	if sub != "" {
+		subLvl = 1
+	}
+	if cj, err := job.NewCharJob(job.JobID(main), job.JobID(sub), 1, subLvl); err == nil {
+		p.charJob = cj
+	}
+	p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
+}
+
 func restoreHomePointFromCharacter(p *player, ch *idunaclient.Character) {
 	if ch.HomeSceneID != 0 || ch.HomePosX != 0 || ch.HomePosY != 0 || ch.HomePosZ != 0 {
 		p.homePoint.SetHome(ch.HomeSceneID, mob.Pos{X: ch.HomePosX, Y: ch.HomePosY, Z: ch.HomePosZ})
@@ -9093,24 +9125,9 @@ func handleConn(conn net.Conn, isGuest bool, preset *presetIdentity, echoInput b
 			gw.mu.Lock()
 			gw.charIDBySlot[slot] = ch.CharacterID
 			gw.mu.Unlock()
-			// GFD-124433 (per-job leveling): same real loadJobXP/switchActiveJob seeding as
-			// getOrCreateHeadlessPlayer's own connect path -- see that function's own comment.
-			// Real, found-live twin bug fixed in the same edit: this branch never called
-			// applyJobStats after loading a returning character's real level, so p.maxHP/maxMP
-			// stayed at the level-1 defaults computed above regardless of the character's real
-			// level -- harmless before this feature (nothing here changed p.charXP.Level's
-			// effect on stats mid-connection), a real, live-felt gap once level actually
-			// varies per job.
-			persistedLevels, plErr := gw.iduna.GetJobLevels(ch.CharacterID)
-			if plErr != nil {
-				persistedLevels = map[string]idunaclient.JobLevel{}
-			}
-			p.jobXP = loadJobXP(persistedLevels, p.jobID, ch.Level, ch.CurrentXP)
-			p.charXP = switchActiveJob(p.jobXP, p.jobID)
-			applyJobStats(p)
-			if ch.GoldBalance > 0 {
-				p.flow = ch.GoldBalance
-			}
+			// The saved job, its per-job level, stats, Flow and Home Point: the same restore the SSH path uses (this
+			// branch had its own copy, which kept every returning player as WAR -- founder 2026-11-29).
+			applyFetchedCharacter(p, ch)
 			// S252-00/01 (GFD-AH-93944): load whatever real stackable-material inventory IDUNA
 			// already has for a returning character. A brand-new character (the else branch
 			// below) has nothing to load -- the empty map from the struct literal above is

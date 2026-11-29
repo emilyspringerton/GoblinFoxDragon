@@ -1,5 +1,6 @@
 ## 2026-11-29
 
+- fix(mud): **logging in keeps the job you were playing.** `setjob` always saved the job to IDUNA, but neither connection path read it back. Both an SSH identity and a returning name (which the SHANKPHONE uses) started every player as WAR. `restoreJobFromCharacter` now applies the saved main and sub job before the per-job level loads. An unknown saved job keeps WAR, and a sub that is unknown or the same as the main is dropped. The returning-name branch now uses `applyFetchedCharacter` like the SSH path, so it also restores the Home Point. Tests: job_restore_test.go. Founder: "the current job should be persisted when i log in it always defaults back to warrior".
 - feat(mud): **the data for SURVIVAL's in-game menu, action bars and unit frames** (`svkit.go`). `svkit` answers four ways:
   - `SVKIT`: every spell and job ability the hero's jobs have, with MP, level, ready, target kind and the recast left. This covers kit entries, the hand-written spells (Cure, the nukes, songs, ninjutsu, Paladin magic) for the jobs whose gate passes, and the jobs' own abilities (Provoke, Berserk ...).
   - `SVBAG`: the bag, with a usable flag.
