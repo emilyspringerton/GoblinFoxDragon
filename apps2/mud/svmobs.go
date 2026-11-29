@@ -16,7 +16,7 @@ package main
 //                                                  mobs, "id,x,z,hp,hpmax,state,name" joined by ';'
 //
 // Combat stays the MUD's: the mob swings at the reported position on its own clock and `attack <id>` starts the
-// player's auto-attack. Trust boundary, honestly: the hero's position is client-reported (WoW-style), bounded by the
+// player's auto-attack (SVTGT / SVSWING below: the client runs the hero to the weapon's reach, the server swings). Trust boundary, honestly: the hero's position is client-reported (WoW-style), bounded by the
 // speed rule; mob positions, HP, aggro, damage, deaths and respawns are the server's alone.
 
 import (
@@ -67,6 +67,8 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 	if arrived {
 		p.svZone = p.zoneID
 		p.send(svMobsLine(p))
+		p.svTgt = svTgtUnsent // tell the client the hero's weapon kind (and target) at once, fists before the first fight
+		svSyncTarget(p)
 	}
 }
 
@@ -131,23 +133,105 @@ func svBroadcastMobs() {
 			p.sendf("SVPOS %.1f %.1f", gfdToSV(p.pos.X), gfdToSV(p.pos.Z))
 		}
 		p.send(svMobsLine(p))
+		svSyncTarget(p)
 	}
 }
 
-// svApproach: `attack` on a mob out of melee range walks a SURVIVAL hero to ms-approach-gap short of it (instead of
-// onto it) and tells the client where it now stands. Returns false for a text player (the old behaviour applies).
-func svApproach(p *player, m *mob.Mob) bool {
+// ---- auto-attack, RTS / FPS style ---------------------------------------------------------------------------------------
+//
+// Founder 2026-11-29: "right clicking on mobs has the player run up and start auto attacking ... each weapon should have a
+// range and when you right click a mob it runs up and when in range it stops and starts auto firing at the mob but we need to
+// implement it just like auto attack via the GFD server so there is variation on damage done and there is the ability to miss".
+//
+// `attack <id>` from a SURVIVAL hero no longer moves the hero (the old svApproach teleported it next to the mob, which is also
+// what made a chain of stray `attack`s look like the hero flying from mob to mob). It sets the target and answers
+//
+//   SVTGT <id> <reach> <kind>      reach in SURVIVAL units, kind 0 unarmed (fists), 1 a blade or club (the knife), 2 ranged
+//   SVTGT - <reach> <kind>         no target (killed, gone, `stop`, KO ...; and on arriving in a zone, so the client knows the kind)
+//
+// The client runs the hero in until it is inside the reach and stops. The swing itself is the MUD's ordinary auto-attack (the
+// swing timer, resolvePlayerAutoAttackDamage's hit / miss / crit / damage roll, TP, enmity, kills), range-checked against the
+// position the client reports, and every swing is told to the client so it can show it:
+//
+//   SVSWING <id> <damage> <crit>   damage -1 = a miss; a hit is followed by a fresh SVMOBS so the HP bar moves at once
+//
+// The arsenal (the client's guns) stays the client's job abilities: they do not touch server mobs yet.
+
+const svTgtUnsent = "\x00" // p.svTgt before the client was told anything
+
+const svReachSlack = 0.75 // GFD units the server allows past the reach: the hero's position is 4 reports a second behind
+
+// svWeaponReach is the auto-attack reach in GFD units and the kind the client shows, by main-hand weapon type.
+// First guesses to tune: fists and daggers at arm's length, long blades and staves a little more, bows across a room.
+func svWeaponReach(weaponType string) (reach float64, kind int) {
+	switch weaponType {
+	case weaponTypeH2H:
+		return 3.0, 0
+	case "dagger", "instrument":
+		return 3.0, 1
+	case "sword", "axe", "katana", "club":
+		return 3.5, 1
+	case "greatsword", "greataxe", "staff", "polearm", "scythe":
+		return 4.0, 1
+	case "bow", "crossbow", "gun", "throwing":
+		return 25.0, 2
+	}
+	return playerMeleeRng, 1
+}
+
+func svReachFor(p *player) float64 {
+	r, _ := svWeaponReach(currentWeaponType(p))
+	return r
+}
+
+// svEngage is cmdAttack for a SURVIVAL hero: target, tell the client the reach, no movement. False for a text player.
+func svEngage(p *player, m *mob.Mob) bool {
 	if !p.svSync {
 		return false
 	}
-	dx, dz := p.pos.X-m.Pos.X, p.pos.Z-m.Pos.Z
-	d := math.Hypot(dx, dz)
-	gap := float64(burrowgen.MsApproachGap())
-	if d < 1e-6 {
-		dx, dz, d = 1, 0, 1
+	reach, _ := svWeaponReach(currentWeaponType(p))
+	p.combat.MeleeRange = reach + svReachSlack
+	p.combat.TargetMobID = m.ID
+	svSyncTarget(p)
+	if mob.Dist(p.pos, m.Pos) > p.combat.MeleeRange {
+		p.sendf("You go after %s (%s).", displayMobID(m.ID), m.Label())
+	} else {
+		p.sendf("You target %s (%s). Auto-attacking.", displayMobID(m.ID), m.Label())
 	}
-	p.pos.X, p.pos.Z = m.Pos.X+dx/d*gap, m.Pos.Z+dz/d*gap
-	p.pos.Y = m.Pos.Y
-	p.sendf("SVPOS %.1f %.1f", gfdToSV(p.pos.X), gfdToSV(p.pos.Z))
+	p.prompt()
 	return true
+}
+
+// svSyncTarget sends SVTGT when the server's target differs from the one the client was last told (every path that clears
+// p.combat.TargetMobID is covered by the per-tick call in svBroadcastMobs; attack and stop call it at once).
+func svSyncTarget(p *player) {
+	if !p.svSync {
+		return
+	}
+	id := p.combat.TargetMobID
+	if id == p.svTgt {
+		return
+	}
+	p.svTgt = id
+	reach, kind := svWeaponReach(currentWeaponType(p))
+	if id == "" {
+		p.sendf("SVTGT - %.1f %d", gfdToSV(reach), kind) // no target; the reach and kind still say what the hero holds
+		return
+	}
+	p.sendf("SVTGT %s %.1f %d", displayMobID(id), gfdToSV(reach), kind)
+}
+
+// svSwing tells a SURVIVAL client one resolved auto-attack swing (damage -1 = a miss).
+func svSwing(p *player, mobID string, damage int, crit bool) {
+	if !p.svSync {
+		return
+	}
+	c := 0
+	if crit {
+		c = 1
+	}
+	p.sendf("SVSWING %s %d %d", displayMobID(mobID), damage, c)
+	if damage >= 0 {
+		p.send(svMobsLine(p))
+	}
 }

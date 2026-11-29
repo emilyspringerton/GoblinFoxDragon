@@ -44,7 +44,7 @@ func TestSVPos_ArrivalSendsTheZoneMobsInSurvivalUnits(t *testing.T) {
 	p, out, _ := svWorld(t)
 	cmdSVPos(p, []string{"0", "0"}, time.Now())
 	got := strings.TrimSpace(out.String())
-	want := "SVMOBS 0 worm-1,100.0,0.0,40,50,0,worm;worm-10,0.0,200.0,50,50,0,worm"
+	want := "SVMOBS 0 worm-1,100.0,0.0,40,50,0,worm;worm-10,0.0,200.0,50,50,0,worm\r\nSVTGT - 30.0 0"
 	if got != want {
 		t.Fatalf("arrival snapshot\n got %q\nwant %q", got, want)
 	}
@@ -116,7 +116,9 @@ func TestSVMobs_ChasingStateAndNameSeparatorsAreSafe(t *testing.T) {
 	}
 }
 
-func TestCmdAttack_SurvivalHeroStopsAtMeleeRangeAndExactIDWins(t *testing.T) {
+// Founder 2026-11-29: "when you right click a mob it runs up and when in range it stops and starts auto firing ... via the GFD
+// server". The server targets and tells the client the reach; it never moves the hero.
+func TestCmdAttack_SurvivalHeroIsNotMovedAndGetsTheReach(t *testing.T) {
 	p, out, _ := svWorld(t)
 	cmdSVPos(p, []string{"0", "0"}, time.Now())
 	out.Reset()
@@ -124,10 +126,80 @@ func TestCmdAttack_SurvivalHeroStopsAtMeleeRangeAndExactIDWins(t *testing.T) {
 	if p.combat.TargetMobID != "worm-1" {
 		t.Fatalf("target = %q, want worm-1 (not worm-10)", p.combat.TargetMobID)
 	}
-	if p.pos.X != 7.5 || p.pos.Z != 0 {
-		t.Fatalf("hero at (%v,%v), want 2.5 short of the worm at (7.5,0)", p.pos.X, p.pos.Z)
+	if p.pos.X != 0 || p.pos.Z != 0 {
+		t.Fatalf("hero moved to (%v,%v): the client runs in, the server must not teleport", p.pos.X, p.pos.Z)
 	}
-	if !strings.Contains(out.String(), "SVPOS 75.0 0.0") {
-		t.Fatalf("no SVPOS after the approach: %q", out.String())
+	got := out.String()
+	if strings.Contains(got, "SVPOS") {
+		t.Fatalf("attack sent a position: %q", got)
+	}
+	if !strings.Contains(got, "SVTGT worm-1 30.0 0") { // unarmed: fists, 3 GFD units = 30 SURVIVAL units
+		t.Fatalf("no SVTGT with the fists' reach: %q", got)
+	}
+	if p.combat.MeleeRange != 3.0+svReachSlack {
+		t.Fatalf("server reach = %v", p.combat.MeleeRange)
+	}
+}
+
+func TestSVAutoAttack_OutOfReachWaitsThenSwingsInReach(t *testing.T) {
+	p, out, reg := svWorld(t)
+	cmdSVPos(p, []string{"0", "0"}, time.Now())
+	cmdAttack(p, "worm-1")
+	now := time.Now()
+	if _, err := reg.ReadyToSwing(p.combat, p.pos, p.zoneID, now); err != mob.ErrOutOfRange {
+		t.Fatalf("10 units away with fists: err = %v, want out of range", err)
+	}
+	p.pos.X = 7.2 // the client ran the hero to 28 SURVIVAL units short (inside 30)
+	id, err := reg.ReadyToSwing(p.combat, p.pos, p.zoneID, now)
+	if err != nil || id != "worm-1" {
+		t.Fatalf("in reach: id %q err %v", id, err)
+	}
+	out.Reset()
+	svSwing(p, id, 7, true)
+	svSwing(p, id, -1, false)
+	got := out.String()
+	if !strings.Contains(got, "SVSWING worm-1 7 1") || !strings.Contains(got, "SVSWING worm-1 -1 0") {
+		t.Fatalf("swings not told: %q", got)
+	}
+	if strings.Count(got, "SVMOBS") != 1 {
+		t.Fatalf("a hit (not a miss) sends a fresh snapshot: %q", got)
+	}
+}
+
+func TestSVTarget_ClearedByAnyPathIsToldOnTheNextTick(t *testing.T) {
+	p, out, _ := svWorld(t)
+	cmdSVPos(p, []string{"0", "0"}, time.Now())
+	cmdAttack(p, "worm-1")
+	p.combat.TargetMobID = "" // killed / gone / KO: 24 places clear it
+	out.Reset()
+	svBroadcastMobs()
+	if !strings.Contains(out.String(), "SVTGT - 30.0 0") {
+		t.Fatalf("cleared target not told: %q", out.String())
+	}
+	out.Reset()
+	svBroadcastMobs()
+	if strings.Contains(out.String(), "SVTGT") {
+		t.Fatalf("told twice: %q", out.String())
+	}
+}
+
+func TestSVWeaponReach_KindsAndRanges(t *testing.T) {
+	for _, c := range []struct {
+		wt    string
+		reach float64
+		kind  int
+	}{{weaponTypeH2H, 3, 0}, {"dagger", 3, 1}, {"sword", 3.5, 1}, {"greatsword", 4, 1}, {"bow", 25, 2}, {"mystery", playerMeleeRng, 1}} {
+		r, k := svWeaponReach(c.wt)
+		if r != c.reach || k != c.kind {
+			t.Errorf("%s: reach %v kind %d, want %v %d", c.wt, r, k, c.reach, c.kind)
+		}
+	}
+}
+
+func TestCmdAttack_TextPlayerStillClosesTheDistance(t *testing.T) {
+	p, _, _ := svWorld(t)
+	cmdAttack(p, "worm-1")
+	if p.pos.X != 10 {
+		t.Fatalf("a text player has no client to run in: hero at %v, want on the worm", p.pos.X)
 	}
 }

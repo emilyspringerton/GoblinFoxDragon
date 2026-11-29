@@ -838,6 +838,7 @@ type player struct {
 	svSync        bool      // svmobs.go: this connection is SURVIVAL (svpos seen): it gets SVMOBS every tick
 	svZone        int       // the zone the last SVMOBS / arrival was for
 	svPosAt       time.Time // when the last svpos landed (the speed rule's dt)
+	svTgt         string    // svmobs.go: the auto-attack target last told to the client (SVTGT), "" = none
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64
 	fishingSkill  float64
@@ -1923,12 +1924,17 @@ func tickAll() {
 		// above) still calls TickPlayer directly and keeps the old flat-damage behavior --
 		// touching that mob-registry-based duel mechanic wasn't part of this pass.
 		p.combat.SwingDelay = swingDelayFor(p) // haste/slow (gear + status) now change swing speed
+		if p.svSync {
+			p.combat.MeleeRange = svReachFor(p) + svReachSlack // the weapon's reach (svmobs.go), not the text MUD's 4
+		}
 		mobID, err := reg.ReadyToSwing(p.combat, p.pos, p.zoneID, now)
 		if err != nil {
 			if err == mob.ErrMobDead || err == mob.ErrMobNotFound {
 				p.combat.TargetMobID = ""
 				p.send("\r\n[Your target is gone.]")
 				p.prompt()
+			} else if err == mob.ErrOutOfRange && p.svSync {
+				// SURVIVAL: the client is running the hero in (or the hero walked off); the swing waits, silently
 			} else if err == mob.ErrOutOfRange {
 				// Defense in depth: cmdAttack's auto-approach handles the
 				// common case (spawn-to-mob-ring distance), but a mob can
@@ -1948,6 +1954,7 @@ func tickAll() {
 		}
 		hit, isCrit, dmg := resolvePlayerAutoAttackDamage(p, p.combat.BaseDamage)
 		if !hit {
+			svSwing(p, mobID, -1, false)
 			p.send("\r\nYou miss!")
 			p.prompt()
 			continue
@@ -1962,6 +1969,7 @@ func tickAll() {
 			p.prompt()
 			continue
 		}
+		svSwing(p, mobID, res.Dealt, isCrit)
 		if res.Woke {
 			if wm, ok := reg.Get(mobID); ok {
 				p.sendf("\r\n%s wakes up!", wm.Kind)
@@ -2691,6 +2699,7 @@ func handle(p *player, line string) {
 		cmdAttack(p, strings.Join(args, " "))
 	case "stop":
 		p.combat.TargetMobID = ""
+		svSyncTarget(p)
 		p.send("You stop attacking.")
 	case "ws", "weaponskill":
 		if p.homePoint.IsKO {
@@ -3838,10 +3847,11 @@ func cmdAttack(p *player, target string) {
 	// feedback. Closing the distance here, at the moment of targeting, is the
 	// minimal fix that doesn't require a whole new intra-zone movement system
 	// (none exists today -- n/s/e/w already means zone-to-zone travel).
+	if svEngage(p, found) {
+		return // SURVIVAL: the client runs the hero to the weapon's reach; nothing teleports
+	}
 	if mob.Dist(p.pos, found.Pos) > mob.DefaultPlayerMeleeRange {
-		if !svApproach(p, found) {
-			p.pos = found.Pos
-		}
+		p.pos = found.Pos
 		p.sendf("You close the distance to %s.", found.ID)
 	}
 	p.combat.TargetMobID = found.ID
