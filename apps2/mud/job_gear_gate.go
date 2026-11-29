@@ -40,6 +40,9 @@ func unequipOverLevel(p *player) []string {
 		}
 		removed = append(removed, name)
 	}
+	if len(removed) > 0 {
+		persistInventory(p) // the bag and the emptied slots reach IDUNA together
+	}
 	return removed
 }
 

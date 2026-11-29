@@ -4726,6 +4726,7 @@ func cmdEquip(p *player, slotName, itemID string) {
 	if p.inventory[itemID] == 0 {
 		delete(p.inventory, itemID)
 	}
+	persistInventory(p) // with the slot above, so the bag never disagrees with what is worn
 
 	dispName := itemID
 	if dn, ok := itemDisplayName[itemID]; ok {
@@ -4785,6 +4786,7 @@ func cmdUnequip(p *player, slotName string) {
 	}
 	persistEquipSlot(p, slotName, "") // real production data-loss fix: "gear needs to persist"
 	p.inventory[item.ItemID]++
+	persistInventory(p)
 	dispName := item.ItemID
 	if dn, ok := itemDisplayName[item.ItemID]; ok {
 		dispName = dn

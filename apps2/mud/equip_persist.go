@@ -31,6 +31,27 @@ func persistEquipSlot(p *player, slot, itemID string) {
 	_ = gw.iduna.UpdateEquipmentSlot(charID, slot, itemID)
 }
 
+// persistInventory saves the whole bag to IDUNA right now. Every gear move calls it next to
+// persistEquipSlot: founder 2026-11-29, "when the gear is auto removed it needs to go back into
+// inventory currently it is just lost". The slot was written to IDUNA at once, but on a live
+// (SSH / telnet / phone) connection the bag only reached IDUNA on a clean disconnect -- a server
+// restart, or a reconnect whose login read the bag before the old connection's goodbye wrote it,
+// left the item in neither place. Saving both halves together closes that for equip, unequip and
+// the job-change auto-unequip. On success the headless delta-sync baseline moves too, so
+// runHeadlessCommand does not send the same map again.
+func persistInventory(p *player) {
+	if gw == nil {
+		return
+	}
+	charID := gw.charIDBySlot[p.slot]
+	if charID == "" {
+		return
+	}
+	if err := gw.iduna.SetInventory(charID, p.inventory); err == nil {
+		p.headlessSyncedInventory = cloneInventory(p.inventory)
+	}
+}
+
 // resolveEquipEntry looks itemID up in itemdefReg to reconstruct a real gear.ItemEntry (IL/DefID)
 // -- pure and testable in isolation, matching cmdEquip's own identical IL-resolution logic just
 // above in main.go. Returns ok=false for an item_id that no longer resolves anywhere (neither
