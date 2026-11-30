@@ -28,7 +28,7 @@ func TestSVTown_TheOrderBookGroupsAsksByPrice(t *testing.T) {
 		}
 	}
 	got := svAHBookLine("earth-crystal")
-	if got != "SVAHBOOK earth-crystal|Earth Crystal|100:1,120:2,150:1|" {
+	if !strings.HasPrefix(got, "SVAHBOOK earth-crystal|Earth Crystal|100:1,120:2,150:1||") || strings.HasSuffix(got, "|") {
 		t.Fatalf("%q", got)
 	}
 	parts := svAHParts()
@@ -38,7 +38,7 @@ func TestSVTown_TheOrderBookGroupsAsksByPrice(t *testing.T) {
 	if _, err := gw.ah.Buy("s2", "earth-crystal"); err != nil {
 		t.Fatal(err)
 	}
-	if got := svAHBookLine("earth-crystal"); got != "SVAHBOOK earth-crystal|Earth Crystal|120:2,150:1|100" {
+	if got := svAHBookLine("earth-crystal"); !strings.HasPrefix(got, "SVAHBOOK earth-crystal|Earth Crystal|120:2,150:1|100|") {
 		t.Fatalf("after a trade: %q", got)
 	}
 }

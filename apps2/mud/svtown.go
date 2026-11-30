@@ -7,8 +7,9 @@ package main
 //   svjobs          SVJOBS <current> JOB:level:enabled;...           the Guild House (every job, its own level, whether setjob takes it)
 //   svshop          SVSHOP i/n =<vendor name>;id,name,price;...       this zone's vendor (prices with the zone's surcharge); "=" alone: none
 //   svah            SVAH i/n id,name,best,listings,qty,last;...       the Auction House: every item on the market, cheapest first
-//   svahbook <id>   SVAHBOOK <id>|<name>|price:qty,...|price,...      one item's order book: the asks grouped by price (cheapest first,
-//                                                                     qty summed per price level), then the last trades, newest first.
+//   svahbook <id>   SVAHBOOK <id>|<name>|price:qty,...|price,...|<l>  one item's order book: the asks grouped by price (cheapest first,
+//                                                                     qty summed per price level), then the last trades, newest first,
+//                                                                     then the cheapest listing's id (for `ah buy <l>`; "" if none).
 //                                                                     The GFD auction house is FFXI's: sellers post asks, a buyer takes the
 //                                                                     cheapest; there are no resting bids, so the book has one side.
 
@@ -77,6 +78,7 @@ func svAHParts() []string {
 func svAHBookLine(itemID string) string {
 	name := itemName(itemID)
 	var asks, trades []string
+	cheapest := ""
 	if gw.ah != nil {
 		page := gw.ah.ItemPage(itemID)
 		if page.ItemName != "" {
@@ -91,6 +93,9 @@ func svAHBookLine(itemID string) string {
 			levels[l.Price] += l.Qty
 		}
 		sort.Slice(prices, func(i, j int) bool { return prices[i] < prices[j] })
+		if len(page.Listings) > 0 {
+			cheapest = page.Listings[0].ID // ItemPage sorts its listings cheapest first
+		}
 		for _, pr := range prices {
 			asks = append(asks, fmt.Sprintf("%d:%d", pr, levels[pr]))
 		}
@@ -99,7 +104,7 @@ func svAHBookLine(itemID string) string {
 		}
 	}
 	clean := strings.NewReplacer("|", "/", "\r", " ", "\n", " ")
-	return fmt.Sprintf("SVAHBOOK %s|%s|%s|%s", itemID, clean.Replace(name), strings.Join(asks, ","), strings.Join(trades, ","))
+	return fmt.Sprintf("SVAHBOOK %s|%s|%s|%s|%s", itemID, clean.Replace(name), strings.Join(asks, ","), strings.Join(trades, ","), cheapest)
 }
 
 func cmdSVTown(p *player, cmd string, args []string) {
