@@ -842,6 +842,8 @@ type player struct {
 	svEpoch       int       // svmobs.go svArrive: bumped each time the server moves the hero; svpos reports from an older epoch are dropped
 	svTgt         string    // svmobs.go: the auto-attack target last told to the client (SVTGT), "" = none
 	svRoster      bool      // svroster.go: a GUI client asked for SVROSTER (the live mob buttons)
+	rollAt        time.Time // roll.go: the last roll
+	rollStreak    int       // roll.go: rolls in a row (the Fibonacci backoff's index)
 	svRosterLast  string    // svroster.go: the last SVROSTER sent, so an unchanged roster is not resent
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64
@@ -2785,6 +2787,8 @@ func handle(p *player, line string) {
 		} else {
 			cmdExamine(p, args[0])
 		}
+	case "roll", "random":
+		cmdRoll(p, time.Now())
 	case "say", "'":
 		msg := strings.Join(args, " ")
 		if cmd == "'" {

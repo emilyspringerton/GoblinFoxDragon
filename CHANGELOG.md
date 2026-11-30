@@ -1,5 +1,6 @@
 ## 2026-11-30
 
+- feat(mud): **`roll` / `random`** (and `/roll`, `/random`): the server rolls 1-100 and tells the whole zone (`[Roll] Name rolls 57 (1-100).`). A Fibonacci backoff slows spamming. The first roll is free. Each one after it waits 1, 1, 2, 3, 5, 8 ... seconds (capped at 60) after the last. 30 s of quiet (or twice the wait) resets the streak, and a refused roll does not lengthen the wait. Tests: roll_test.go.
 - feat(mud): **slash commands.** A leading `/` is dropped, so `/cast fire` is `cast fire`, `/look` is `look`, and so on. `/p` (party chat) is the one command spelled with a slash, and it is kept. Tests: slash_test.go. Founder: "/cast and other slash-prefixed MUD commands work exactly like the plain versions".
 - feat(mud): **`svroster on`** gives a GUI client `SVROSTER <zone> id,hp,hpmax,burrowed,name;...`: every live mob in the zone, sorted by id. It is sent once at once, then on the 1 Hz tick whenever it changed. Hamr MUD's mob buttons used to learn HP only from a full "Creatures here:" list (a look, or Venom's AoE). Now every damage source, every death and every respawn reaches them within a second. A text player never asks for it and never sees it. Tests: svroster_test.go. Founder: "each mob button's health bar updates with all damage ... a mob's button is removed when it dies".
 
