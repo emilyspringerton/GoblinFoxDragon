@@ -302,6 +302,38 @@ func TestTickPursuingMobMoves(t *testing.T) {
 	}
 }
 
+// Founder 2026-11-30: "we dont want the mob and the player to be standing on top of eachother": a pursuing mob stops at its
+// standoff (PersonalSpace, or 80% of a shorter melee range), still inside its melee range, and never steps onto the player.
+func TestTickPursuingMobStopsShortOfPlayer(t *testing.T) {
+	for _, melee := range []float64{2.0, 0.5} {
+		reg := New()
+		reg.Spawn(Mob{
+			ID: "m1", Kind: "skeleton", SceneID: 1,
+			Pos: Pos{0, 0, 0}, HomePos: Pos{0, 0, 0},
+			HP: 100, MaxHP: 100,
+			State: StatePursuing, AggroSlot: "alice",
+			MoveSpeed: 5.0, LeashRange: 100,
+			SwingDelay: 3 * time.Second, MeleeDamage: 10, MeleeRange: melee,
+			AggroRange: 20,
+		})
+		target := Pos{3, 0, 0}
+		players := []PlayerPositions{playerAt("alice", target)}
+		for i := 0; i < 10; i++ {
+			reg.Tick(t0.Add(time.Duration(i)*100*time.Millisecond), 1.0, players)
+		}
+		m, _ := reg.Get("m1")
+		want := m.Standoff()
+		d := Dist(m.Pos, target)
+		if d < want-1e-9 || d > want+1e-6 || d > melee {
+			t.Errorf("melee %.1f: mob stopped %.3f from the player, want %.3f (inside the melee range)", melee, d, want)
+		}
+	}
+	// already inside the standoff (the player walked into it): it holds its ground rather than closing in
+	if got := moveTowardStop(Pos{0, 0, 0}, Pos{0.3, 0, 0}, 5, 0.6); got != (Pos{0, 0, 0}) {
+		t.Errorf("inside the standoff the mob should not move: %v", got)
+	}
+}
+
 func TestTickPursuingMobAttacksInRange(t *testing.T) {
 	reg := New()
 	reg.Spawn(Mob{

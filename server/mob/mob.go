@@ -52,6 +52,32 @@ func moveToward(from, to Pos, speed float64) Pos {
 	}
 }
 
+// PersonalSpace is how close (GFD units, centre to centre) a pursuing mob comes to its target: bodies are ~0.2 wide, so this
+// leaves a clear gap. A mob whose melee range is shorter stops at 80% of that range instead, so it can still swing.
+const PersonalSpace = 0.6
+
+// Standoff is the distance m stops at from the player it is chasing.
+func (m *Mob) Standoff() float64 {
+	if r := m.MeleeRange * 0.8; r < PersonalSpace {
+		return r
+	}
+	return PersonalSpace
+}
+
+// moveTowardStop moves from toward to by at most speed, but never closer than stop; already inside stop, it stays put
+// (it does not back away).
+func moveTowardStop(from, to Pos, speed, stop float64) Pos {
+	d := dist(from, to)
+	if d <= stop {
+		return from
+	}
+	if d-stop <= speed {
+		t := (d - stop) / d
+		return Pos{X: from.X + (to.X-from.X)*t, Y: from.Y + (to.Y-from.Y)*t, Z: from.Z + (to.Z-from.Z)*t}
+	}
+	return moveToward(from, to, speed)
+}
+
 // MobState is the AI state of a mob.
 type MobState int
 
@@ -429,10 +455,11 @@ func tickMob(m *Mob, now time.Time, dt float64, players []PlayerPositions) []Eve
 			break
 		}
 
-		// Move toward target.
+		// Move toward target -- and stop short of it, inside the melee range (founder 2026-11-30: "we dont want the mob and the
+		// player to be standing on top of eachother").
 		if !m.Has(FxBind) {
 			step := m.MoveSpeed * dt
-			m.Pos = moveToward(m.Pos, targetPos, step)
+			m.Pos = moveTowardStop(m.Pos, targetPos, step, m.Standoff())
 		}
 
 		// Melee check.

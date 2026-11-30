@@ -1,4 +1,5 @@
 ## 2026-11-30
+- Mobs: a pursuing mob stops at its standoff, `mob.PersonalSpace` (0.6) or 80% of a shorter melee range, instead of walking onto the player (`moveTowardStop`). mob_test.go covers it.
 - MUD: SVSTAT now carries `xp xpnext` before the name (xp into the level, what it needs; 0 at the cap) for the GUI's experience bar. svkit_test.go covers it.
 
 - test(mud): **item tooltips on real items** (`svitem_test.go`). Against the real `items.json`: the Whisker Charm reads "Accessory, Lv 6. Slot: neck. All jobs. AGI+2 EVASION+6. Rare", and Rabbit Hide, which has no stats, reads "Material. A material dropped by creatures of the wild." Founder: "its ok if thres no stats for an item".
