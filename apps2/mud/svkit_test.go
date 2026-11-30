@@ -143,3 +143,18 @@ func TestSVGear_WornSlotsThenWearableBagItems(t *testing.T) {
 		t.Fatalf("svkit sends the gear page too: %q", out.String())
 	}
 }
+
+// founder 2026-11-30: the GEAR page's character sheet
+func TestSVStats_TheSheetLine(t *testing.T) {
+	p, _, _ := svWorld(t)
+	p.jobID = "WAR"
+	f := strings.Fields(svStatsLine(p))
+	if f[0] != "SVSTATS" || len(f) != 1+7+12 {
+		t.Fatalf("shape: %q", f)
+	}
+	for _, ab := range f[1:8] {
+		if !strings.Contains(ab, ":") {
+			t.Fatalf("an ability is total:bonus: %q", ab)
+		}
+	}
+}

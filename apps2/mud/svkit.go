@@ -38,6 +38,7 @@ import (
 	"dragonsnshit/server/gear"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/mob"
+	"dragonsnshit/server/status"
 )
 
 func svKitTarget(t kitTarget) int {
@@ -336,7 +337,54 @@ func cmdSVKit(p *player, now time.Time) {
 	for _, l := range svChunks("SVGEAR", svGearParts(p), ";") {
 		p.send(l)
 	}
+	p.send(svStatsLine(p))
 	p.send(svStatLine(p))
+}
+
+// svStatsLine is the GEAR page's character sheet (founder 2026-11-30: "the gear screen gets a character stats page, like a Dungeons &
+// Dragons character sheet"):
+//
+//	SVSTATS STR,DEX,VIT,AGI,INT,MND,CHR as total:bonus (bonus = gear + food over the job's own), then
+//	        ATK ACC CRIT HASTE DEF EVA MATK MDEF FC ENM RATK RACC
+//
+// all integers, space separated: the same numbers statSheet prints in the MUD's status, with the ability scores split so the sheet can
+// show what the gear adds.
+func svStatsLine(p *player) string {
+	tot := playerCombatStats(p)
+	var base job.Stats
+	if p.charJob != nil {
+		if cs, err := p.charJob.CombinedStats(); err == nil {
+			base = cs
+		}
+	}
+	if base == (job.Stats{}) {
+		if cs, err := job.StatsFor(p.jobID); err == nil {
+			base = cs
+		}
+	}
+	g := gearStats(p)
+	parts := []string{"SVSTATS"}
+	for _, ab := range [][2]int{{tot.STR, base.STR}, {tot.DEX, base.DEX}, {tot.VIT, base.VIT}, {tot.AGI, base.AGI},
+		{tot.INT, base.INT}, {tot.MND, base.MND}, {tot.CHR, base.CHR}} {
+		parts = append(parts, fmt.Sprintf("%d:%d", ab[0], ab[0]-ab[1]))
+	}
+	for _, v := range []int{
+		g["attack"],
+		g["accuracy"]/3 + p.statFX.Potency(status.AccuracyUp),
+		g["crit_rate"] + p.statFX.Potency(status.CritUp),
+		hasteTotal(p),
+		g["defense"],
+		g["evasion"],
+		g["magic_attack_bonus"],
+		clampInt(g["magic_defense_bonus"]+p.statFX.MagicDefBonus(), 0, mdbResistCap),
+		clampInt(g["fast_cast"], 0, fastCastCap),
+		g["enmity"],
+		g["ranged_attack"],
+		g["ranged_accuracy"],
+	} {
+		parts = append(parts, fmt.Sprintf("%d", v))
+	}
+	return strings.Join(parts, " ")
 }
 
 // svLegacySpells: the spells castNow handles by name (main.go), with the jobs whose gate lets them through (main or sub).
