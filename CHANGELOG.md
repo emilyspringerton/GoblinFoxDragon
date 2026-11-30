@@ -20,6 +20,7 @@
 
 ## 2026-11-30
 
+- feat(mud): **Home Point respawns come back clean; zoning stands you up; SVGEAR for the SURVIVAL menu.** `performHomeRespawn` now calls `homeRespawnReset`: full HP instead of 1, threat dropped (every mob in any zone with the player as its aggro target lets go and walks home), Poison, Paralyze, Slow, Silence and Bind removed, and no longer resting. New `transferZone` wraps every zone transfer (cmdGo, home, travel, dungeon, teleport, voyage) and stands the player up. `svkit` also sends `SVGEAR i/n` ("k,slot,id,name,n,ok": every slot as worn, then each bag item that can be worn with its target slot and whether this job and level can wear it). The menu runs the existing `equip`/`unequip` commands. Tests: `TestHomeRespawn_FullHealthNoThreatNoPoisonNotResting`, `TestZoning_StandsYouUp`, `TestSVGear_WornSlotsThenWearableBagItems`. (session: shankpit-og-android)
 - fix(ci): **the Factory build passes again.** Its "Build Server Control" step had failed on every push: `apps/server/serverctl.c` calls `kill()`, which `-std=c99` hides without a POSIX feature macro, and gcc 14 on the runner turns that implicit declaration into an error. The file now defines `_POSIX_C_SOURCE` and builds clean with gcc 14's default errors. (session: shankpit-og-android)
 - feat(mud): **SURVIVAL zones WoW-style and stays in sync after a respawn.** `cmdGo` from a SURVIVAL connection now arrives just inside
   the opposite edge, with the coordinate along it kept (`burrowgen.MsArriveX/Z`, from PARENA's wm_mobsync.prn, 3440be8), instead of at the

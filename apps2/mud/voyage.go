@@ -26,7 +26,7 @@ var voyageDestName = map[int]string{zoneQuay: "the Kuroshio Reach", zoneDocks: "
 // movePlayerToZone relocates p the same way walking through an exit does.
 func movePlayerToZone(p *player, dest int) {
 	broadcastZoneNoLock(p.zoneID, fmt.Sprintf("%s leaves.", p.name), p.slot)
-	_ = gw.zoneMgr.Transfer(p.slot, dest)
+	transferZone(p, dest)
 	p.combat.TargetMobID = ""
 	p.zoneID = dest
 	p.atlas.Visit(dest)

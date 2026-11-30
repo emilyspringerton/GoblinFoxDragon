@@ -16,6 +16,12 @@ package main
 //                                                  2 self 3 ally 4 zone; recast = seconds still to wait (0 = ready)
 //                     SVBAG i/n <entries>            the bag: "id,name,qty,usable", id order (usable 1 = `use` does something)
 //                     SVSHEET i/n <line>|<line>     the status page (cmdStatus's numbers and statSheet's lines)
+//                     SVGEAR i/n <entries>          the gear page (founder 2026-11-30 "add gear to the GFD gui survival menu"):
+//                                                  "k,slot,id,name,n,ok" -- k w (worn: every slot, gear.AllSlots order; id "-"
+//                                                  = empty, n = item level) or b (a bag item that can be worn: slot = the
+//                                                  first slot it fits that is free, else its first; n = its level; ok 1 =
+//                                                  this job and level can wear it). The menu sends `equip <slot> <id>` /
+//                                                  `unequip <slot>`, the text game's own commands
 //                     SVSTAT hp hpmax mp mpmax tp combat level job sub name
 //                                                  every tick: the unit frame. combat 1 = the hero is fighting (it has a
 //                                                  target) or a mob is chasing it
@@ -29,6 +35,7 @@ import (
 	"strings"
 	"time"
 
+	"dragonsnshit/server/gear"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/mob"
 )
@@ -179,6 +186,51 @@ func svItemUsable(p *player, id string) bool {
 	return false
 }
 
+func svGearParts(p *player) []string {
+	parts := make([]string, 0, len(gear.AllSlots)+8)
+	free := func(s string) bool {
+		if p.equip == nil {
+			return true
+		}
+		it, err := p.equip.ItemAt(s)
+		return err != nil || it == nil || it.ItemID == ""
+	}
+	for _, s := range gear.AllSlots {
+		if free(s) {
+			parts = append(parts, fmt.Sprintf("w,%s,-,,0,1", s))
+			continue
+		}
+		it, _ := p.equip.ItemAt(s)
+		parts = append(parts, fmt.Sprintf("w,%s,%s,%s,%d,1", s, svWireName(it.ItemID), svWireName(itemName(it.ItemID)), it.IL))
+	}
+	ids := make([]string, 0, len(p.inventory))
+	for id, n := range p.inventory {
+		if n > 0 {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		def, ok := itemdefReg.ByName(id)
+		if !ok || len(def.EquipSlots) == 0 {
+			continue
+		}
+		slot := def.EquipSlots[0]
+		for _, s := range def.EquipSlots {
+			if free(s) {
+				slot = s
+				break
+			}
+		}
+		can := 0
+		if p.equip != nil && p.equip.CanEquip(slot, def, p.jobID, p.charXP.Level) == nil {
+			can = 1
+		}
+		parts = append(parts, fmt.Sprintf("b,%s,%s,%s,%d,%d", slot, svWireName(id), svWireName(itemName(id)), def.Level, can))
+	}
+	return parts
+}
+
 func svBagLine(p *player) string { return "SVBAG " + strings.Join(svBagParts(p), ";") }
 
 func svBagParts(p *player) []string {
@@ -279,6 +331,9 @@ func cmdSVKit(p *player, now time.Time) {
 		p.send(l)
 	}
 	for _, l := range svChunks("SVSHEET", svSheetParts(p), "|") {
+		p.send(l)
+	}
+	for _, l := range svChunks("SVGEAR", svGearParts(p), ";") {
 		p.send(l)
 	}
 	p.send(svStatLine(p))

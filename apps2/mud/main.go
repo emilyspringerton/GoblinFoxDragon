@@ -1736,6 +1736,45 @@ func resolvePool(alp *activeLootPool) {
 	delete(gw.lootPools, alp.poolID)
 }
 
+// transferZone moves p's session to another zone. Every zone change goes through here. Changing zones stands the
+// player up (founder 2026-11-30: "when you zone you are not resting anymore").
+func transferZone(p *player, dest int) {
+	_ = gw.zoneMgr.Transfer(p.slot, dest)
+	p.isResting = false
+}
+
+// homeRespawnReset is what a Home Point respawn clears (founder 2026-11-30: "when you go to your home point it should
+// spawn you full health removing threat from any mobs and also it should remove debuffs like poison ... if the player
+// was resting when they die they will not be resting when they respawn"). Must be called with gw.mu held.
+func homeRespawnReset(p *player) {
+	if p.maxHP > 0 {
+		p.hp = p.maxHP
+	} else if p.hp < 1 {
+		p.hp = 1
+	}
+	p.isResting = false
+	p.combat.TargetMobID = ""
+	for _, k := range []status.Kind{status.Poison, status.Paralyze, status.Slow, status.Silence, status.Bind} {
+		if p.statFX.Has(k) {
+			p.statFX.Remove(k)
+		}
+	}
+	// threat: every mob still after this player, in any zone, lets go and walks home (the leash's full heal applies)
+	for _, reg := range gw.mobRegs {
+		if reg == nil {
+			continue
+		}
+		for _, id := range reg.All() {
+			if m, ok := reg.Get(id); ok && m.AggroSlot == p.slot {
+				m.AggroSlot = ""
+				if m.State == mob.StatePursuing {
+					m.State = mob.StateReturning
+				}
+			}
+		}
+	}
+}
+
 // knockOut marks p as KO'd and broadcasts the death message.
 // Must be called with gw.mu held.
 func knockOut(p *player) {
@@ -3729,7 +3768,7 @@ func cmdGo(p *player, dir string) {
 	p.combat.TargetMobID = ""
 	broadcastZoneNoLock(oldZone, fmt.Sprintf("%s leaves heading %s.", p.name, dir), p.slot)
 
-	_ = gw.zoneMgr.Transfer(p.slot, dest)
+	transferZone(p, dest)
 	p.zoneID = dest
 	p.atlas.Visit(dest) // cartography: mark zone discovered
 
@@ -5502,16 +5541,16 @@ func performHomeRespawn(p *player) {
 	if !p.homePoint.HasHome() {
 		// No home set: respawn at zone 0 default with no penalty.
 		p.homePoint.IsKO = false
-		p.hp = 1
 		oldZone := p.zoneID
 		p.zoneID = 0
 		p.combat.TargetMobID = ""
 		z0, _ := gw.zoneMgr.Get(0)
 		p.pos = mob.Pos{X: z0.SpawnX, Y: z0.SpawnY, Z: z0.SpawnZ}
-		_ = gw.zoneMgr.Transfer(p.slot, 0)
+		transferZone(p, 0)
 		broadcastZoneNoLock(oldZone, fmt.Sprintf("%s fades from the zone.", p.name), p.slot)
 		p.send("No Home Point set — you respawn at the Meadow (no penalty).")
 		p.send("Use 'sethome' in a zone to register your Home Point.")
+		homeRespawnReset(p)
 		svArrive(p)
 		cmdLook(p)
 		return
@@ -5530,10 +5569,9 @@ func performHomeRespawn(p *player) {
 
 	oldZone := p.zoneID
 	p.homePoint.IsKO = false
-	p.hp = 1
 	p.combat.TargetMobID = ""
 	crystal := p.homePoint.Home
-	_ = gw.zoneMgr.Transfer(p.slot, crystal.SceneID)
+	transferZone(p, crystal.SceneID)
 	p.zoneID = crystal.SceneID
 	p.pos = crystal.Pos
 
@@ -5541,6 +5579,7 @@ func performHomeRespawn(p *player) {
 	broadcastZoneNoLock(p.zoneID, fmt.Sprintf("%s rises weakly at the Home Point crystal.", p.name), p.slot)
 	p.sendf("You return to %s. (-%.0f%% XP penalty: -%d XP)",
 		zoneName(p.zoneID), float64(homepoint.DefaultXPPenaltyPct), penalty)
+	homeRespawnReset(p)
 	svArrive(p) // SURVIVAL: the respawn point, even when it is in the zone the hero died in
 	cmdLook(p)
 }
@@ -6539,7 +6578,7 @@ func finishTravel(p *player, c telecrystal.Crystal) {
 	// doesn't need (and must not take) its own lock at all -- same as every other cmd* function
 	// in this file that mutates gw state without locking (cmdLook, etc.).
 	broadcastZoneNoLock(p.zoneID, fmt.Sprintf("%s vanishes into a telecrystal.", p.name), p.slot)
-	_ = gw.zoneMgr.Transfer(p.slot, c.TargetScene)
+	transferZone(p, c.TargetScene)
 	p.combat.TargetMobID = ""
 	p.zoneID = c.TargetScene
 	p.pos = mob.Pos{X: c.SpawnPos.X, Y: c.SpawnPos.Y, Z: c.SpawnPos.Z}
@@ -7690,7 +7729,7 @@ func cmdDungeonEnter(p *player, arg string) {
 		return
 	}
 	broadcastZoneNoLock(p.zoneID, fmt.Sprintf("%s heads into a dungeon.", p.name), p.slot)
-	_ = gw.zoneMgr.Transfer(p.slot, dest)
+	transferZone(p, dest)
 	p.combat.TargetMobID = ""
 	p.zoneID = dest
 	p.atlas.Visit(dest)
@@ -7734,7 +7773,7 @@ func cmdCastTeleport(p *player, spell string) {
 	p.mp -= teleCost
 	// Execute teleport.
 	p.combat.TargetMobID = ""
-	_ = gw.zoneMgr.Transfer(p.slot, dest)
+	transferZone(p, dest)
 	p.zoneID = dest
 	p.atlas.Visit(dest)
 	destZone, _ := gw.zoneMgr.Get(dest)

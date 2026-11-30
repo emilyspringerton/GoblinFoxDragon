@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"dragonsnshit/server/gear"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/mob"
 )
@@ -102,5 +103,43 @@ func TestSVChunks_LongListsFitTheClientsLineBuffer(t *testing.T) {
 	}
 	if got := svChunks("SVBAG", nil, ";"); len(got) != 1 || got[0] != "SVBAG 0/1 " {
 		t.Fatalf("empty = %q", got)
+	}
+}
+
+// founder 2026-11-30: "add gear to the GFD gui survival menu"
+func TestSVGear_WornSlotsThenWearableBagItems(t *testing.T) {
+	p, out, _ := svWorld(t)
+	p.jobID = job.WAR
+	p.equip = gear.NewEquipment()
+	if err := itemdefReg.LoadJSON([]byte(`[
+	  {"id": 99001, "name": "Svgear Test Ring", "equip_slots": ["ring-l", "ring-r"], "level": 1},
+	  {"id": 99002, "name": "Svgear Test Staff", "equip_slots": ["main"], "jobs": ["BLM"], "level": 1}]`)); err != nil {
+		t.Fatal(err)
+	}
+	_ = p.equip.Equip("ring-l", gear.ItemEntry{ItemID: "copper-ring", IL: 3})
+	p.inventory["svgear-test-ring"] = 1
+	p.inventory["svgear-test-staff"] = 1
+	p.inventory["copper-ore"] = 4 // not wearable: not listed
+	parts := svGearParts(p)
+	if len(parts) != len(gear.AllSlots)+2 {
+		t.Fatalf("want %d slots + 2 bag items, got %d: %q", len(gear.AllSlots), len(parts), parts)
+	}
+	if parts[0] != "w,main,-,,0,1" {
+		t.Fatalf("an empty main hand: %q", parts[0])
+	}
+	got := strings.Join(parts, ";")
+	if !strings.Contains(got, "w,ring-l,copper-ring,") || !strings.Contains(got, ",3,1") {
+		t.Fatalf("the worn ring with its item level: %q", got)
+	}
+	if !strings.Contains(got, "b,ring-r,svgear-test-ring,") {
+		t.Fatalf("a ring in the bag goes to the free ring slot: %q", got)
+	}
+	if !strings.HasSuffix(got, "b,main,svgear-test-staff,Svgear Test Staff,1,0") {
+		t.Fatalf("a BLM staff on a warrior: listed, not wearable (ok 0): %q", got)
+	}
+	out.Reset()
+	cmdSVKit(p, time.Now())
+	if !strings.Contains(out.String(), "SVGEAR 0/1 w,main,-") {
+		t.Fatalf("svkit sends the gear page too: %q", out.String())
 	}
 }

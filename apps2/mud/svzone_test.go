@@ -13,6 +13,7 @@ import (
 	"dragonsnshit/server/cartography"
 	"dragonsnshit/server/homepoint"
 	"dragonsnshit/server/mob"
+	"dragonsnshit/server/status"
 )
 
 // svzone_test.go: founder 2026-11-30 -- "when you zone into the next zone it like teleports you into the center i want there to
@@ -144,3 +145,43 @@ func TestSVZone_ATravelArrivalStillPlacesTheHero(t *testing.T) {
 }
 
 func ftoa1(v float64) string { return fmt.Sprintf("%.1f", v) }
+
+// founder 2026-11-30: "when you go to your home point it should spawn you full health removing threat from any mobs and also
+// it should remove debuffs like poison also if the player was resting when they die they will not be resting when they
+// respawn also when you zone you are not resting anymore"
+func TestHomeRespawn_FullHealthNoThreatNoPoisonNotResting(t *testing.T) {
+	p, out := svZoneWorld(t)
+	p.maxHP, p.hp = 240, 0
+	p.isResting = true
+	p.homePoint.IsKO = true
+	now := time.Now()
+	p.statFX.Apply(status.Effect{Kind: status.Poison, Potency: 10, ExpiresAt: now.Add(30 * time.Second)})
+	reg := gw.mobRegs[0]
+	if err := reg.Spawn(mob.Mob{ID: "angry-1", Kind: "worm", HP: 50, MaxHP: 50, SceneID: 0, AggroSlot: p.slot, State: mob.StatePursuing}); err != nil {
+		t.Fatal(err)
+	}
+	cmdHome(p)
+	svFlush(p, out)
+	if p.hp != 240 {
+		t.Fatalf("hp after the Home Point = %d, want full (240)", p.hp)
+	}
+	if p.statFX.Has(status.Poison) {
+		t.Fatal("still poisoned after respawning")
+	}
+	if p.isResting {
+		t.Fatal("still resting after respawning")
+	}
+	if m, _ := reg.Get("angry-1"); m.AggroSlot != "" || m.State == mob.StatePursuing {
+		t.Fatalf("the mob still has threat on the hero: aggro %q state %v", m.AggroSlot, m.State)
+	}
+}
+
+func TestZoning_StandsYouUp(t *testing.T) {
+	p, out := svZoneWorld(t)
+	p.isResting = true
+	cmdGo(p, "west")
+	svFlush(p, out)
+	if p.zoneID != 10 || p.isResting {
+		t.Fatalf("zone %d resting %v: zoning must stand the player up", p.zoneID, p.isResting)
+	}
+}
