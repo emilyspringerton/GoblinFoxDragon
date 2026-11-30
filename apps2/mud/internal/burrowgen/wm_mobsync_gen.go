@@ -58,6 +58,52 @@ func MsStepOk(dx float32, dz float32, dt_s float32) bool {
 	return (((dx * dx) + (dz * dz)) <= (MsMaxStep(dt_s) * MsMaxStep(dt_s)))
 }
 
+func MsArriveEdge() float32 {
+	return 38.0
+}
+
+func MsArriveClamp(v float32) float32 {
+	return func() any {
+		if v < -38.0 {
+			return float32(-38.0)
+		}
+		return float32(func() any {
+			if v > 38.0 {
+				return float32(38.0)
+			}
+			return float32(v)
+		}().(float32))
+	}().(float32)
+}
+
+func MsArriveX(side int32, x float32) float32 {
+	return func() any {
+		if side == 3 {
+			return float32((0.0 - MsArriveEdge()))
+		}
+		return float32(func() any {
+			if side == 4 {
+				return float32(MsArriveEdge())
+			}
+			return float32(MsArriveClamp(x))
+		}().(float32))
+	}().(float32)
+}
+
+func MsArriveZ(side int32, z float32) float32 {
+	return func() any {
+		if side == 1 {
+			return float32((0.0 - MsArriveEdge()))
+		}
+		return float32(func() any {
+			if side == 2 {
+				return float32(MsArriveEdge())
+			}
+			return float32(MsArriveClamp(z))
+		}().(float32))
+	}().(float32)
+}
+
 func MsSnapshotMax() int32 {
 	return 9
 }

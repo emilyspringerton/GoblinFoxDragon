@@ -92,7 +92,8 @@ func TestSVBroadcast_ZoneChangeByCommandSendsPositionAndTheNewZone(t *testing.T)
 	out.Reset()
 	svBroadcastMobs()
 	got := out.String()
-	if !strings.Contains(got, "SVPOS 0.0 0.0") || !strings.Contains(got, "SVMOBS 1 rabbit-0,150.0,50.0,20,20,0,rabbit") {
+	// SVZONE (svArrive), not a bare SVPOS: it carries the epoch that makes the old zone's in-flight reports drop
+	if !strings.Contains(got, "SVZONE 1 1 0.0 0.0") || !strings.Contains(got, "SVMOBS 1 rabbit-0,150.0,50.0,20,20,0,rabbit") {
 		t.Fatalf("after a zone change: %q", got)
 	}
 }

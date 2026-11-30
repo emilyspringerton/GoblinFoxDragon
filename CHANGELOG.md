@@ -18,6 +18,15 @@
 - feat(mud): **job change takes off gear the new job is too low to wear.** Each job has its own level, so a Lv.30 WAR switching to a first-time Lv.1 RDM used to keep wearing Lv.30 gear. `setjob` now moves every item whose required level is above the new job's level back to the bag (saved to IDUNA, same as `unequip`) and names each one. Items with no level requirement stay on. (`apps2/mud/job_gear_gate.go`)
 - feat(mud): **level up refills HP and MP.** A ding now sets HP and MP to the new maxima.
 
+## 2026-11-30
+
+- feat(mud): **SURVIVAL zones WoW-style and stays in sync after a respawn.** `cmdGo` from a SURVIVAL connection now arrives just inside
+  the opposite edge, with the coordinate along it kept (`burrowgen.MsArriveX/Z`, from PARENA's wm_mobsync.prn, 3440be8), instead of at the
+  room's spawn point. New `svArrive` sends `SVZONE <epoch> <zone> <x> <z>` plus the zone's mobs on every server move: cmdGo
+  (before the room text), home respawn (even in the same zone) and any other zone change at the next tick. `svpos` takes an
+  optional epoch, and reports from before the move are dropped instead of dragging the hero back. New svzone_test.go has 4
+  cases; svmobs_test now expects SVZONE. (session: shankpit-og-android)
+
 ## 2026-11-28
 
 - feat(mud): `setjob` only works in town (New Handington) and never in combat. `travel` during combat waits 742 ms, rolls a d20, and a 4 or below prints "Travel failed!" and leaves you in the same fight. New characters already default to WAR (MUD, server-go and IDUNA all do).

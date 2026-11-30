@@ -11,7 +11,10 @@ package main
 //   client -> server   svpos <x> <z>               the hero in SURVIVAL units. The server converts it, keeps it inside
 //                                                  the zone, and limits how far it may move per report; a report past
 //                                                  that reach is clamped and answered with SVPOS. Turns the stream on.
+//   client -> server   svpos <x> <z> <epoch>       (epoch: the last SVZONE's; a report from an older epoch is dropped)
 //   server -> client   SVPOS <x> <z>               where the server says the hero is (clamped, or walked to a target)
+//                      SVZONE <epoch> <zone> <x> <z>  the server moved the hero: a zone change (an edge walked off: just inside
+//                                                  the opposite edge, wm_mobsync ms-arrive-x/z), a respawn, a teleport
 //                      SVMOBS <zone> <entries>     every 1 Hz tick and right after arriving in a zone: the nearest live
 //                                                  mobs, "id,x,z,hp,hpmax,state,name" joined by ';'
 //
@@ -44,6 +47,12 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 	if err1 != nil || err2 != nil || math.IsNaN(sx) || math.IsNaN(sz) || math.IsInf(sx, 0) || math.IsInf(sz, 0) {
 		return
 	}
+	if len(args) >= 3 {
+		// sent before the client heard the last SVZONE: it still describes where the hero was before the move
+		if e, err := strconv.Atoi(args[2]); err == nil && e != p.svEpoch {
+			return
+		}
+	}
 	x := float64(burrowgen.MsClamp(float32(svToGFD(sx))))
 	z := float64(burrowgen.MsClamp(float32(svToGFD(sz))))
 	arrived := !p.svSync || p.svZone != p.zoneID
@@ -70,6 +79,37 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 		p.svTgt = svTgtUnsent // tell the client the hero's weapon kind (and target) at once, fists before the first fight
 		svSyncTarget(p)
 	}
+}
+
+// svArrive tells a SURVIVAL client where the server has put its hero after moving it (cmdGo, a respawn, any zone change):
+// SVZONE with a new epoch, then this zone's mobs. Reports still in flight from before carry the old epoch and are dropped,
+// so they cannot drag the hero back to where it stood in the last zone. Must be called with gw.mu held.
+func svArrive(p *player) {
+	if !p.svSync {
+		return
+	}
+	p.svEpoch++
+	p.svZone = p.zoneID
+	p.svPosAt = time.Now()
+	p.sendf("SVZONE %d %d %.1f %.1f", p.svEpoch, p.zoneID, gfdToSV(p.pos.X), gfdToSV(p.pos.Z))
+	p.send(svMobsLine(p))
+	p.svTgt = svTgtUnsent
+	svSyncTarget(p)
+}
+
+// svCompassSide: the edge a move leaves by, in wm_mobsync's numbering (1 north, 2 south, 3 east, 4 west); 0 for up/down/other.
+func svCompassSide(dir string) int {
+	switch dir {
+	case "north", "n":
+		return 1
+	case "south", "s":
+		return 2
+	case "east", "e":
+		return 3
+	case "west", "w":
+		return 4
+	}
+	return 0
 }
 
 func svMobState(m *mob.Mob) int32 {
@@ -128,12 +168,12 @@ func svBroadcastMobs() {
 			continue
 		}
 		if p.svZone != p.zoneID {
-			// moved zones by a MUD command (exit, travel, telecrystal): the hero arrives at the server's spawn point
-			p.svZone = p.zoneID
-			p.sendf("SVPOS %.1f %.1f", gfdToSV(p.pos.X), gfdToSV(p.pos.Z))
+			// moved zones by a path that did not call svArrive (travel, telecrystal, dungeon, voyage): it arrives at the server's point
+			svArrive(p)
+		} else {
+			p.send(svMobsLine(p))
+			svSyncTarget(p)
 		}
-		p.send(svMobsLine(p))
-		svSyncTarget(p)
 		p.send(svStatLine(p)) // svkit.go: the unit frame and the in-combat flag
 	}
 }

@@ -838,6 +838,7 @@ type player struct {
 	svSync        bool      // svmobs.go: this connection is SURVIVAL (svpos seen): it gets SVMOBS every tick
 	svZone        int       // the zone the last SVMOBS / arrival was for
 	svPosAt       time.Time // when the last svpos landed (the speed rule's dt)
+	svEpoch       int       // svmobs.go svArrive: bumped each time the server moves the hero; svpos reports from an older epoch are dropped
 	svTgt         string    // svmobs.go: the auto-attack target last told to the client (SVTGT), "" = none
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64
@@ -3733,8 +3734,16 @@ func cmdGo(p *player, dir string) {
 	p.atlas.Visit(dest) // cartography: mark zone discovered
 
 	destZone, _ := gw.zoneMgr.Get(dest)
+	from := p.pos
 	p.pos = mob.Pos{X: destZone.SpawnX, Y: destZone.SpawnY, Z: destZone.SpawnZ}
+	if side := svCompassSide(dir); p.svSync && side > 0 {
+		// SURVIVAL walked off an edge: arrive just inside the opposite edge, keeping the coordinate along it (WoW-style),
+		// not at the room's spawn point. svArrive tells the client before the room text it rebuilds the scene from.
+		p.pos.X = float64(burrowgen.MsArriveX(int32(side), float32(from.X)))
+		p.pos.Z = float64(burrowgen.MsArriveZ(int32(side), float32(from.Z)))
+	}
 	syncChatSession(p)
+	svArrive(p)
 
 	broadcastZoneNoLock(p.zoneID, fmt.Sprintf("%s arrives.", p.name), p.slot)
 	cmdLook(p)
@@ -5503,6 +5512,7 @@ func performHomeRespawn(p *player) {
 		broadcastZoneNoLock(oldZone, fmt.Sprintf("%s fades from the zone.", p.name), p.slot)
 		p.send("No Home Point set — you respawn at the Meadow (no penalty).")
 		p.send("Use 'sethome' in a zone to register your Home Point.")
+		svArrive(p)
 		cmdLook(p)
 		return
 	}
@@ -5531,6 +5541,7 @@ func performHomeRespawn(p *player) {
 	broadcastZoneNoLock(p.zoneID, fmt.Sprintf("%s rises weakly at the Home Point crystal.", p.name), p.slot)
 	p.sendf("You return to %s. (-%.0f%% XP penalty: -%d XP)",
 		zoneName(p.zoneID), float64(homepoint.DefaultXPPenaltyPct), penalty)
+	svArrive(p) // SURVIVAL: the respawn point, even when it is in the zone the hero died in
 	cmdLook(p)
 }
 
