@@ -47,15 +47,22 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 	if err1 != nil || err2 != nil || math.IsNaN(sx) || math.IsNaN(sz) || math.IsInf(sx, 0) || math.IsInf(sz, 0) {
 		return
 	}
-	if len(args) >= 3 {
-		// sent before the client heard the last SVZONE: it still describes where the hero was before the move
+	if len(args) >= 3 && p.svSync {
+		// sent before the client heard the last SVZONE: it still describes where the hero was before the move. Dropped, and
+		// (at most every 2 s) the client is told the current epoch and position again: a page that reloaded or reconnected
+		// starts back at epoch 0 and would otherwise never be heard from again.
 		if e, err := strconv.Atoi(args[2]); err == nil && e != p.svEpoch {
+			if now.Sub(p.svResyncAt) > 2*time.Second {
+				p.svResyncAt = now
+				p.sendf("SVZONE %d %d %.1f %.1f", p.svEpoch, p.zoneID, gfdToSV(p.pos.X), gfdToSV(p.pos.Z))
+			}
 			return
 		}
 	}
 	x := float64(burrowgen.MsClamp(float32(svToGFD(sx))))
 	z := float64(burrowgen.MsClamp(float32(svToGFD(sz))))
-	arrived := !p.svSync || p.svZone != p.zoneID
+	fresh := !p.svSync
+	arrived := fresh || p.svZone != p.zoneID
 	corrected := false
 	if !arrived {
 		dt := float32(now.Sub(p.svPosAt).Seconds())
@@ -72,6 +79,10 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 	p.svSync = true
 	if corrected {
 		p.sendf("SVPOS %.1f %.1f", gfdToSV(x), gfdToSV(z))
+	}
+	if fresh && len(args) >= 3 {
+		// a fresh SURVIVAL stream: its position is taken as is; tell it the epoch its next reports must carry
+		p.sendf("SVZONE %d %d %.1f %.1f", p.svEpoch, p.zoneID, gfdToSV(x), gfdToSV(z))
 	}
 	if arrived {
 		p.svZone = p.zoneID

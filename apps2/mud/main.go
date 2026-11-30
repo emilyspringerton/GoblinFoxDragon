@@ -838,6 +838,7 @@ type player struct {
 	svSync        bool      // svmobs.go: this connection is SURVIVAL (svpos seen): it gets SVMOBS every tick
 	svZone        int       // the zone the last SVMOBS / arrival was for
 	svPosAt       time.Time // when the last svpos landed (the speed rule's dt)
+	svResyncAt    time.Time // svmobs.go: when a stale-epoch report last got the current SVZONE again
 	svEpoch       int       // svmobs.go svArrive: bumped each time the server moves the hero; svpos reports from an older epoch are dropped
 	svTgt         string    // svmobs.go: the auto-attack target last told to the client (SVTGT), "" = none
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard

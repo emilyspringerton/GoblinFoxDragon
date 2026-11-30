@@ -185,3 +185,30 @@ func TestZoning_StandsYouUp(t *testing.T) {
 		t.Fatalf("zone %d resting %v: zoning must stand the player up", p.zoneID, p.isResting)
 	}
 }
+
+// a page that reloaded starts at epoch 0 while the server is past it: it must be told the current epoch, not ignored forever
+func TestSVZone_AReloadedPageIsResynced(t *testing.T) {
+	p, out := svZoneWorld(t)
+	t0 := time.Now()
+	cmdSVPos(p, []string{"0", "0", "0"}, t0)
+	if got := svFlush(p, out); !strings.Contains(got, "SVZONE 0 0 0.0 0.0") {
+		t.Fatalf("a fresh stream is told its epoch: %q", got)
+	}
+	p.pos.X = -40
+	cmdGo(p, "west") // epoch 1
+	svFlush(p, out)
+	// the page reloads: epoch 0 again, wherever it thinks it is
+	cmdSVPos(p, []string{"100", "0", "0"}, t0.Add(3*time.Second))
+	got := svFlush(p, out)
+	if !strings.Contains(got, "SVZONE 1 10 380.0 0.0") {
+		t.Fatalf("a stale-epoch report gets the current epoch and position back: %q", got)
+	}
+	cmdSVPos(p, []string{"100", "0", "0"}, t0.Add(3100*time.Millisecond))
+	if got := svFlush(p, out); strings.Contains(got, "SVZONE") {
+		t.Fatalf("at most every 2 s: %q", got)
+	}
+	cmdSVPos(p, []string{"375", "0", "1"}, t0.Add(3300*time.Millisecond))
+	if p.pos.X != 37.5 {
+		t.Fatalf("with the epoch learned, reports land again: x %v", p.pos.X)
+	}
+}
