@@ -1,36 +1,55 @@
 # town.wmap -- New Handington (GFD zone 4) in the WORLDMAP v1 format (PARENA/stdlib/worldmap/CONTRACT.md).
-# Seeded from packages/world/town_map.c (the old GFD GUI town). Coordinates are the seed units; the old GUI scaled x,z by 3.
-# This is the layout the SHANKPIT-engine town scene builds from.
+# Transcribed from Emily's blueprint, GoblinFoxDragon town-map.jpeg -- THE AUTHORITATIVE LAYOUT (founder 2026-11-30: "THAT BLUEPRINT IS
+# AUTHORITATIVE"). Coordinates are Hamr World units: blueprint pixel (px, py) -> x = (px - 560) * 0.8, z = (865 - py) * 0.8, north = +z.
+# The origin (where the server puts an arriving hero) is the street just north of the Auction House. WORLDMAP has no rotation, so the
+# blueprint's diagonal Auction House is a chain of seven stepped footprints; the diagonal district's shops stand square at their drawn spots.
+# PARENA stdlib/shankpit_survival/sv_town.prn carries the same rows (Hamr World draws from them); keep the two in step.
 
 worldmap 1
 zone 4 town New_Handington
-bound 480
-box 0 -2 0 960 4 960   # floor slab (index 0)
+bound 420
+box 0 -2 0 840 4 840   # floor slab (index 0)
 
-building auction_house Auction_House 60 58 28 22 30 enterable civic
-building town_hall Town_Hall 60 80 22 18 24 enterable civic
-building guild_house Guild_House 40 44 24 18 18 enterable civic
-building gold_guild Gold_Guild 84 92 22 18 18 market
-building post_office Post_Office 12 106 24 20 14 brush
-building blacksmith Blacksmith 28 128 24 18 14 enterable brush
-building weapons_guild Weapons_Guild 12 156 34 22 18 brush
-building potions Potions_Shop 94 144 34 24 20 market
-building alchemy_shop Alchemy_Shop 112 130 24 18 16 market
-building shady_dealer Back_Alley_Market 112 96 30 28 20 enterable market
-building fish_shop Fishmonger 2 60 34 20 16 warehouse
-building armor_shop Armor_Shop 2 86 32 20 16 warehouse
-building mineco_ops Mining_Co-op 22 88 20 14 12 brush
-building mining_supplies Mining_Supplies 28 46 20 14 12 warehouse
-building archery_guild Archery_Guild 132 34 30 20 22 financial
-building police Town_Watch 150 26 28 24 24 enterable financial
-building glove_shop Market_Exchange 122 14 24 18 18 financial
+building auction_house Auction_House -162.6 -179.4 52.5 42.7 40 enterable civic
+building auction_house_2 Auction_House -127.7 -154.3 52.5 42.7 40 enterable civic
+building auction_house_3 Auction_House -92.9 -129.1 52.5 42.7 40 enterable civic
+building auction_house_4 Auction_House -58 -104 52.5 42.7 40 enterable civic
+building auction_house_5 Auction_House -23.1 -78.9 52.5 42.7 40 enterable civic
+building auction_house_6 Auction_House 11.7 -53.7 52.5 42.7 40 enterable civic
+building auction_house_7 Auction_House 46.6 -28.6 52.5 42.7 40 enterable civic
+building town_hall Town_Hall 52 -148 64 48 40 enterable civic
+building guild_house Guild_House -144 -40 64 64 32 enterable civic
+building gold_guild Gold_Guild -212 -96 64 64 30 market
+building post_office Post_Office -240 -216 72 72 24 brush
+building blacksmith Blacksmith -200 40 56 56 24 enterable brush
+building warrior_guild Warrior_Guild -172 152 84 76 34 brush
+building seed_shop Seed_Shop -48 256 64 64 22 market
+building fishing_shop Fishing_Shop 4 156 60.8 60.8 22 warehouse
+building butcher Butcher -76 104 64 64 22 market
+building armor_shop Armor_Shop 65.6 93.6 60.8 60.8 26 warehouse
+building potions Potions_Shop -12 52 64 64 26 market
+building shady_dealer Shady_Dealer 121.6 29.6 60.8 60.8 26 enterable market
+building worm_hut Worm_Hut 32 -108 32 20 12 brush
+building archery_guild Archery_Guild 164 -148 72 80 34 financial
+building gem_dealer Gem_Dealer -56 -228 72 80 28 financial
+building police Police 52 -256 64 36 26 enterable financial
+building general_tower General_Tower 140 -232 56 72 64 financial
+building hat_shop Hat_Shop 185.6 -285.6 32 20 12 market
+building mineco_ops MineCo_Ops_Office -64 -324 88 76 28 brush
+building mining_supplies Mining_Supplies 36 -332 72 76 24 warehouse
+building glove_shop Glove_Shop 132 -344 56 72 22 financial
+building dragon_gate Dragon_Gate -262.4 112 16 16 36 civic
+building secret_gate Secret_Gate 104 -52 24 11.2 16 civic
+building diamond_gate Diamond_Gate 228 -376 16 16 36 civic
+building road_residences Road_to_the_Residences -288 -148 11.2 11.2 14 civic
+building road_mines Road_to_the_Mines -208 -352 11.2 11.2 14 civic
 
-poi Anchor_AUCTION_SQUARE 60 0 58   # radius 3.5
-poi Anchor_TOWN_HALL 60 0 86   # radius 3.5
-poi Anchor_STADIUM_ROAD 96 0 138   # radius 4.0
-poi Anchor_MARKET_WAY 120 0 24   # radius 4.0
-poi Anchor_WATERFRONT_GATE 8 0 62   # radius 4.5
-poi Anchor_BRUSH_GATE 16 0 118   # radius 4.5
-poi Anchor_RIVER_GATE 146 0 18   # radius 3.0
+poi Anchor_PLAZA 60 0 -196
+poi Anchor_DOCKS 0 0 276
+poi Anchor_SEWERS 104 0 132
+poi Anchor_WATERFALL 240 0 212
+poi Anchor_DRAGON_GATE -262.4 0 112
+poi Anchor_DIAMOND_GATE 228 0 -376
+poi Anchor_STAIRWAY_DOWN 0 0 -392
 
-spawn 60 1 40
+spawn 0 1 0

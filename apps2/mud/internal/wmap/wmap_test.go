@@ -21,13 +21,14 @@ func TestTownWmapParsesAndValidates(t *testing.T) {
 		t.Fatal(err)
 	}
 	z := m.Zones[0]
-	if z.ID != 4 || z.Kind != 1 || len(z.Buildings) != 17 || len(z.POIs) != 7 {
+	if z.ID != 4 || z.Kind != 1 || len(z.Buildings) != 33 || len(z.POIs) != 7 {
 		t.Fatalf("unexpected town: id=%d kind=%d buildings=%d pois=%d", z.ID, z.Kind, len(z.Buildings), len(z.POIs))
 	}
-	// the Auction House footprint is centred on (60,58), 28x22
-	if got := z.BuildingAt(60, 58); got != "auction_house" {
+	// Emily's blueprint (town-map.jpeg): the Auction House's first footprint is centred on (-162.6,-179.4)
+	if got := z.BuildingAt(-162.6, -179.4); got != "auction_house" {
 		t.Fatalf("BuildingAt centre = %q", got)
 	}
+	// the origin, where the server puts an arriving hero, is open street
 	if got := z.BuildingAt(0, 0); got != "" {
 		t.Fatalf("open ground reported building %q", got)
 	}
