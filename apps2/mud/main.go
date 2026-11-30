@@ -700,6 +700,7 @@ type world struct {
 	deadQueue        []deadMob
 	players          map[string]*player // slot → player
 	rng              *rand.Rand
+	groundDrops      map[int][]*groundDrop      // grounddrops.go: what dead mobs left, per zone
 	fieldManuals     map[int]*field.Manual      // zoneID → active manual (nil if none)
 	parties          map[string]*party.Party    // partyID (leader slot) → party
 	playerParty      map[string]string          // slot → partyID
@@ -1451,6 +1452,8 @@ func resolveKill(p *player, killedMob *mob.Mob, reg *mob.Registry, now time.Time
 
 	// Loot pool.
 	openLootPool(p, killedMob, now)
+	// What it leaves on the ground (grounddrops.go): a regular mob maybe an extra crystal, an NM maybe a gun.
+	groundDropOnKill(p, killedMob, now)
 
 	// Clear enmity table for this mob.
 	if et := gw.mobEnmity[killedMob.ID]; et != nil {
@@ -1808,6 +1811,7 @@ func gameLoop() {
 		tickAll()
 		svBroadcastMobs()
 		svBroadcastRosters()
+		groundDropsExpire(time.Now())
 		gw.mu.Unlock()
 	}
 }
@@ -2895,6 +2899,8 @@ func handle(p *player, line string) {
 		cmdSVNear(p)
 	case "svroster":
 		cmdSVRoster(p, args)
+	case "svpickup":
+		cmdSVPickup(p, args)
 	case "travel":
 		if len(args) < 1 {
 			p.send("Usage: travel <crystal-id>")

@@ -87,7 +87,8 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 	if arrived {
 		p.svZone = p.zoneID
 		p.send(svMobsLine(p))
-		p.svTgt = svTgtUnsent // tell the client the hero's weapon kind (and target) at once, fists before the first fight
+		p.send(groundDropsLine(p.zoneID)) // grounddrops.go: this zone's drops
+		p.svTgt = svTgtUnsent             // tell the client the hero's weapon kind (and target) at once, fists before the first fight
 		svSyncTarget(p)
 	}
 }
@@ -104,6 +105,7 @@ func svArrive(p *player) {
 	p.svPosAt = time.Now()
 	p.sendf("SVZONE %d %d %.1f %.1f", p.svEpoch, p.zoneID, gfdToSV(p.pos.X), gfdToSV(p.pos.Z))
 	p.send(svMobsLine(p))
+	p.send(groundDropsLine(p.zoneID)) // grounddrops.go: this zone's drops
 	p.svTgt = svTgtUnsent
 	svSyncTarget(p)
 }
