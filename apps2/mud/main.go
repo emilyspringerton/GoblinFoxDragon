@@ -2913,6 +2913,8 @@ func handle(p *player, line string) {
 		cmdSVPickup(p, args)
 	case "svitem":
 		cmdSVItem(p, args)
+	case "svjobs", "svshop", "svah", "svahbook":
+		cmdSVTown(p, cmd, args) // svtown.go: New Handington's panels in Hamr World
 	case "travel":
 		if len(args) < 1 {
 			p.send("Usage: travel <crystal-id>")
