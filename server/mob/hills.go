@@ -11,7 +11,7 @@ const (
 	RabbitHP          = 45
 	RabbitDamage      = 4
 	RabbitMoveSpeed   = 3.2 // fast runner but easy to catch
-	RabbitAggroRange  = 0.0 // passive; only aggroes if attacked
+	RabbitAggroRange  = PassiveAggroRange // passive; only aggroes if attacked (0 was turned into DefaultAggroRange by Spawn)
 	RabbitLeashRange  = 20.0
 	RabbitMeleeRange  = 1.8
 	RabbitSwingDelay  = 3 * time.Second

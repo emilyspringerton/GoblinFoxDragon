@@ -183,6 +183,9 @@ const (
 	DefaultMobSwingDelay    = 3 * time.Second
 	DefaultMobDamage        = 10
 	DefaultAggroRange       = 20.0
+	// PassiveAggroRange: never aggroes on sight or sound, only fights back when hit (FFXI's passive mobs: rabbits, mice,
+	// worms, the newbie fields). 0 cannot mean that: Spawn turns 0 into DefaultAggroRange.
+	PassiveAggroRange = -1.0
 	DefaultLeashRange       = 50.0
 )
 

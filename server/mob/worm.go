@@ -9,7 +9,7 @@ const (
 	WormHP           = 90
 	WormDamage       = 8
 	WormMoveSpeed    = 1.5 // worms are slow
-	WormAggroRange   = 8.0 // short sight; mostly passive
+	WormAggroRange   = PassiveAggroRange // passive: only fights back (founder 2026-11-29: not every mob should aggro)
 	WormLeashRange   = 18.0
 	WormMeleeRange   = 2.0
 	WormSwingDelay   = 4 * time.Second // slow attacker

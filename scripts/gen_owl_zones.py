@@ -56,7 +56,7 @@ def shop_items(tier, base_id):
 # ---- zones -------------------------------------------------------------------------------------
 # mobs: kind, hp, dmg, speed, aggro, leash, melee, swing_ms, count, ring, drops[(name, chance)]
 def M(kind, hp, dmg, speed, aggro, count, ring, drops, swing=3000):
-    return dict(kind=kind, hp=hp, dmg=dmg, speed=speed, aggro=max(aggro, 0.5), leash=max(20, aggro * 2 + 10),
+    return dict(kind=kind, hp=hp, dmg=dmg, speed=speed, aggro=(-1.0 if aggro == 0 else aggro), leash=max(20, aggro * 2 + 10),  # 0 = passive (mob.PassiveAggroRange): fights back only
                 melee=2.0, swing=swing, count=count, ring=ring, drops=drops)
 
 # nm: id, kind(display), ph (placeholder kind), hp, dmg, aggro, speed, chance, open_s, close_s,
@@ -72,8 +72,8 @@ ZONES = [
   smell="Warm barley dust, mouse nest, and a faint chalky sourness -- the smell of things being watched for the first time.",
   npc=("warden-pip", "Fledgling Warden Pip", "Observe. Do not approach. Do not approach *yet* -- the Protocol is very clear on yet. Mind the mice."),
   mobs=[M("field-mouse", 60, 5, 3.0, 0, 6, 16, [("Mouse Whisker", .6), ("Owl Pellet", .35)]),
-        M("fledgling-owlet", 95, 9, 3.4, 9, 5, 26, [("Down Feather", .6), ("Owl Pellet", .3)]),
-        M("dust-moth", 130, 13, 4.2, 12, 3, 35, [("Moth Dust", .6), ("Down Feather", .25)])],
+        M("fledgling-owlet", 95, 9, 3.4, 0, 5, 26, [("Down Feather", .6), ("Owl Pellet", .3)]),
+        M("dust-moth", 130, 13, 4.2, 0, 3, 35, [("Moth Dust", .6), ("Down Feather", .25)])],
   variants=[("field-mouse", "Overfed Mouse", 1.8), ("fledgling-owlet", "Brooding Owlet", 1.5)],
   nms=[N("nm-ottoline-brood-mother", "Ottoline the Brood-Mother", "fledgling-owlet", 520, 24, 14, 3.8, .25, 240, 1500, 45, ["Strix Talon", "Downy Mantle"]),
        N("nm-barnaby-mousewright", "Barnaby Mousewright", "field-mouse", 430, 20, 10, 3.2, .3, 180, 1200, 40, ["Mousewright Band", "Whisker Charm"])],

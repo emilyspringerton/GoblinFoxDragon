@@ -5,9 +5,9 @@ package mob
 // OwlZoneMobs: Eastwind Owl zone cluster (zones 10-18) base mob tables, keyed by zone ID.
 var OwlZoneMobs = map[int][]OwlMobDef{
 	10: {
-		{Kind: "field-mouse", HP: 60, Damage: 5, MoveSpeed: 3.0, AggroRange: 0.5, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 16.0},
-		{Kind: "fledgling-owlet", HP: 95, Damage: 9, MoveSpeed: 3.4, AggroRange: 9.0, LeashRange: 28.0, MeleeRange: 2.0, SwingMS: 3000, Count: 5, Ring: 26.0},
-		{Kind: "dust-moth", HP: 130, Damage: 13, MoveSpeed: 4.2, AggroRange: 12.0, LeashRange: 34.0, MeleeRange: 2.0, SwingMS: 3000, Count: 3, Ring: 35.0},
+		{Kind: "field-mouse", HP: 60, Damage: 5, MoveSpeed: 3.0, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 16.0},
+		{Kind: "fledgling-owlet", HP: 95, Damage: 9, MoveSpeed: 3.4, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 5, Ring: 26.0},
+		{Kind: "dust-moth", HP: 130, Damage: 13, MoveSpeed: 4.2, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 3, Ring: 35.0},
 	},
 	11: {
 		{Kind: "wren-sentry", HP: 170, Damage: 16, MoveSpeed: 3.0, AggroRange: 12.0, LeashRange: 34.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
@@ -30,7 +30,7 @@ var OwlZoneMobs = map[int][]OwlMobDef{
 		{Kind: "tor-rimefox", HP: 700, Damage: 54, MoveSpeed: 5.6, AggroRange: 22.0, LeashRange: 54.0, MeleeRange: 2.0, SwingMS: 3000, Count: 3, Ring: 35.0},
 	},
 	15: {
-		{Kind: "sleet-hare", HP: 480, Damage: 34, MoveSpeed: 5.6, AggroRange: 0.5, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
+		{Kind: "sleet-hare", HP: 480, Damage: 34, MoveSpeed: 5.6, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
 		{Kind: "ridge-snowy-owl", HP: 600, Damage: 44, MoveSpeed: 5.0, AggroRange: 22.0, LeashRange: 54.0, MeleeRange: 2.0, SwingMS: 3000, Count: 5, Ring: 25.0},
 		{Kind: "windwraith", HP: 740, Damage: 54, MoveSpeed: 6.0, AggroRange: 26.0, LeashRange: 62.0, MeleeRange: 2.0, SwingMS: 3000, Count: 3, Ring: 35.0},
 	},
@@ -52,12 +52,12 @@ var OwlZoneMobs = map[int][]OwlMobDef{
 	19: {},
 	32: {},
 	20: {
-		{Kind: "quay-rat", HP: 1694, Damage: 84, MoveSpeed: 4.0, AggroRange: 0.5, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
+		{Kind: "quay-rat", HP: 1694, Damage: 84, MoveSpeed: 4.0, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
 		{Kind: "dock-crab", HP: 2165, Damage: 88, MoveSpeed: 4.4, AggroRange: 14.0, LeashRange: 38.0, MeleeRange: 2.0, SwingMS: 3000, Count: 5, Ring: 25.0},
 		{Kind: "customs-gull", HP: 1917, Damage: 92, MoveSpeed: 5.4, AggroRange: 18.0, LeashRange: 46.0, MeleeRange: 2.0, SwingMS: 3000, Count: 3, Ring: 33.0},
 	},
 	21: {
-		{Kind: "salt-hare", HP: 1804, Damage: 88, MoveSpeed: 5.4, AggroRange: 0.5, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
+		{Kind: "salt-hare", HP: 1804, Damage: 88, MoveSpeed: 5.4, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
 		{Kind: "brine-scorpion", HP: 1974, Damage: 94, MoveSpeed: 4.4, AggroRange: 20.0, LeashRange: 50.0, MeleeRange: 2.0, SwingMS: 3000, Count: 5, Ring: 26.0},
 		{Kind: "glass-lizard", HP: 2684, Damage: 100, MoveSpeed: 4.4, AggroRange: 22.0, LeashRange: 54.0, MeleeRange: 2.0, SwingMS: 3000, Count: 3, Ring: 34.0},
 	},
