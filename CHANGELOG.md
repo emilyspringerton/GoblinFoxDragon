@@ -1,4 +1,5 @@
 ## 2026-11-30
+- feat(mud): **SVBUFFS, the buff bar's line** (`svkit.go` svBuffsLine; founder: "when we cast a bard song it should give us a buff ... on the top right of the screen just like world of warcraft ... a second row for debuffs like poison"). Every active status effect on the hero, sent with every SVSTAT (1 Hz) and in the full sync: `cat,kind,secs,potency,name`, with cat 1 buff / 2 debuff, secs left rounded up (-1 for no end), in kind order. Hamr World draws it (PARENA sv_buffs.prn). TestSVBuffsLine.
 - Mobs: a pursuing mob stops at its standoff, `mob.PersonalSpace` (0.6) or 80% of a shorter melee range, instead of walking onto the player (`moveTowardStop`). mob_test.go covers it.
 - MUD: SVSTAT now carries `xp xpnext` before the name (xp into the level, what it needs; 0 at the cap) for the GUI's experience bar. svkit_test.go covers it.
 

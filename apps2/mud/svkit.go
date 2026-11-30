@@ -16,6 +16,7 @@ package main
 //                                                  2 self 3 ally 4 zone; recast = seconds still to wait (0 = ready)
 //                     SVBAG i/n <entries>            the bag: "id,name,qty,usable", id order (usable 1 = `use` does something)
 //                     SVSHEET i/n <line>|<line>     the status page (cmdStatus's numbers and statSheet's lines)
+//                     SVBUFFS <entries>             the hero's buffs and debuffs (svBuffsLine): "cat,kind,secs,potency,name"
 //                     SVGEAR i/n <entries>          the gear page (founder 2026-11-30 "add gear to the GFD gui survival menu"):
 //                                                  "k,slot,id,name,n,ok" -- k w (worn: every slot, gear.AllSlots order; id "-"
 //                                                  = empty, n = item level) or b (a bag item that can be worn: slot = the
@@ -31,6 +32,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -340,6 +342,36 @@ func cmdSVKit(p *player, now time.Time) {
 	}
 	p.send(svStatsLine(p))
 	p.send(svStatLine(p))
+	p.send(svBuffsLine(p, time.Now()))
+}
+
+// svBuffsLine is the hero's buffs and debuffs for Hamr World's buff bar (founder 2026-11-30: "when we cast a bard song it should
+// give us a buff ... on the top right of the screen just like world of warcraft ... it should show the duration of the buff and a
+// second row for debuffs like poison"). Every active status effect, as
+//   SVBUFFS cat,kind,secs,potency,name;...
+// cat 1 buff, 2 debuff; kind the status.Kind number (the client's icon); secs left (-1 = no end); name for the tooltip. Sent with
+// every SVSTAT (1 Hz); the client counts down in between. Ordered by kind, so the icons do not shuffle as timers change.
+func svBuffsLine(p *player, now time.Time) string {
+	parts := []string{}
+	if p.statFX != nil {
+		effs := p.statFX.All()
+		sort.Slice(effs, func(i, j int) bool { return effs[i].Kind < effs[j].Kind })
+		for _, e := range effs {
+			if !e.Active(now) {
+				continue
+			}
+			secs := -1
+			if !e.ExpiresAt.IsZero() {
+				secs = int(math.Ceil(e.ExpiresAt.Sub(now).Seconds()))
+			}
+			cat := int(status.Cat(e.Kind))
+			if cat == 0 {
+				cat = int(status.CategoryBuff)
+			}
+			parts = append(parts, fmt.Sprintf("%d,%d,%d,%d,%s", cat, int(e.Kind), secs, e.Potency, svWireName(e.Kind.String())))
+		}
+	}
+	return "SVBUFFS " + strings.Join(parts, ";")
 }
 
 // svStatsLine is the GEAR page's character sheet (founder 2026-11-30: "the gear screen gets a character stats page, like a Dungeons &

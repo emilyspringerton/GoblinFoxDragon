@@ -187,7 +187,8 @@ func svBroadcastMobs() {
 			p.send(svMobsLine(p))
 			svSyncTarget(p)
 		}
-		p.send(svStatLine(p)) // svkit.go: the unit frame and the in-combat flag
+		p.send(svStatLine(p))               // svkit.go: the unit frame and the in-combat flag
+		p.send(svBuffsLine(p, time.Now())) // svkit.go: the buff bar
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"dragonsnshit/server/gear"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/mob"
+	"dragonsnshit/server/status"
 	"dragonsnshit/server/xp"
 )
 
@@ -169,5 +170,24 @@ func TestSVStats_TheSheetLine(t *testing.T) {
 		if !strings.Contains(ab, ":") {
 			t.Fatalf("an ability is total:bonus: %q", ab)
 		}
+	}
+}
+
+// the buff bar's line: every active effect, buffs and debuffs, kind order, seconds left rounded up, -1 for no end
+func TestSVBuffsLine(t *testing.T) {
+	p := newTestPlayer()
+	now := time.Now()
+	if got := svBuffsLine(p, now); got != "SVBUFFS " {
+		t.Fatalf("no effects: %q", got)
+	}
+	p.statFX.Apply(status.Effect{Kind: status.Haste, Potency: 10, ExpiresAt: now.Add(179500 * time.Millisecond)})
+	p.statFX.Apply(status.Effect{Kind: status.Poison, Potency: 3, ExpiresAt: now.Add(20 * time.Second)})
+	p.statFX.Apply(status.Effect{Kind: status.Protect, Potency: 12})
+	want := "SVBUFFS 2,1,20,3,Poison;1,10,180,10,Haste;1,13,-1,12,Protect"
+	if got := svBuffsLine(p, now); got != want {
+		t.Fatalf("got %q\nwant %q", got, want)
+	}
+	if got := svBuffsLine(p, now.Add(21*time.Second)); got != "SVBUFFS 1,10,159,10,Haste;1,13,-1,12,Protect" {
+		t.Fatalf("after the poison ran out: %q", got)
 	}
 }
