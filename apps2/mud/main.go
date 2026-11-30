@@ -845,6 +845,9 @@ type player struct {
 	svRoster      bool      // svroster.go: a GUI client asked for SVROSTER (the live mob buttons)
 	rollAt        time.Time // roll.go: the last roll
 	rollStreak    int       // roll.go: rolls in a row (the Fibonacci backoff's index)
+	fishBiteAt    time.Time // fishing.go: a MUD cast's line is in the water until then (zero = not fishing)
+	fishZone      int       // fishing.go: the zone the line was cast in
+	fishReadyAt   time.Time // fishing.go: a SURVIVAL client's next cast (its own animation is the cast time)
 	svRosterLast  string    // svroster.go: the last SVROSTER sent, so an unchanged roster is not resent
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64
@@ -1753,6 +1756,7 @@ func resolvePool(alp *activeLootPool) {
 func transferZone(p *player, dest int) {
 	_ = gw.zoneMgr.Transfer(p.slot, dest)
 	p.isResting = false
+	fishCancel(p, "You reel in your line.") // fishing.go: a line does not follow you into the next zone
 }
 
 // homeRespawnReset is what a Home Point respawn clears (founder 2026-11-30: "when you go to your home point it should
@@ -1794,6 +1798,7 @@ func knockOut(p *player) {
 		return // already KO'd
 	}
 	p.homePoint.IsKO = true
+	fishCancel(p, "") // fishing.go: a KO'd angler's line is gone
 	p.combat.TargetMobID = ""
 	p.send("\r\n** YOU HAVE BEEN KNOCKED OUT! **")
 	if p.homePoint.HasHome() {
@@ -1816,6 +1821,7 @@ func gameLoop() {
 		svBroadcastMobs()
 		svBroadcastRosters()
 		groundDropsExpire(time.Now())
+		fishTick(time.Now())
 		gw.mu.Unlock()
 	}
 }
@@ -5046,51 +5052,7 @@ func cmdMinePoints(p *player) {
 	p.prompt()
 }
 
-func cmdFish(p *player) {
-	pts := gw.fishPts[p.zoneID]
-	if len(pts) == 0 {
-		p.send("There are no fishing spots in this zone.")
-		p.prompt()
-		return
-	}
-	var pt *gather.FishingPoint
-	for _, fp := range pts {
-		if !fp.Depleted() {
-			pt = fp
-			break
-		}
-	}
-	if pt == nil {
-		p.send("All fishing spots here are empty. Wait for them to replenish.")
-		p.prompt()
-		return
-	}
-	skill := gather.FishSkill{Level: p.fishingSkill}
-	y, err := pt.Attempt(skill)
-	if err != nil {
-		p.sendf("Fishing failed: %v", err)
-		p.prompt()
-		return
-	}
-	if y.ItemID == "" {
-		p.sendf("You cast your line at %s but catch nothing.", pt.Name)
-	} else if y.Trophy {
-		p.sendf(">>> TROPHY! <<< You reel in %s from %s! (x%d)", y.ItemName, pt.Name, y.Qty)
-		p.inventory[y.ItemID] += y.Qty
-		noteGain(p, y.ItemID, y.Qty, lineage.Harvest, pt.Name, "fish-trophy")
-		p.fishingSkill += 0.5
-	} else {
-		p.sendf("You catch a %s from %s.", y.ItemName, pt.Name)
-		p.inventory[y.ItemID] += y.Qty
-		noteGain(p, y.ItemID, y.Qty, lineage.Harvest, pt.Name, "fish")
-		p.fishingSkill += 0.1
-	}
-	if p.fishingSkill > gather.SkillCap {
-		p.fishingSkill = gather.SkillCap
-	}
-	p.sendf("  (Fishing skill: %.1f)", p.fishingSkill)
-	p.prompt()
-}
+func cmdFish(p *player) { cmdFishAt(p, time.Now()) } // fishing.go: the cast, the bite, the skill-up chance
 
 func cmdFishPoints(p *player) {
 	pts := gw.fishPts[p.zoneID]
