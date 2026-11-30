@@ -16,6 +16,15 @@ import (
 	"dragonsnshit/server/itemdef"
 )
 
+// what each kind of item is for, when items.json has no description of its own
+var svItemCategoryBlurb = map[itemdef.Category]string{
+	itemdef.CatCrystal:    "The catalyst every synthesis needs",
+	itemdef.CatMaterial:   "Used in synthesis and trade",
+	itemdef.CatConsumable: "Use it from the Items menu",
+	itemdef.CatKeyItem:    "A key item: it opens something",
+	itemdef.CatTemporary:  "Gone when you leave the area",
+}
+
 func svItemText(id string) string {
 	name := itemName(id)
 	var parts []string
@@ -61,6 +70,8 @@ func svItemText(id string) string {
 		}
 		if d := strings.TrimSpace(def.Description); d != "" {
 			parts = append(parts, d)
+		} else if d := svItemCategoryBlurb[def.Category]; d != "" {
+			parts = append(parts, d) // items.json has no words for it: say what its kind is for
 		}
 	} else {
 		switch {
