@@ -1411,7 +1411,11 @@ func resolveKill(p *player, killedMob *mob.Mob, reg *mob.Registry, now time.Time
 			chainBonus := chain.Record(now.UnixNano())
 			chainXP := baseXP + baseXP*chainBonus/100
 			if chainBonus > 0 {
-				p.sendf("  Chain bonus: +%d%%  (chain #%d)", chainBonus, chain.Count)
+				// Founder 2026-11-30 asked whether "chaining" meant kills happening off-screen. It does: the chain counts every
+				// kill credited to the party within party.ChainTimeout, and some kills land out of sight (Venom hits the whole
+				// zone, poison ticks, pets, AoE abilities; Hamr World draws only the nearest wm_mobsync ms-snapshot-max mobs).
+				// So the line names the kill it counted.
+				p.sendf("  Chain bonus: +%d%%  (party chain #%d: %s %s)", chainBonus, chain.Count, displayMobID(killedMob.ID), killedMob.Label())
 			}
 
 			allMembers := pt.All()
