@@ -9,6 +9,7 @@ import (
 	"dragonsnshit/server/gear"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/mob"
+	"dragonsnshit/server/xp"
 )
 
 // svkit_test.go: founder 2026-11-29 -- "ffxi style menu like it should show inventory, status, magic, job abilities ... it
@@ -56,9 +57,21 @@ func TestSVKit_BagSheetAndStat(t *testing.T) {
 	if s := svSheetLine(p); !strings.HasPrefix(s, "SVSHEET Hero  WAR Lv1|") || !strings.Contains(s, "HP 80/100") {
 		t.Fatalf("sheet = %q", s)
 	}
-	if got := svStatLine(p); got != "SVSTAT 80 100 5 10 0 0 1 WAR - Hero" {
-		t.Fatalf("stat out of combat = %q", got)
+	need := p.charXP.XPToNextLevel()
+	if got, want := svStatLine(p), fmt.Sprintf("SVSTAT 80 100 5 10 0 0 1 WAR - 0 %d Hero", need); got != want || need <= 0 {
+		t.Fatalf("stat out of combat = %q, want %q", got, want)
 	}
+	// the experience bar: xp into the level and what it needs; 0 needed at the cap (the GUI draws it full)
+	p.charXP.CurrentXP = 7
+	if got := svStatLine(p); !strings.HasSuffix(got, fmt.Sprintf(" WAR - 7 %d Hero", need)) {
+		t.Fatalf("stat carries the xp = %q", got)
+	}
+	lvl, cur := p.charXP.Level, p.charXP.CurrentXP
+	p.charXP.Level, p.charXP.CurrentXP = xp.MaxLevel, 0
+	if got := svStatLine(p); !strings.HasSuffix(got, " WAR - 0 0 Hero") {
+		t.Fatalf("stat at the level cap = %q", got)
+	}
+	p.charXP.Level, p.charXP.CurrentXP = lvl, cur
 	m, _ := reg.Get("worm-1")
 	m.State, m.AggroSlot = mob.StatePursuing, p.slot
 	if got := svStatLine(p); !strings.HasPrefix(got, "SVSTAT 80 100 5 10 0 1 ") {

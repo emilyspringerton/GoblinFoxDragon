@@ -22,7 +22,7 @@ package main
 //                                                  first slot it fits that is free, else its first; n = its level; ok 1 =
 //                                                  this job and level can wear it). The menu sends `equip <slot> <id>` /
 //                                                  `unequip <slot>`, the text game's own commands
-//                     SVSTAT hp hpmax mp mpmax tp combat level job sub name
+//                     SVSTAT hp hpmax mp mpmax tp combat level job sub xp xpnext name
 //                                                  every tick: the unit frame. combat 1 = the hero is fighting (it has a
 //                                                  target) or a mob is chasing it
 //
@@ -319,8 +319,9 @@ func svStatLine(p *player) string {
 	if p.tp != nil {
 		tp = p.tp.Current
 	}
-	return fmt.Sprintf("SVSTAT %d %d %d %d %d %d %d %s %s %s", p.hp, p.maxHP, p.mp, p.maxMP, tp, c, p.charXP.Level, job, sub,
-		svWireName(p.name))
+	// xp: into this level and what the level needs (0 at the cap) -- the GUI's experience bar across the top of the screen
+	return fmt.Sprintf("SVSTAT %d %d %d %d %d %d %d %s %s %d %d %s", p.hp, p.maxHP, p.mp, p.maxMP, tp, c, p.charXP.Level, job, sub,
+		p.charXP.CurrentXP, p.charXP.XPToNextLevel(), svWireName(p.name))
 }
 
 // cmdSVKit: `svkit`.

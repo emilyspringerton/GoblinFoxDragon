@@ -1,4 +1,5 @@
 ## 2026-11-30
+- MUD: SVSTAT now carries `xp xpnext` before the name (xp into the level, what it needs; 0 at the cap) for the GUI's experience bar. svkit_test.go covers it.
 
 - test(mud): **item tooltips on real items** (`svitem_test.go`). Against the real `items.json`: the Whisker Charm reads "Accessory, Lv 6. Slot: neck. All jobs. AGI+2 EVASION+6. Rare", and Rabbit Hide, which has no stats, reads "Material. A material dropped by creatures of the wild." Founder: "its ok if thres no stats for an item".
 - fix(mud): **one fishing rule for the MUD and Hamr World** (founder: "unify the mud and the gui"). `fish` puts the line out for 3 s on both, matching Hamr World's bobber. A per-cast timer resolves the bite on time, with the 1 Hz tick as a backstop. A second cast while the line is out is refused, and zoning or a KO reels it in. Skill-ups stay a chance (50 % at or above your skill, 15 % below, trophy +0.5). This removes the separate Hamr World path (an instant catch with a 3 s gap) and its svpos loophole. Checked live: from both the text tab and Hamr World, the catch landed at 3.0 s and the spam was refused. Tests: fishing_cast_test.go.
