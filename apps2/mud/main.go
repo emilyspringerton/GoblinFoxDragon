@@ -2673,6 +2673,13 @@ func handle(p *player, line string) {
 	}
 	parts := strings.Fields(line)
 	cmd := strings.ToLower(parts[0])
+	// Founder 2026-11-30: "/cast and other slash-prefixed MUD commands work exactly like the plain versions". A leading "/" is
+	// dropped, except on /p (party chat), the one command that is spelled with it.
+	if len(cmd) > 1 && cmd[0] == '/' && cmd != "/p" {
+		line = strings.TrimSpace(line[1:])
+		parts = strings.Fields(line)
+		cmd = strings.ToLower(parts[0])
+	}
 	args := parts[1:]
 
 	if full, ok := dirAliases[cmd]; ok {
