@@ -1,17 +1,14 @@
 package main
 
-// fishing.go -- `fish`: a cast, a wait, a bite; and a skill-up that is a chance, not a certainty.
+// fishing.go -- `fish`: a cast, a wait, a bite; and a skill-up that is a chance, not a certainty. One rule for every client.
 //
 // Founder 2026-11-30: "Fishing: the MUD and Hamr World behave differently. In the MUD you can fish over and over with no cast time and skill
-// up on every cast. The longer-cast directives never seem to have made it into the game. Hamr World's cast delay is fine for now, so leave
-// it as it is."
+// up on every cast. ... Hamr World's cast delay is fine for now, so leave it as it is." Then: "unify the mud and the gui" -- so the MUD
+// and Hamr World now fish the same way, at Hamr World's pace (its bobber, PARENA sv_terrain.prn svt-cast!, is out for the same fishCastTime):
 //
-//   the MUD (text)     `fish` puts the line in the water; the catch is decided fishCastTime later on the game tick. A second `fish` while
-//                      the line is out is refused; changing zones or being knocked out reels it in.
-//   Hamr World         (a SURVIVAL connection, svpos seen) shows its own cast (the bobber, ~3 s) and its own cooldown, so the server resolves
-//                      at once as before, but no sooner than fishSurvivalGap after its last cast -- spamming the command no longer fishes
-//                      faster than the animation. (Honest limit: the client says it is SURVIVAL by sending svpos, so a text client that
-//                      sends svpos gets the shorter gap. The wait is still enforced; it is just Hamr World's.)
+//   a cast             `fish` puts the line in the water; the catch is decided fishCastTime later (a timer per cast, so the bite lands on
+//                      time, with the 1 Hz game tick as the backstop). A second `fish` while the line is out is refused; changing zones
+//                      or being knocked out reels it in.
 //   skill-ups          a catch raises the skill by fishSkillStep with a chance: fishSkillUpHard when the spot is at or above the angler's
 //                      skill, fishSkillUpEasy below it. A trophy still always teaches (+0.5).
 
@@ -24,14 +21,22 @@ import (
 )
 
 const (
-	fishCastTime    = 8 * time.Second
-	fishSurvivalGap = 3 * time.Second
+	fishCastTime    = 3 * time.Second
 	fishSkillStep   = 0.1
 	fishSkillUpHard = 0.5
 	fishSkillUpEasy = 0.15
 )
 
 var fishSkillRoll = func() float64 { return rand.Float64() } // tests replace it
+
+// fishSchedule wakes the server when a cast's bite is due (tests replace it and drive fishTick themselves).
+var fishSchedule = func(d time.Duration) {
+	time.AfterFunc(d, func() {
+		gw.mu.Lock()
+		defer gw.mu.Unlock()
+		fishTick(time.Now())
+	})
+}
 
 func fishOpenPoint(p *player) *gather.FishingPoint {
 	for _, fp := range gw.fishPts[p.zoneID] {
@@ -55,16 +60,6 @@ func cmdFishAt(p *player, now time.Time) {
 		p.prompt()
 		return
 	}
-	if p.svSync {
-		if now.Before(p.fishReadyAt) {
-			p.send("Your line is still out.")
-			p.prompt()
-			return
-		}
-		p.fishReadyAt = now.Add(fishSurvivalGap)
-		fishResolve(p, pt)
-		return
-	}
 	if !p.fishBiteAt.IsZero() {
 		p.send("Your line is already in the water.")
 		p.prompt()
@@ -72,6 +67,7 @@ func cmdFishAt(p *player, now time.Time) {
 	}
 	p.fishBiteAt = now.Add(fishCastTime)
 	p.fishZone = p.zoneID
+	fishSchedule(fishCastTime)
 	p.sendf("You cast your line at %s and wait for a bite...", pt.Name)
 	p.prompt()
 }
@@ -97,7 +93,7 @@ func fishTick(now time.Time) {
 	}
 }
 
-// fishCancel reels in a MUD line that is out (a zone change, a KO).
+// fishCancel reels in a line that is out (a zone change, a KO).
 func fishCancel(p *player, why string) {
 	if p.fishBiteAt.IsZero() {
 		return

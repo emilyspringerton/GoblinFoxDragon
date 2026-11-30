@@ -847,7 +847,6 @@ type player struct {
 	rollStreak    int       // roll.go: rolls in a row (the Fibonacci backoff's index)
 	fishBiteAt    time.Time // fishing.go: a MUD cast's line is in the water until then (zero = not fishing)
 	fishZone      int       // fishing.go: the zone the line was cast in
-	fishReadyAt   time.Time // fishing.go: a SURVIVAL client's next cast (its own animation is the cast time)
 	svRosterLast  string    // svroster.go: the last SVROSTER sent, so an unchanged roster is not resent
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64

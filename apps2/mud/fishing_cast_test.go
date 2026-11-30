@@ -9,11 +9,14 @@ import (
 )
 
 // fishing_cast_test.go: founder 2026-11-30 -- "In the MUD you can fish over and over with no cast time and skill up on every cast. ...
-// Hamr World's cast delay is fine for now, so leave it as it is."
+// Hamr World's cast delay is fine for now, so leave it as it is." Then: "unify the mud and the gui" -- one rule for both.
 
 func fishWorld(t *testing.T) (*player, func() string) {
 	p, out, _ := svWorld(t)
 	gw.fishPts = map[int][]*gather.FishingPoint{0: gather.MeadowFishingPoints()}
+	old := fishSchedule
+	fishSchedule = func(time.Duration) {} // the tests drive fishTick themselves
+	t.Cleanup(func() { fishSchedule = old })
 	return p, func() string { p.w.Flush(); s := out.String(); out.Reset(); return s }
 }
 
@@ -53,27 +56,33 @@ func TestFish_ZoningReelsTheLineIn(t *testing.T) {
 	}
 }
 
-func TestFish_HamrWorldResolvesAtOnceButNotFasterThanItsAnimation(t *testing.T) {
+func TestFish_HamrWorldFishesTheSameWayAsTheMUD(t *testing.T) {
 	p, read := fishWorld(t)
-	p.svSync = true
+	p.svSync = true // a SURVIVAL (Hamr World) connection
 	t0 := time.Now()
 	cmdFishAt(p, t0)
-	if got := read(); !strings.Contains(got, "catch") {
-		t.Fatalf("Hamr World's cast resolves at once (its own animation is the wait): %q", got)
+	if got := read(); !strings.Contains(got, "wait for a bite") || strings.Contains(got, "catch") {
+		t.Fatalf("Hamr World's cast waits for the bite too: %q", got)
 	}
 	cmdFishAt(p, t0.Add(time.Second))
-	if got := read(); !strings.Contains(got, "still out") {
+	if got := read(); !strings.Contains(got, "already in the water") {
 		t.Fatalf("spamming fish: %q", got)
 	}
-	cmdFishAt(p, t0.Add(fishSurvivalGap))
+	fishTick(t0.Add(fishCastTime))
 	if got := read(); !strings.Contains(got, "catch") {
-		t.Fatalf("after the gap: %q", got)
+		t.Fatalf("the bite resolves Hamr World's cast: %q", got)
+	}
+}
+
+func TestFish_TheCastIsHamrWorldsPace(t *testing.T) {
+	// PARENA sv_terrain.prn svt-cast!: the bobber is out 180 ticks at 60 fps = 3 s
+	if fishCastTime != 3*time.Second {
+		t.Fatalf("fishCastTime %v: keep it in step with Hamr World's bobber", fishCastTime)
 	}
 }
 
 func TestFish_SkillUpIsAChance(t *testing.T) {
 	p, read := fishWorld(t)
-	p.svSync = true
 	old := fishSkillRoll
 	t.Cleanup(func() { fishSkillRoll = old })
 	t0 := time.Now()
@@ -81,7 +90,9 @@ func TestFish_SkillUpIsAChance(t *testing.T) {
 	for i := 0; i < 6; i++ {
 		before := p.fishingSkill
 		fishSkillRoll = func() float64 { return 0.99 } // every roll misses
-		cmdFishAt(p, t0.Add(time.Duration(i)*fishSurvivalGap))
+		at := t0.Add(time.Duration(i) * fishCastTime)
+		cmdFishAt(p, at)
+		fishTick(at.Add(fishCastTime))
 		got := read()
 		if strings.Contains(got, "You catch") {
 			catches++
