@@ -2911,6 +2911,8 @@ func handle(p *player, line string) {
 		cmdSVRoster(p, args)
 	case "svpickup":
 		cmdSVPickup(p, args)
+	case "svitem":
+		cmdSVItem(p, args)
 	case "travel":
 		if len(args) < 1 {
 			p.send("Usage: travel <crystal-id>")
