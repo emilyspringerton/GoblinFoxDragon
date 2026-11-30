@@ -236,3 +236,21 @@ func svSwing(p *player, mobID string, damage int, crit bool) {
 		p.send(svMobsLine(p))
 	}
 }
+
+// svNearLine answers `svnear` for a SURVIVAL client (founder 2026-11-29: "when i get to the edge of the zone it needs to switch me over to
+// the new zone ... we should be able to see into the next zone before we are even in it"): the room behind each compass exit of the
+// player's room, "SVNEAR n=<room>;e=<room>" (north, south, east, west only; a direction that is not listed has no exit, and the client
+// draws a wall there). A room is named the way the client keys it (the "=== <room> ===" heading), so the client can grow its trees and
+// water from the same seed before the player walks in.
+func svNearLine(zoneID int) string {
+	var parts []string
+	for _, d := range []struct{ word, key string }{{"north", "n"}, {"south", "s"}, {"east", "e"}, {"west", "w"}} {
+		if to, ok := exits[zoneID][d.word]; ok {
+			name := strings.NewReplacer(";", ",", "=", "-", "\r", " ", "\n", " ").Replace(zoneName(to))
+			parts = append(parts, d.key+"="+name)
+		}
+	}
+	return "SVNEAR " + strings.Join(parts, ";")
+}
+
+func cmdSVNear(p *player) { p.send(svNearLine(p.zoneID)) }
