@@ -2,6 +2,8 @@
 // FARTHQ Server Control Console
 // Single-file C99 + ncurses
 
+// kill() is POSIX, not C99: without this -std=c99 hides its declaration and gcc 14 (CI's runner) makes that an error
+#define _POSIX_C_SOURCE 200809L
 #include <ncurses.h>
 #include <stdlib.h>
 #include <string.h>

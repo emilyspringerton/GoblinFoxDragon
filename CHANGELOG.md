@@ -20,6 +20,7 @@
 
 ## 2026-11-30
 
+- fix(ci): **the Factory build passes again.** Its "Build Server Control" step had failed on every push: `apps/server/serverctl.c` calls `kill()`, which `-std=c99` hides without a POSIX feature macro, and gcc 14 on the runner turns that implicit declaration into an error. The file now defines `_POSIX_C_SOURCE` and builds clean with gcc 14's default errors. (session: shankpit-og-android)
 - feat(mud): **SURVIVAL zones WoW-style and stays in sync after a respawn.** `cmdGo` from a SURVIVAL connection now arrives just inside
   the opposite edge, with the coordinate along it kept (`burrowgen.MsArriveX/Z`, from PARENA's wm_mobsync.prn, 3440be8), instead of at the
   room's spawn point. New `svArrive` sends `SVZONE <epoch> <zone> <x> <z>` plus the zone's mobs on every server move: cmdGo
