@@ -841,6 +841,8 @@ type player struct {
 	svResyncAt    time.Time // svmobs.go: when a stale-epoch report last got the current SVZONE again
 	svEpoch       int       // svmobs.go svArrive: bumped each time the server moves the hero; svpos reports from an older epoch are dropped
 	svTgt         string    // svmobs.go: the auto-attack target last told to the client (SVTGT), "" = none
+	svRoster      bool      // svroster.go: a GUI client asked for SVROSTER (the live mob buttons)
+	svRosterLast  string    // svroster.go: the last SVROSTER sent, so an unchanged roster is not resent
 	svLastCast    time.Time // the last SURVIVAL cast, for the re-cast guard
 	miningSkill   float64
 	fishingSkill  float64
@@ -1803,6 +1805,7 @@ func gameLoop() {
 		gw.mu.Lock()
 		tickAll()
 		svBroadcastMobs()
+		svBroadcastRosters()
 		gw.mu.Unlock()
 	}
 }
@@ -2879,6 +2882,8 @@ func handle(p *player, line string) {
 		cmdSVKit(p, time.Now())
 	case "svnear":
 		cmdSVNear(p)
+	case "svroster":
+		cmdSVRoster(p, args)
 	case "travel":
 		if len(args) < 1 {
 			p.send("Usage: travel <crystal-id>")

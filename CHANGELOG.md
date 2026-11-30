@@ -1,3 +1,7 @@
+## 2026-11-30
+
+- feat(mud): **`svroster on`** gives a GUI client `SVROSTER <zone> id,hp,hpmax,burrowed,name;...`: every live mob in the zone, sorted by id. It is sent once at once, then on the 1 Hz tick whenever it changed. Hamr MUD's mob buttons used to learn HP only from a full "Creatures here:" list (a look, or Venom's AoE). Now every damage source, every death and every respawn reaches them within a second. A text player never asks for it and never sees it. Tests: svroster_test.go. Founder: "each mob button's health bar updates with all damage ... a mob's button is removed when it dies".
+
 ## 2026-11-29
 
 - feat(mud): **`svnear`** (a2f1a47) answers `SVNEAR n=<room>;e=<room>`: the room behind each compass exit of the player's room, for SURVIVAL's seamless edges (PARENA sv_zone.prn: the next zone drawn past the edge, a wall where there is no exit). `svnear_test.go`.
