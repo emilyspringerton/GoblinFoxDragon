@@ -38,13 +38,13 @@ func TestGroundDrops_ARegularMobLeavesACrystalOrNothing(t *testing.T) {
 	}
 }
 
-func TestGroundDrops_OnlyNMsDropGuns(t *testing.T) {
+func TestGroundDrops_NoMobDropsGuns(t *testing.T) {
 	p, _, _ := svWorld(t)
-	groundRolls(t, 0, 77)
+	groundRolls(t, 0)
 	nm := &mob.Mob{ID: "nm-king-worm", Kind: "Wyrmund the Worm King", Pos: mob.Pos{X: 5, Z: 5}}
 	groundDropOnKill(p, nm, time.Now())
-	if l := gw.groundDrops[0]; len(l) != 1 || l[0].kind != groundKindGun || l[0].arg != 77 {
-		t.Fatalf("an NM's lucky roll must leave a gun with its loot roll: %+v", l)
+	if l := gw.groundDrops[0]; len(l) != 1 || l[0].kind != groundKindCrystal {
+		t.Fatalf("an NM leaves a crystal, never a gun (founder 2026-12-01): %+v", l)
 	}
 	gw.groundDrops = nil
 	groundRolls(t, 0)

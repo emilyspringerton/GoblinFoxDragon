@@ -6,8 +6,8 @@ package main
 //   - killing a mob still gives the killer a crystal        (unchanged: the mob's own drop table, openLootPool)
 //   - a regular mob drops either an extra crystal into the world or nothing (groundCrystalPercent of kills). Anyone can pick it up by
 //     running over it, and it goes into their GFD account. Each crystal carries provenance so it can't be claimed twice by accident.
-//   - guns become rare drops: only notorious monsters (nm-/hnm-) keep the old gun-drop behaviour (groundGunPercent, the client's old
-//     sv-gun-drop-percent, rolled here now instead of on the client).
+//   - (2026-12-01, founder: "it shouldnt be dropping guns anymore remove the guns") no gun drops at all, notorious monsters included:
+//     they leave a crystal like everything else.
 //
 // Every drop has a server-unique id ("gd-<n>"). It lives in gw.groundDrops until someone claims it or it expires; claiming removes it under
 // gw.mu, so a second claim of the same id (a double tap, two players at once, a replayed request) finds nothing. The pickup is written to
@@ -32,7 +32,6 @@ import (
 
 const (
 	groundCrystalPercent = 40              // a regular mob's chance to leave an extra crystal
-	groundGunPercent     = 35              // an NM's chance to leave a gun (the client's old sv-gun-drop-percent)
 	groundDropTTL        = 5 * time.Minute // unclaimed drops vanish
 	groundPickupReach    = 4.0             // GFD units between the reported hero and the drop
 	groundDropsMax       = 48              // per zone (the client's table)
@@ -74,17 +73,12 @@ func groundCrystalFor(kind string) string {
 // groundDropOnKill rolls what m leaves on the ground. gw.mu held.
 func groundDropOnKill(killer *player, m *mob.Mob, now time.Time) {
 	d := &groundDrop{zone: killer.zoneID, pos: m.Pos, born: now, source: m.ID, killer: killer.name}
-	if isNMID(m.ID) {
-		if groundRoll(100) >= groundGunPercent {
-			return
-		}
-		d.kind, d.arg = groundKindGun, groundRoll(100)
-	} else {
-		if groundRoll(100) >= groundCrystalPercent {
-			return
-		}
-		d.kind, d.item = groundKindCrystal, groundCrystalFor(m.Kind)
+	// No guns any more (founder 2026-12-01: "it shouldnt be dropping guns anymore remove the guns"): every mob, NMs too, leaves
+	// only its crystal. groundKindGun stays in the wire format so an old client's pickup path still parses.
+	if groundRoll(100) >= groundCrystalPercent {
+		return
 	}
+	d.kind, d.item = groundKindCrystal, groundCrystalFor(m.Kind)
 	if gw.groundDrops == nil {
 		gw.groundDrops = map[int][]*groundDrop{}
 	}
