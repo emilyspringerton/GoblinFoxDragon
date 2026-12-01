@@ -954,6 +954,7 @@ type player struct {
 	isSneaking         bool
 	sneakExpires       time.Time
 	isResting          bool
+	dru                druidState   // the Druid's form and effects (druid.go); zero value = none
 	charJob            *job.CharJob // main+sub job pairing (nil until initialized)
 	meritBank          *merit.MeritBank
 	recastTracker      *job.RecastTracker
@@ -1798,6 +1799,7 @@ func knockOut(p *player) {
 	}
 	p.homePoint.IsKO = true
 	fishCancel(p, "") // fishing.go: a KO'd angler's line is gone
+	druReset(p)       // druid.go: a KO ends the form and every druid effect
 	p.combat.TargetMobID = ""
 	p.send("\r\n** YOU HAVE BEEN KNOCKED OUT! **")
 	if p.homePoint.HasHome() {
@@ -1908,6 +1910,9 @@ func tickAll() {
 			if mpGain < 1 {
 				mpGain = 1
 			}
+			dh, dm := druRestBonus(p) // Druid: Woodland Attunement, Clear Mind
+			hpGain += dh
+			mpGain += dm
 			changed := false
 			if p.hp < p.maxHP {
 				p.hp += hpGain
@@ -2038,6 +2043,9 @@ func tickAll() {
 			if wm, ok := reg.Get(mobID); ok && p.coating != nil {
 				applyCoating(p, wm, reg, res.Dealt, now)
 			}
+			if wm, ok := reg.Get(mobID); ok {
+				druAfterSwing(p, wm, reg, res.Dealt, isCrit, now) // Druid: Feral Frenzy bleed, Fateweaver's Hex
+			}
 			gained := p.tp.AddTP(weaponDelayFor(p), float64(hasteTotal(p)))
 			if st := storeTPBonus(p); st > 0 {
 				p.tp.Current += st
@@ -2121,6 +2129,7 @@ func tickAll() {
 			p.hp = clampInt(p.hp+rh, 0, p.maxHP)
 			p.mp = clampInt(p.mp+rm, 0, p.maxMP)
 		}
+		druTick(p, now) // Druid: effects wear off, Auto-Regen, Arboreal Siphon, Canopy Root (druid.go)
 		res := p.statFX.Tick(now)
 		for _, ev := range res.Events {
 			switch ev.Target {
@@ -2579,10 +2588,14 @@ func broadcastMobEvent(zoneID int, ev mob.Event) {
 					p.prompt()
 					continue
 				}
+				dmg = druIncoming(p, dmg, time.Now()) // Druid: Barkskin
 				p.hp -= dmg
 				critTag := ""
 				if isCrit {
 					critTag = " Critical hit!"
+				}
+				if p.hp > 0 {
+					druAfterStruck(p, ev.MobID, dmg, time.Now()) // Druid: Thorns, Avatar reflect, Philosopher's Seed
 				}
 				if p.hp <= 0 {
 					p.hp = 0
@@ -6321,6 +6334,7 @@ func cmdSetJob(p *player, jobID string) {
 	// Gear the new job's level can't wear goes back to the bag (job_gear_gate.go), before
 	// applyJobStats so its HP/MP bonuses drop out of the new maxima.
 	removedGear := unequipOverLevel(p)
+	p.dru = druidState{} // druid.go: a new job leaves any Shapeshift Stance
 	applyJobStats(p)
 	// Restore HP to full on job change (FFXI-style rest at moogle).
 	p.hp = p.maxHP
@@ -6363,6 +6377,9 @@ func cmdSetSubJob(p *player, subJobID string) {
 			p.charJob.Sub = ""
 			p.charJob.SubLvl = 0
 		}
+		if p.jobID != DRU {
+			p.dru = druidState{} // druid.go: a */DRU who drops the sub job leaves its form
+		}
 		applyJobStats(p)
 		p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
 		if charID := gw.charIDBySlot[p.slot]; charID != "" {
@@ -6403,6 +6420,9 @@ func cmdSetSubJob(p *player, subJobID string) {
 		return
 	}
 	p.charJob = cj
+	if p.jobID != DRU {
+		p.dru = druidState{} // druid.go: changing the sub job leaves any */DRU form
+	}
 	applyJobStats(p) // sub job contributes MP
 	p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
 	if charID := gw.charIDBySlot[p.slot]; charID != "" {
@@ -7029,7 +7049,7 @@ func cmdCast(p *player, spell string, targetName string) {
 	if !p.checkNotCasting() {
 		return
 	}
-	if castTime := castTimeFor(spell); castTime > 0 {
+	if castTime := castTimeForPlayer(p, spell); castTime > 0 {
 		beginCast(p, spell, targetName, castTime)
 		return
 	}
@@ -7071,9 +7091,9 @@ func castNow(p *player, spell string, targetName string) {
 		// BIO, DIA"): real FFXI RDM parity gap found live -- Cure was WHM-only, but RDM
 		// canonically has Cure too (same real "Black Mage OR Red Mage" gate blmSpells'
 		// fire/poison/stone/water already use for this exact job pairing).
-		if p.jobID != job.WHM && p.jobID != job.RDM &&
+		if p.jobID != job.WHM && p.jobID != job.RDM && !druCanCastLegacy(p, spell) &&
 			(p.charJob == nil || (p.charJob.Sub != job.WHM && p.charJob.Sub != job.RDM)) {
-			p.send("Cure requires White Mage or Red Mage job or sub-job.")
+			p.send("Cure requires White Mage, Red Mage or Druid job or sub-job.")
 			p.prompt()
 			return
 		}
@@ -7210,8 +7230,8 @@ func castNow(p *player, spell string, targetName string) {
 			tgt.sendf("\r\n[Haste from %s] Attack speed +15%% for 3m.", p.name)
 		}
 	case "regen":
-		if p.jobID != job.WHM && (p.charJob == nil || p.charJob.Sub != job.WHM) {
-			p.send("Regen requires White Mage job or sub-job.")
+		if p.jobID != job.WHM && !druCanCastLegacy(p, spell) && (p.charJob == nil || p.charJob.Sub != job.WHM) {
+			p.send("Regen requires White Mage or Druid job or sub-job.")
 			p.prompt()
 			return
 		}
@@ -7962,9 +7982,13 @@ func cmdCastBlackMagic(p *player, spell string) {
 		p.prompt()
 		return
 	}
-	if p.jobID != job.BLM && p.jobID != job.RDM &&
+	if p.jobID != job.BLM && p.jobID != job.RDM && !druCanCastLegacy(p, spell) &&
 		(p.charJob == nil || (p.charJob.Sub != job.BLM && p.charJob.Sub != job.RDM)) {
-		p.sendf("%s requires Black Mage or Red Mage job or sub-job.", def.Element)
+		if druLegacySpells[spell] {
+			p.sendf("%s requires Black Mage, Red Mage or Druid job or sub-job.", def.Element)
+		} else {
+			p.sendf("%s requires Black Mage or Red Mage job or sub-job.", def.Element)
+		}
 		p.prompt()
 		return
 	}

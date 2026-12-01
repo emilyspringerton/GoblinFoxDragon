@@ -132,6 +132,31 @@ func TestAllJobsMask(t *testing.T) {
 	}
 }
 
+// TestJobMask_EveryJobHasABit guards the 2026-12-01 fix: GEO, RUN and ASN had no bit, so an item listing them
+// still refused them. Every job, DRU included, must be equippable by an item that names it, and only by it.
+func TestJobMask_EveryJobHasABit(t *testing.T) {
+	names := AllJobNames()
+	if len(names) != 24 {
+		t.Fatalf("AllJobNames: %d jobs, want 24", len(names))
+	}
+	for _, j := range append(names, "GEO", "RUN", "ASN", "DRU") {
+		m := JobMaskFor([]string{j})
+		if m == 0 {
+			t.Errorf("%s has no bit in the job mask", j)
+			continue
+		}
+		if !m.CanEquipJob(j) {
+			t.Errorf("an item listing only %s refuses %s", j, j)
+		}
+		if j != "WAR" && m.CanEquipJob("WAR") {
+			t.Errorf("an item listing only %s lets WAR wear it", j)
+		}
+	}
+	if AllJobs != JobMaskFor(names) {
+		t.Errorf("AllJobs %b != every job's bit %b", AllJobs, JobMaskFor(names))
+	}
+}
+
 func TestCanEquip_Success(t *testing.T) {
 	r := NewRegistry()
 	r.LoadJSON(seedJSON)

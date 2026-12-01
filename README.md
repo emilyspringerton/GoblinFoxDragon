@@ -11,7 +11,7 @@ boundaries, initiative-by-initiative status, and honestly-named gaps — see
 `docs2/STACK_CONTINUITY_REPORT.md`.** This README is kept in sync with it, not a substitute for it.
 
 Real, playable, right now: **`apps2/mud`** — a real, deep, FFXI-parity persistent-world RPG:
-23 jobs, skillchains, enmity, dungeons, Notorious Monsters, crafting guilds, conquest, auction
+24 jobs, skillchains, enmity, dungeons, Notorious Monsters, crafting guilds, conquest, auction
 house, parties, guilds — telnet-only, no client install needed, no password, no signup form.
 **`apps2/battlegrounds_gui`** is a real but much more limited SDL2/GL client that shows only a
 small slice of the same world (see [The GUI](#the-gui-battlegrounds_gui----real-but-limited)
@@ -112,14 +112,15 @@ in range, plus active abilities on cooldown/resource.
 
 ### Jobs
 
-23 jobs, FFXI-canonical plus one original addition:
+24 jobs, FFXI-canonical plus two original additions:
 
 `WAR` Warrior · `MNK` Monk · `WHM` White Mage · `BLM` Black Mage · `RDM` Red Mage · `THF` Thief ·
 `PLD` Paladin · `DRK` Dark Knight · `BST` Beastmaster · `BRD` Bard · `RNG` Ranger · `SAM` Samurai ·
 `NIN` Ninja · `DRG` Dragoon · `SMN` Summoner · `BLU` Blue Mage · `COR` Corsair · `PUP` Puppetmaster ·
 `DNC` Dancer · `SCH` Scholar · `GEO` Geomancer · `RUN` Rune Fencer · `ASN` **Assassin** (this
 project's own original 23rd job — an enfeeble/DD hybrid: AoE poison tuned per mob type, plus an
-MP-regen support ability).
+MP-regen support ability) · `DRU` **Druid** (the 24th, 2026-12-01 — a hybrid of BLU, RDM, WHM and BLM:
+Cure, Regen and tier-1 elemental magic, its own Nature Magic, and three Shapeshift Stances; see below).
 
 ```
 jobs                 — list all 23 with HP/MP growth and base stats
@@ -294,10 +295,24 @@ Vendor and quest tables are Go-side (`owl_content_gen.go`), not editable from ID
 
 ## Jobs, spells, crafting, dungeons and the 24-hour mobs (telnet/web MUD)
 
-- **All 23 jobs are playable.** `spells` lists your spells and job abilities (main job, plus the sub job at half
+- **All 24 jobs are playable.** `spells` lists your spells and job abilities (main job, plus the sub job at half
   your level); `cast <id> [target]`, `ja <id> [target]`. About 230 FFXI-inspired entries live in
   `apps2/mud/kit_data*.go` and run through one executor (`kit.go`). `setsubjob` needs level 18, adds the sub job's
   MP and abilities. ASN is the poison/alchemy enfeeble hybrid with the strongest crowd control.
+- **DRU, the Druid** (`apps2/mud/druid.go`, from the founder's job profile): a BLU/RDM/WHM/BLM hybrid. It casts Cure, Regen
+  and the first tier of elemental magic (Fire, Blizzard, Thunder, Stone, Water, Aero; never tier II), plus 27 Nature Magic
+  spells: Rejuvenation and Nourish, Moonfire and Solar Flare, ground zones (Bramble Patch, Alchemical Crucible, Tranquility,
+  Crows of Badb, Aetherial Bloom), Morrigan's enfeebles, Mark of the Wild, Rebirth and more. Its **Shapeshift Stances** are
+  free toggles, one at a time: **Tree Form** (Defense/VIT, regeneration outdoors, instant Rejuvenation), **Crow Form**
+  (Evasion, magic attack) and **Dire Beast Form** (MP bonuses become Max HP; attack, enmity). Some spells and abilities need a
+  form (Wild Growth: Tree; Morrigan's Omen: Crow; Feral Frenzy: Beast). The 2-hour, **Astral Convergence**, lifts every form
+  restriction for 60 s and makes its zone spells instant and free. Traits: Woodland Attunement, Natural Resistance, Clear
+  Mind, Auto-Regen, Verdant Conduit, Alchemical Equilibrium. Gear: daggers, clubs, staves and fists (no swords); leather and
+  robes, never the heavy gear. `tools/tag_druid_items.py` holds that rule and tagged 261 items in `data/items.json`.
+  Approximated, not modelled: movement speed (Tree -25%, Crow +15%, Grove Stride) is shown on the buff bar but does not
+  change speed. Cyclone is a stun with no invulnerability. Faerie Fire is a blind. Philosopher's Seed heals from the damage
+  your party takes, because mobs deal no magic damage. Arboreal Siphon works anywhere outside town, because the server has no
+  map of trees.
 - **Crowd control works like Bard Lullaby** (`server/mob/cc.go`): area sleep that breaks on direct damage and gets
   harder to re-apply to the same mob, plus bind/stun/paralyze/slow/blind/weaken/silence and poison DoTs. Notorious
   monsters and bosses resist it.

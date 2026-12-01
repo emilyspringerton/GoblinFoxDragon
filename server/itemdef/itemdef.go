@@ -17,9 +17,16 @@
 //	bit 3  BLM    bit 10 SAM    bit 17 PUP
 //	bit 4  RDM    bit 11 NIN    bit 18 DNC
 //	bit 5  THF    bit 12 DRG    bit 19 SCH
-//	bit 6  PLD    bit 13 DRK
+//	bit 6  PLD    bit 13 DRK    bit 20 GEO
+//	                            bit 21 RUN
+//	                            bit 22 ASN
+//	                            bit 23 DRU
 //
-// AllJobs = (1<<20) - 1 (all 20 bits set). 0 means no job restrictions.
+// AllJobs = (1<<24) - 1 (all 24 bits set). 0 means no job restrictions.
+//
+// GEO, RUN and ASN were missing from this table until 2026-12-01: an item whose `jobs` list named them
+// still could not be equipped by them (CanEquipJob found no bit and said no), so all three were locked out
+// of every job-restricted item. Added together with DRU.
 //
 // # Stack sizes
 //
@@ -62,10 +69,13 @@ const (
 
 func (f ItemFlags) Has(flag ItemFlags) bool { return f&flag != 0 }
 
-// JobMask is a bitmask of job restrictions. AllJobs = all 20 jobs.
+// JobMask is a bitmask of job restrictions. AllJobs = all 24 jobs.
 type JobMask uint32
 
-const AllJobs JobMask = (1 << 20) - 1
+// jobCount is how many jobs the mask holds (len(jobIndex)).
+const jobCount = 24
+
+const AllJobs JobMask = (1 << jobCount) - 1
 
 // job index lookup
 var jobIndex = map[string]int{
@@ -73,11 +83,12 @@ var jobIndex = map[string]int{
 	"THF": 5, "PLD": 6, "DRK": 7, "BST": 8, "BRD": 9,
 	"RNG": 10, "SAM": 11, "NIN": 12, "DRG": 13, "SMN": 14,
 	"BLU": 15, "COR": 16, "PUP": 17, "DNC": 18, "SCH": 19,
+	"GEO": 20, "RUN": 21, "ASN": 22, "DRU": 23,
 }
 
 // AllJobNames returns the canonical list of job abbreviations.
 func AllJobNames() []string {
-	out := make([]string, 20)
+	out := make([]string, jobCount)
 	for name, idx := range jobIndex {
 		out[idx] = name
 	}

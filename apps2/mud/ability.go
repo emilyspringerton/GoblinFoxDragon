@@ -176,8 +176,11 @@ func (p *player) checkNotCasting() bool {
 // checks a second time for this slice.
 func castPreflight(p *player, spell, targetName string) (ok bool, failMsg string) {
 	if e, isKit := kitByID[spell]; isKit && e.Kind == kitSpell {
-		if e.MP > 0 && p.mp < e.MP {
-			return false, fmt.Sprintf("Not enough MP. (need %d, have %d)", e.MP, p.mp)
+		if msg := druFormBlock(p, e, time.Now()); msg != "" {
+			return false, msg
+		}
+		if mp := druMPCost(p, e, time.Now()); mp > 0 && p.mp < mp {
+			return false, fmt.Sprintf("Not enough MP. (need %d, have %d)", mp, p.mp)
 		}
 		if (e.Target == tgtEnemy || e.Target == tgtArea) && p.combat.TargetMobID == "" {
 			return false, "No target. Use 'target <mob>' first."

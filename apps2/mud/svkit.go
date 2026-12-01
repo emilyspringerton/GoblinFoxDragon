@@ -371,6 +371,7 @@ func svBuffsLine(p *player, now time.Time) string {
 			parts = append(parts, fmt.Sprintf("%d,%d,%d,%d,%s", cat, int(e.Kind), secs, e.Potency, svWireName(e.Kind.String())))
 		}
 	}
+	parts = append(parts, druBuffParts(p, now)...) // Druid forms and effects: kinds 100+ (druid.go druBuffKinds)
 	return "SVBUFFS " + strings.Join(parts, ";")
 }
 
@@ -428,22 +429,22 @@ var svLegacySpells = []struct {
 	mp, tgt  int
 	jobs     []string
 }{
-	{"cure", "Cure", 50, 3, []string{job.WHM, job.RDM}},
+	{"cure", "Cure", 50, 3, []string{job.WHM, job.RDM, job.DRU}},
 	{"cure2", "Cure II", 0, 3, []string{job.WHM}},
 	{"protect", "Protect", 0, 3, []string{job.WHM, job.RDM}},
 	{"shell", "Shell", 0, 3, []string{job.WHM, job.RDM}},
 	{"haste", "Haste", 0, 3, []string{job.WHM, job.RDM}},
-	{"regen", "Regen", 0, 3, []string{job.WHM}},
+	{"regen", "Regen", 0, 3, []string{job.WHM, job.DRU}},
 	{"refresh", "Refresh", 0, 3, []string{job.RDM}},
 	{"dia", "Dia", 0, 0, []string{job.WHM, job.RDM}},
 	{"sneak", "Sneak", 0, 3, []string{job.WHM, job.RDM}},
 	{"invisible", "Invisible", 0, 3, []string{job.WHM, job.RDM}},
-	{"fire", "Fire", 0, 0, []string{job.BLM, job.RDM}},
-	{"blizzard", "Blizzard", 0, 0, []string{job.BLM, job.RDM}},
-	{"thunder", "Thunder", 0, 0, []string{job.BLM, job.RDM}},
-	{"stone", "Stone", 0, 0, []string{job.BLM, job.RDM}},
-	{"water", "Water", 0, 0, []string{job.BLM, job.RDM}},
-	{"aero", "Aero", 0, 0, []string{job.BLM, job.RDM}},
+	{"fire", "Fire", 0, 0, []string{job.BLM, job.RDM, job.DRU}},
+	{"blizzard", "Blizzard", 0, 0, []string{job.BLM, job.RDM, job.DRU}},
+	{"thunder", "Thunder", 0, 0, []string{job.BLM, job.RDM, job.DRU}},
+	{"stone", "Stone", 0, 0, []string{job.BLM, job.RDM, job.DRU}},
+	{"water", "Water", 0, 0, []string{job.BLM, job.RDM, job.DRU}},
+	{"aero", "Aero", 0, 0, []string{job.BLM, job.RDM, job.DRU}},
 	{"poison", "Poison", 0, 0, []string{job.BLM, job.RDM}},
 	{"bio", "Bio", 0, 0, []string{job.BLM, job.RDM}},
 	{"fire2", "Fire II", 0, 0, []string{job.BLM, job.RDM}},

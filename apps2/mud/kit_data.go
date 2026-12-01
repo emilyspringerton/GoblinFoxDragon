@@ -66,6 +66,7 @@ func init() {
 	registerKit(geomancerKit()...)
 	registerKit(runeFencerKit()...)
 	registerKit(assassinKit()...)
+	registerKit(druidKit()...)
 	registerKit(sharedKit()...)
 }
 

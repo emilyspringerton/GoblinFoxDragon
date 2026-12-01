@@ -60,7 +60,9 @@ func normalizeStats(in map[string]int) map[string]int {
 
 // gearStats is the canonicalized total of everything equipped.
 func gearStats(p *player) map[string]int {
-	return normalizeStats(equipStatTotals(p))
+	g := normalizeStats(equipStatTotals(p))
+	druGearStats(p, g) // Druid forms and Mark of the Wild (druid.go)
+	return g
 }
 
 // Caps keep a stat stack from breaking the combat formulas.
@@ -138,6 +140,7 @@ func resistsMobDebuff(p *player, kind status.Kind) bool {
 	if kind == status.Bind || kind == status.Paralyze || kind == status.Silence || kind == status.Slow {
 		chance += clampInt(g["resist_sleep"], 0, ccResistCap)
 	}
+	chance += druNaturalResist(p, kind) // Druid: Natural Resistance (Bind, Gravity, Poison)
 	return gw != nil && gw.rng.Intn(100) < clampInt(chance, 0, 90)
 }
 
@@ -149,7 +152,7 @@ func gearMaxBonuses(p *player) (hp, mp int) {
 		hp += f.HPBonus
 		mp += f.MPBonus
 	}
-	return hp, mp
+	return druMaxBonus(p, hp, mp) // Dire Beast Form: MP bonuses become HP (druid.go)
 }
 
 // gearRegen returns gear HP/MP regen per game tick.

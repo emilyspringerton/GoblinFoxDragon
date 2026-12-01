@@ -64,6 +64,14 @@ const (
 	opRaise                    // revive a KO'd ally at Pct% HP
 	opPayHP                    // spend Pct% of max HP
 	opFlow                     // gain Base flow
+
+	// the Druid's (druid.go)
+	opDruForm      // toggle a Shapeshift Stance (Name)
+	opDruFx        // a druid effect (Name, Potency, Dur) on the allies
+	opDruTransmute // Transmute Sap: Pct% of HP into MP (the reverse in Tree Form)
+	opDruNourish   // a cure, +20% per heal-over-time on the target
+	opDruCalm      // Soothe: a beast or plant forgets the fight
+	opDruHex       // Fateweaver's Hex: link the target to its nearest kin for Dur
 )
 
 type kitOp struct {
@@ -82,6 +90,10 @@ type kitOp struct {
 	Charges  int  // opCoat charges
 	ChrScale bool // buff potency/duration scaled by CHR
 	Roll     bool // corsair-style: potency multiplied by a random 1-6 roll
+	// Name names a druid effect or form (opDruFx, opDruForm); "bloom" on an opDamage adds the MP the caster spent in the last 30 s.
+	Name string
+	// BonusVsDot: opDamage deals this much more (%) to a mob already under a damage-over-time (Solar Flare after Moonfire).
+	BonusVsDot int
 }
 
 type kitEntry struct {
@@ -96,6 +108,8 @@ type kitEntry struct {
 	Radius float64
 	Desc   string
 	Ops    []kitOp
+	// Form is the Druid Shapeshift Stance this entry needs ("" = none; druid.go). Astral Convergence lifts it.
+	Form string
 }
 
 var (
@@ -295,6 +309,12 @@ func runKit(p *player, e *kitEntry, targetName string, viaJA bool) {
 		return
 	}
 	now := time.Now()
+	if msg := druFormBlock(p, e, now); msg != "" {
+		p.send(msg)
+		p.prompt()
+		return
+	}
+	mpCost := druMPCost(p, e, now)
 	if e.Kind == kitSpell {
 		if p.statFX.IsSilenced() {
 			p.send("You are silenced and cannot cast spells.")
@@ -310,8 +330,8 @@ func runKit(p *player, e *kitEntry, targetName string, viaJA bool) {
 			return
 		}
 	}
-	if e.MP > 0 && p.mp < e.MP {
-		p.sendf("Not enough MP. (need %d, have %d)", e.MP, p.mp)
+	if mpCost > 0 && p.mp < mpCost {
+		p.sendf("Not enough MP. (need %d, have %d)", mpCost, p.mp)
 		p.prompt()
 		return
 	}
@@ -320,7 +340,8 @@ func runKit(p *player, e *kitEntry, targetName string, viaJA bool) {
 	reg := gw.mobRegs[p.zoneID]
 	var mobs []*mob.Mob
 	var allies []*player
-	switch e.Target {
+	target, radius := druTarget(p, e, now)
+	switch target {
 	case tgtEnemy, tgtArea:
 		if p.combat.TargetMobID == "" {
 			p.send("No target. Use 'target <mob>' first.")
@@ -333,10 +354,10 @@ func runKit(p *player, e *kitEntry, targetName string, viaJA bool) {
 			p.prompt()
 			return
 		}
-		if e.Target == tgtEnemy {
+		if target == tgtEnemy {
 			mobs = []*mob.Mob{tm}
 		} else {
-			for _, id := range reg.MobsNear(tm.Pos, e.Radius) {
+			for _, id := range reg.MobsNear(tm.Pos, radius) {
 				if m, ok := reg.Get(id); ok {
 					mobs = append(mobs, m)
 				}
@@ -365,14 +386,15 @@ func runKit(p *player, e *kitEntry, targetName string, viaJA bool) {
 		sort.Slice(allies, func(i, j int) bool { return allies[i].slot < allies[j].slot })
 	}
 	// ---- pay ----
-	p.mp -= e.MP
+	p.mp -= mpCost
 	if e.Kind == kitSpell && e.Recast > 0 {
-		p.kitRecasts[e.ID] = now.Add(e.Recast)
+		p.kitRecasts[e.ID] = now.Add(druRecast(p, e, e.Recast))
 	}
+	druAfterKit(p, e, mpCost, now)
 
 	// ---- apply ----
-	out := &kitResult{}
-	for _, o := range e.Ops {
+	out := &kitResult{single: target == tgtEnemy}
+	for _, o := range druOps(p, e, target, now) {
 		applyKitOp(p, e, o, mobs, allies, reg, now, out)
 	}
 	p.sendf("%s!%s", e.Name, out.summary())
@@ -382,7 +404,7 @@ func runKit(p *player, e *kitEntry, targetName string, viaJA bool) {
 	for _, d := range out.deaths {
 		resolveKill(p, d, reg, now)
 	}
-	if e.MP > 0 {
+	if mpCost > 0 {
 		p.sendf("  (MP: %d)", p.mp)
 	}
 	p.prompt()
@@ -394,6 +416,7 @@ type kitResult struct {
 	healed                            int
 	lines                             []string
 	deaths                            []*mob.Mob
+	single                            bool // a single-target use (Fateweaver's Hex mirrors only those)
 }
 
 func (r *kitResult) summary() string {
@@ -438,7 +461,11 @@ func applyKitOp(p *player, e *kitEntry, o kitOp, mobs []*mob.Mob, allies []*play
 			}
 			total := 0
 			for h := 0; h < hits; h++ {
-				res, _, err := reg.Hit(m.ID, p.slot, opDamageAmount(p, o))
+				amt := opDamageAmount(p, o)
+				if o.BonusVsDot > 0 && m.Has(mob.FxPoison) {
+					amt = amt * (100 + o.BonusVsDot) / 100
+				}
+				res, _, err := reg.Hit(m.ID, p.slot, amt)
 				if err != nil {
 					break
 				}
@@ -455,6 +482,11 @@ func applyKitOp(p *player, e *kitEntry, o kitOp, mobs []*mob.Mob, allies []*play
 				r.totalDamage += total
 				r.damaged++
 				engage(p, m, total)
+				if r.single {
+					if dead := druHexMirror(p, m.ID, total, reg, now); dead != nil {
+						killedAdd(r, dead)
+					}
+				}
 				if o.Kind == opDrain && o.Pct > 0 {
 					heal := total * o.Pct / 100
 					p.hp = clampInt(p.hp+heal, 0, p.maxHP)
@@ -588,6 +620,8 @@ func applyKitOp(p *player, e *kitEntry, o kitOp, mobs []*mob.Mob, allies []*play
 	case opFlow:
 		p.flow += o.Base
 		r.lines = append(r.lines, fmt.Sprintf("+%d flow.", o.Base))
+	case opDruForm, opDruFx, opDruTransmute, opDruNourish, opDruCalm, opDruHex:
+		druApplyOp(p, e, o, mobs, allies, reg, now, r)
 	}
 }
 

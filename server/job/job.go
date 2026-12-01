@@ -50,10 +50,16 @@ const (
 	// matching real FFXI's own undead-resist-poison convention) and an MP-regen support JA
 	// (the "sustain" half, same real mechanism Bard's own Ballad song already uses).
 	ASN = "ASN" // Assassin
+
+	// DRU (Druid) is the 24th job, also non-FFXI-canonical (founder 2026-11-30, "Druid (DRU) Job Profile"):
+	// a hybrid of BLU, RDM, WHM and BLM. Cure, Regen and the first tier of elemental magic, plus its own Nature
+	// Magic, and three Shapeshift Stances (Tree, Crow, Dire Beast) that lock and unlock parts of its kit. Daggers,
+	// clubs, staves and fists, never swords; leather and robes, never the heavy gear. See apps2/mud/druid.go.
+	DRU = "DRU" // Druid
 )
 
-// AllJobs lists all 23 jobs in FFXI definition order, plus this repo's own real ASN addition.
-var AllJobs = []JobID{WAR, MNK, WHM, BLM, RDM, THF, PLD, DRK, BST, BRD, RNG, SAM, NIN, DRG, SMN, BLU, COR, PUP, DNC, SCH, GEO, RUN, ASN}
+// AllJobs lists all 24 jobs: FFXI's 22 in definition order, then this repo's own ASN and DRU.
+var AllJobs = []JobID{WAR, MNK, WHM, BLM, RDM, THF, PLD, DRK, BST, BRD, RNG, SAM, NIN, DRG, SMN, BLU, COR, PUP, DNC, SCH, GEO, RUN, ASN, DRU}
 
 var ErrUnknownJob = errors.New("unknown job ID")
 
@@ -102,6 +108,9 @@ var jobStats = map[JobID]Stats{
 	// own two real support JAs (venom/siphon, subjob.go) -- not a caster, so BaseMP sits well
 	// below any real magic-user job, closer to PLD/DRK's "some MP for a few real abilities."
 	ASN: {BaseHP: 78,  HPPerLevel: 12, BaseMP: 45,  MPPerLevel: 8,  STR: 7, DEX: 9, VIT: 6, AGI: 8, INT: 5, MND: 6, CHR: 6},
+	// DRU: the hybrid. MP between RDM and WHM (a real healer's pool, a real nuker's spells), HP a little over RDM's
+	// because Dire Beast Form tanks; MND and VIT lead (healing, Tree Form), INT close behind (Moonfire, zones).
+	DRU: {BaseHP: 72,  HPPerLevel: 11, BaseMP: 80,  MPPerLevel: 13, STR: 6, DEX: 5, VIT: 7, AGI: 5, INT: 7, MND: 8, CHR: 6},
 }
 
 // StatsFor returns the base stats for the given job.

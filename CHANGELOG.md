@@ -1,3 +1,21 @@
+## 2026-12-01
+- feat(jobs): **DRU, the Druid, the 24th job** (founder's "Druid (DRU) Job Profile" with Emily's revisions; `apps2/mud/druid.go`). A BLU/RDM/WHM/BLM hybrid:
+  - **Magic:** Cure, Regen and the first tier of elemental magic go through the legacy gates (`druCanCastLegacy`); tier II stays BLM/RDM. 27 Nature Magic spells and 12 job abilities come from the profile, as kit entries at the profile's levels.
+  - **Shapeshift Stances:** Tree, Crow and Dire Beast are free toggles, one form at a time. A kit entry can now require a form (`kitEntry.Form`). Astral Convergence lifts form restrictions for 60 s and makes DRU ground zones instant and free.
+  - **Form bonuses:** they reach every combat formula through `gearStats`. Dire Beast's HP comes through `gearMaxBonuses`.
+  - **Traits:** Auto-Regen, Arboreal Siphon, Canopy Root, Clear Mind and Woodland Attunement run on the 3 s tick. Natural Resistance applies to mob debuffs, Verdant Conduit to zone radius and duration, Alchemical Equilibrium to recasts.
+  - **Hooks:** Barkskin, Thorns, Philosopher's Seed, Feral Frenzy's crit bleed and Fateweaver's Hex hook into the mob-swing and player-swing paths.
+  - **Buff bar:** druid effects go out on SVBUFFS as kinds 100-111.
+  - **Clearing:** a KO, a job change or a sub-job change ends the form.
+  - **Tests:** `druid_test.go`, 12 tests.
+- feat(items): **DRU on the gear a Druid can use.** `tools/tag_druid_items.py` (idempotent, `--check`) tagged 261 items in `data/items.json`:
+  - weapons by type: daggers, clubs, staves, fists; never swords, axes, katanas, bows or instruments;
+  - leather and cloth by name;
+  - near-universal gear;
+  - light gear (at most a quarter heavy jobs).
+  Never plate, mail or helms, and never PLD/DRK/RUN/WAR gear. Checked against the real catalog in `TestDruidGearOnTheRealCatalog`.
+- fix(itemdef): **GEO, RUN and ASN could not equip any job-restricted item.** The job mask only had 20 bits (WAR..SCH), so `CanEquipJob` found no bit for them and refused. The mask now has 24 bits (GEO 20, RUN 21, ASN 22, DRU 23); `TestJobMask_EveryJobHasABit`.
+
 ## 2026-11-30
 - feat(mud): **SVBUFFS, the buff bar's line** (`svkit.go` svBuffsLine; founder: "when we cast a bard song it should give us a buff ... on the top right of the screen just like world of warcraft ... a second row for debuffs like poison"). Every active status effect on the hero, sent with every SVSTAT (1 Hz) and in the full sync: `cat,kind,secs,potency,name`, with cat 1 buff / 2 debuff, secs left rounded up (-1 for no end), in kind order. Hamr World draws it (PARENA sv_buffs.prn). TestSVBuffsLine.
 - Mobs: a pursuing mob stops at its standoff, `mob.PersonalSpace` (0.6) or 80% of a shorter melee range, instead of walking onto the player (`moveTowardStop`). mob_test.go covers it.

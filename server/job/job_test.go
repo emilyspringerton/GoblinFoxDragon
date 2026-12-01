@@ -4,10 +4,25 @@ import "testing"
 
 // ── All jobs defined ──────────────────────────────────────────────────────────
 
-func TestAllJobs_23Jobs(t *testing.T) {
-	// 22 real FFXI-canonical jobs + this repo's own real ASN addition (GFD-JOB-244122).
-	if len(AllJobs) != 23 {
-		t.Errorf("AllJobs: got %d, want 23", len(AllJobs))
+func TestAllJobs_24Jobs(t *testing.T) {
+	// 22 real FFXI-canonical jobs + this repo's own ASN (GFD-JOB-244122) and DRU (2026-11-30).
+	if len(AllJobs) != 24 {
+		t.Errorf("AllJobs: got %d, want 24", len(AllJobs))
+	}
+}
+
+func TestDruid_IsAHybridCaster(t *testing.T) {
+	s, err := StatsFor(DRU)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rdm, _ := StatsFor(RDM)
+	whm, _ := StatsFor(WHM)
+	if s.BaseMP <= rdm.BaseMP || s.BaseMP >= whm.BaseMP {
+		t.Errorf("DRU BaseMP %d should sit between RDM (%d) and WHM (%d)", s.BaseMP, rdm.BaseMP, whm.BaseMP)
+	}
+	if mp, _ := MPAtLevel(DRU, 75); mp <= 0 {
+		t.Errorf("DRU must have an MP pool at 75, got %d", mp)
 	}
 }
 
