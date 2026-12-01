@@ -13,7 +13,7 @@ const (
 	WormLeashRange   = 18.0
 	WormMeleeRange   = 2.0
 	WormSwingDelay   = 4 * time.Second // slow attacker
-	WormBurrowEvery  = 30 * time.Second // burrow every 30 s
+	WormBurrowEvery  = 120 * time.Second // burrow every 60-120 s, staggered per worm (was every 30 s in unison; founder 2026-12-01: "so spammy")
 	WormBurrowFor    = 4 * time.Second  // stays underground for 4 s
 )
 

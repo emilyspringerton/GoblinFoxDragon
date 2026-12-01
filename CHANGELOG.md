@@ -1,4 +1,5 @@
 ## 2026-12-01
+- fix(mob): **worms burrow less often, and not in unison** (founder: the worms "spam up and down ... can we have that happen less often"). `WormBurrowEvery` 30 s -> 120 s, and each wait is between half and all of it, hashed from the mob's ID and its last burrow (`Mob.burrowWait`), so the 8 meadow worms (spawned together) drift apart. **Test:** `TestBurrow_WaitIsJitteredPerWorm`.
 - feat(jobs): **Attune, DRU's level-10 ability, and Tree Form needs it** (founder: "stand next to a tree and it absorbs the energy so you turn into that specific type of tree in tree form").
   - **Attune** (`ja attune <pine|oak|birch>`, 30 s recast): only outside town. Hamr World names the tree the hero stands at (trees are client-side); a text-MUD player names it. Refused before the recast is spent.
   - **Tree Form** is refused until the druid has attuned. In Tree Form the tree matters: pine magic defense +10 and Siphon MP x2; oak Tree Form Defense x1.5 and VIT +2; birch heals +15% and Siphon HP 3%.

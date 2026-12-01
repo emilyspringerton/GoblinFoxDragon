@@ -20,8 +20,10 @@
 package mob
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"math"
 	"time"
 )
@@ -149,6 +151,22 @@ type Mob struct {
 }
 
 func (m *Mob) alive() bool     { return m.State != StateDead }
+// burrowWait is how long after the last burrow the next one comes: between half and all of BurrowInterval, picked
+// from a hash of the mob's ID and its last burrow so a pack spawned together drifts apart instead of diving in unison
+// (founder 2026-12-01: the worms "spam up and down", "can we have that happen less often").
+func (m *Mob) burrowWait() time.Duration {
+	h := fnv.New32a()
+	h.Write([]byte(m.ID))
+	var b [8]byte
+	binary.LittleEndian.PutUint64(b[:], uint64(m.lastBurrow.UnixNano()))
+	h.Write(b[:])
+	half := m.BurrowInterval / 2
+	if half <= 0 {
+		return m.BurrowInterval
+	}
+	return m.BurrowInterval - time.Duration(uint64(h.Sum32())%uint64(half))
+}
+
 func (m *Mob) targetable() bool { return m.alive() && m.State != StateBurrowed }
 
 // Label returns the real, player-facing name for this mob -- DisplayName if a difficulty-tier
@@ -405,12 +423,11 @@ func tickMob(m *Mob, now time.Time, dt float64, players []PlayerPositions) []Eve
 
 	// Check whether it's time to burrow (only from Idle).
 	if m.BurrowInterval > 0 && m.State == StateIdle {
-		triggerTime := m.lastBurrow.Add(m.BurrowInterval)
 		if m.lastBurrow.IsZero() {
-			// Delay first burrow by one full interval from spawn.
-			triggerTime = now.Add(m.BurrowInterval)
+			// Delay first burrow by one (jittered) interval from spawn.
 			m.lastBurrow = now
 		}
+		triggerTime := m.lastBurrow.Add(m.burrowWait())
 		if now.After(triggerTime) {
 			m.State = StateBurrowed
 			m.lastBurrow = now

@@ -283,3 +283,25 @@ func TestItoa(t *testing.T) {
 		}
 	}
 }
+
+// The worms' burrows are staggered: each wait is between half and all of the interval, and a pack spawned together
+// does not dive in unison.
+func TestBurrow_WaitIsJitteredPerWorm(t *testing.T) {
+	t0 := time.Unix(1_800_000_000, 0)
+	seen := map[time.Duration]bool{}
+	for i := 0; i < 8; i++ {
+		m := NewWorm(wormID(i), Pos{})
+		m.lastBurrow = t0
+		w := m.burrowWait()
+		if w < WormBurrowEvery/2 || w > WormBurrowEvery {
+			t.Fatalf("worm %d waits %v, want within [%v, %v]", i, w, WormBurrowEvery/2, WormBurrowEvery)
+		}
+		seen[w] = true
+	}
+	if len(seen) < 6 {
+		t.Errorf("8 worms spawned together share too few burrow times: %d distinct", len(seen))
+	}
+	if WormBurrowEvery < 60*time.Second {
+		t.Errorf("worms burrow too often: every %v", WormBurrowEvery)
+	}
+}
