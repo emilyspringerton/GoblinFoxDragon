@@ -16,6 +16,16 @@ package main
 // 60 s, makes every DRU ground-zone spell instant and free, and merges the forms (Tree's regeneration with Crow's and Beast's
 // offensive stats).
 //
+//   Attune           (level 10, founder 2026-12-01: "stand next to a tree and it absorbs the energy so you turn into that specific type
+//                    of tree in tree form and make it so tree form doesnt work until you atune") -- `ja attune pine|oak|birch` at a tree.
+//                    Tree Form is refused until the druid has attuned, and then it is that tree (Hamr World draws the hero as it):
+//                      pine   evergreen: magic defense +10, Arboreal Siphon's MP doubled
+//                      oak    the old strength: Tree Form's Defense x1.5, VIT +2 more
+//                      birch  renewal: the druid's heals +15%, Arboreal Siphon's HP +50%
+//                    Attuning again (anywhere there is a tree) changes it, in Tree Form too. A KO, a zone change or a job change keep it;
+//                    logging out does not (it is not saved yet). The trees are Hamr World's, so its page names the one the hero stands
+//                    at (PARENA sv_trees.prn sp_tree_near -> nk_host_survival.prn surv-attune-cmd); the server checks the name and that
+//                    the druid is out of town, but cannot see the tree. A text-MUD druid types the kind itself.
 //   Tree Form        Defense and VIT up; Arboreal Siphon (HP/MP every 3 s while outdoors); Rejuvenation casts instantly.
 //   Crow Form        Evasion up, magic attack up.
 //   Dire Beast Form  MP pool bonuses become Max HP (+10% base HP), attack and enmity up.
@@ -53,6 +63,26 @@ const (
 
 var druFormName = map[string]string{druTree: "Tree Form", druCrow: "Crow Form", druBear: "Dire Beast Form"}
 
+// The trees a druid can attune to: Hamr World's kinds (PARENA stdlib/shankpit/tree_rules.prn: 1 pine, 2 oak, 3 birch).
+const (
+	druPine  = 1
+	druOak   = 2
+	druBirch = 3
+)
+
+var druTreeName = map[int]string{druPine: "pine", druOak: "oak", druBirch: "birch"}
+
+func druTreeKind(name string) int {
+	for k, n := range druTreeName {
+		if strings.EqualFold(strings.TrimSpace(name), n) {
+			return k
+		}
+	}
+	return 0
+}
+
+func druTreeTitle(k int) string { return strings.ToUpper(druTreeName[k][:1]) + druTreeName[k][1:] }
+
 // druEffect is a druid effect on a player (a form's own timers, Barkskin, Mark of the Wild ...). The status package has a fixed set
 // of kinds the client draws; these ride beside it and reach the buff bar through svBuffsLine (druBuffKinds).
 type druEffect struct {
@@ -61,6 +91,7 @@ type druEffect struct {
 }
 
 type druidState struct {
+	attuned    int // the tree this druid attuned to (druPine/druOak/druBirch), 0 = none: Tree Form needs one
 	form       string
 	fx         map[string]druEffect
 	mpLog      []druMPMark // MP spent on spells, for Aetherial Bloom (last 30 s)
@@ -111,7 +142,8 @@ func druidKit() []*kitEntry {
 		ability("astral-convergence", "Astral Convergence", jl(DRU, 1), 2*time.Hour, tgtSelf, 0,
 			"60s: no form restrictions, zone spells instant and free, forms merge", DruFx("astral", 1, sec(60))),
 		// Shapeshift Stances (toggles)
-		ability("tree-form", "Tree Form", jl(DRU, 10), mins(1), tgtSelf, 0, "toggle: Defense/VIT up, Arboreal Siphon, instant Rejuvenation", DruForm(druTree)),
+		ability("attune", "Attune", jl(DRU, 10), sec(30), tgtSelf, 0, "at a tree: absorb it (pine, oak, birch); Tree Form becomes that tree", kitOp{Kind: opDruAttune}),
+		ability("tree-form", "Tree Form", jl(DRU, 10), mins(1), tgtSelf, 0, "toggle: become your attuned tree; Defense/VIT, Siphon, instant Rejuvenation", DruForm(druTree)),
 		ability("crow-form", "Crow Form", jl(DRU, 20), mins(1), tgtSelf, 0, "toggle: Evasion and magic attack up; Morrigan's spells", DruForm(druCrow)),
 		ability("dire-beast-form", "Dire Beast Form", jl(DRU, 35), mins(1), tgtSelf, 0, "toggle: MP bonuses become HP, attack and enmity up", DruForm(druBear)),
 		// abilities
@@ -241,13 +273,45 @@ func druLeaveForm(p *player) {
 	applyJobStats(p)
 }
 
-// druReset clears every druid effect (KO, job change).
+// druReset clears every druid effect (a KO). The attunement stays: it is the tree's, not a spell.
 func druReset(p *player) {
 	had := p.dru.form != ""
-	p.dru = druidState{}
+	p.dru = druidState{attuned: p.dru.attuned}
 	if had {
 		applyJobStats(p)
 	}
+}
+
+// druClearForms is druReset without the stats refresh, for the job-change paths that run applyJobStats themselves.
+func druClearForms(p *player) { p.dru = druidState{attuned: p.dru.attuned} }
+
+// druBlockJA refuses a druid ability before cmdJA spends its recast ("" = go ahead): Attune needs a tree, Tree Form an attunement,
+// and a form ability its form.
+func druBlockJA(p *player, id, arg string, now time.Time) string {
+	e, ok := kitByID[id]
+	if !ok || e.Kind != kitAbility || !isDruidEntry(e) {
+		return ""
+	}
+	if ok, _, _ := kitLevelFor(p, e); !ok {
+		return "" // cmdJA's own level message
+	}
+	switch id {
+	case "attune":
+		if p.zoneID == townZoneID {
+			return "There are no wild trees in town. Attune out in the zones."
+		}
+		if druTreeKind(arg) == 0 {
+			if p.svSync {
+				return "Stand right next to a tree to attune to it."
+			}
+			return "Attune to the tree you stand at: ja attune pine, oak or birch."
+		}
+	case "tree-form":
+		if p.dru.attuned == 0 && p.dru.form != druTree {
+			return "Tree Form needs a tree: attune to one first (stand next to it, then Attune)."
+		}
+	}
+	return druFormBlock(p, e, now)
 }
 
 // ---- runKit hooks (kit.go) ---------------------------------------------------------------------------------------------------
@@ -393,6 +457,18 @@ func druApplyOp(p *player, e *kitEntry, o kitOp, mobs []*mob.Mob, allies []*play
 			r.lines = append(r.lines, "You take root; the canopy spreads over your party.")
 		case "astral":
 			r.lines = append(r.lines, "The stars converge: every form is yours.")
+		}
+	case opDruAttune:
+		k := druTreeKind(kitTargetOverride)
+		if k == 0 {
+			return // druBlockJA already refused it; a direct runKit call without a tree does nothing
+		}
+		p.dru.attuned = k
+		if p.dru.form == druTree {
+			applyJobStats(p)
+			r.lines = append(r.lines, fmt.Sprintf("The %s's strength flows into you; your Tree Form becomes %s.", druTreeName[k], druTreeName[k]))
+		} else {
+			r.lines = append(r.lines, fmt.Sprintf("You lay a hand on the %s and absorb its energy. Tree Form will make you a %s.", druTreeName[k], druTreeName[k]))
 		}
 	case opDruTransmute:
 		if druFormOn(p, druTree, now) && p.dru.form == druTree {
@@ -543,8 +619,16 @@ func druGearStats(p *player, g map[string]int) {
 	now := time.Now()
 	lvl := druLevel(p)
 	if p.dru.form == druTree {
-		g["defense"] += 30 + lvl
+		def := 30 + lvl
+		if p.dru.attuned == druOak {
+			def = def * 3 / 2
+			g["vit"] += 2
+		}
+		g["defense"] += def
 		g["vit"] += 2 + lvl/10
+		if p.dru.attuned == druPine {
+			g["magic_defense_bonus"] += 10
+		}
 	}
 	if druFormOn(p, druCrow, now) {
 		g["evasion"] += 45
@@ -629,6 +713,12 @@ func druTick(p *player, now time.Time) {
 
 func druSiphon(p *player) {
 	hp, mp := p.maxHP*2/100, p.maxMP/100
+	switch p.dru.attuned {
+	case druPine:
+		mp *= 2
+	case druBirch:
+		hp = p.maxHP * 3 / 100
+	}
 	if hp < 1 {
 		hp = 1
 	}
@@ -786,7 +876,17 @@ func druBuffParts(p *player, now time.Time) []string {
 	var parts []string
 	for _, b := range druBuffKinds {
 		switch b.key {
-		case druTree, druCrow, druBear:
+		case druTree:
+			switch {
+			case p.dru.form == druTree && p.dru.attuned > 0: // Tree Form as the attuned tree: 112 pine, 113 oak, 114 birch
+				parts = append(parts, fmt.Sprintf("1,%d,-1,1,%s", 111+p.dru.attuned, svWireName("Tree Form ("+druTreeTitle(p.dru.attuned)+")")))
+			case p.dru.form == druTree:
+				parts = append(parts, fmt.Sprintf("1,%d,-1,1,%s", b.kind, svWireName(b.name)))
+			case p.dru.attuned > 0: // attuned, out of Tree Form: 115 pine, 116 oak, 117 birch
+				parts = append(parts, fmt.Sprintf("1,%d,-1,%d,%s", 114+p.dru.attuned, p.dru.attuned, svWireName("Attuned: "+druTreeTitle(p.dru.attuned))))
+			}
+			continue
+		case druCrow, druBear:
 			if p.dru.form == b.key {
 				parts = append(parts, fmt.Sprintf("1,%d,-1,1,%s", b.kind, svWireName(b.name)))
 			}

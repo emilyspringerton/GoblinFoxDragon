@@ -1,4 +1,9 @@
 ## 2026-12-01
+- feat(jobs): **Attune, DRU's level-10 ability, and Tree Form needs it** (founder: "stand next to a tree and it absorbs the energy so you turn into that specific type of tree in tree form").
+  - **Attune** (`ja attune <pine|oak|birch>`, 30 s recast): only outside town. Hamr World names the tree the hero stands at (trees are client-side); a text-MUD player names it. Refused before the recast is spent.
+  - **Tree Form** is refused until the druid has attuned. In Tree Form the tree matters: pine magic defense +10 and Siphon MP x2; oak Tree Form Defense x1.5 and VIT +2; birch heals +15% and Siphon HP 3%.
+  - The attunement survives a KO, a zone change and a job change, and is lost on logout. SVBUFFS: 112-114 Tree Form (Pine/Oak/Birch), 115-117 Attuned.
+  - **Tests:** `TestAttuneGatesTreeFormAndPicksTheTree`; the buff bar expectations updated.
 - feat(jobs): **DRU, the Druid, the 24th job** (founder's "Druid (DRU) Job Profile" with Emily's revisions; `apps2/mud/druid.go`). A BLU/RDM/WHM/BLM hybrid:
   - **Magic:** Cure, Regen and the first tier of elemental magic go through the legacy gates (`druCanCastLegacy`); tier II stays BLM/RDM. 27 Nature Magic spells and 12 job abilities come from the profile, as kit entries at the profile's levels.
   - **Shapeshift Stances:** Tree, Crow and Dire Beast are free toggles, one form at a time. A kit entry can now require a form (`kitEntry.Form`). Astral Convergence lifts form restrictions for 60 s and makes DRU ground zones instant and free.

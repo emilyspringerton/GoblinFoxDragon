@@ -4,7 +4,10 @@ package main
 // above 10 adds 2 HP, so a healer with gear really does heal more.
 func healPower(p *player, base int) int {
 	if mnd := playerCombatStats(p).MND; mnd > 10 {
-		return base + (mnd-10)*2
+		base += (mnd - 10) * 2
+	}
+	if p.dru.form == druTree && p.dru.attuned == druBirch { // druid.go: a birch's renewal, +15%
+		base = base * 115 / 100
 	}
 	return base
 }

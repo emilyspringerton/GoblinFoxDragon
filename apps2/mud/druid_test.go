@@ -18,7 +18,7 @@ import (
 // The founder's Druid profile (2026-11-30): every listed ability and spell exists, at its level, for DRU.
 func TestDruidKitMatchesTheProfile(t *testing.T) {
 	want := map[string]int{
-		"astral-convergence": 1, "tree-form": 10, "barkskin": 15, "crow-form": 20, "transmute-sap": 25, "innervate": 30,
+		"astral-convergence": 1, "attune": 10, "tree-form": 10, "barkskin": 15, "crow-form": 20, "transmute-sap": 25, "innervate": 30,
 		"dire-beast-form": 35, "canopy-root": 40, "phantom-flock": 50, "philosophers-seed": 60, "feral-frenzy": 70, "avatar-of-the-grove": 75,
 		"rejuvenation": 1, "nourish": 8, "rejuvenation2": 18, "wild-growth": 28, "nourish2": 36, "rejuvenation3": 46, "tranquility": 58, "nourish3": 66,
 		"thorns": 3, "moonfire": 5, "bramble-patch": 14, "moonfire2": 24, "alchemical-crucible": 32, "moonfire3": 44, "solar-flare": 54, "aetherial-bloom": 68,
@@ -104,6 +104,7 @@ func TestShapeshiftStancesToggleAndGateSpells(t *testing.T) {
 	if !strings.Contains(buf.String(), "requires Tree Form") {
 		t.Fatalf("Wild Growth outside Tree Form should be refused:\n%s", buf.String())
 	}
+	jaAt(p, "attune", "oak")
 	ja(p, "tree-form")
 	if p.dru.form != druTree || gearStats(p)["defense"] <= def0 {
 		t.Fatalf("Tree Form should be on and raise Defense (form %q)", p.dru.form)
@@ -274,11 +275,12 @@ func TestDruidTraitsRestAndRegen(t *testing.T) {
 
 func TestDruidBuffBarAndKOClears(t *testing.T) {
 	p, _, _ := kitWorld(t, DRU, 40)
+	jaAt(p, "attune", "birch")
 	ja(p, "tree-form")
 	ja(p, "barkskin")
 	line := svBuffsLine(p, time.Now())
-	if !strings.Contains(line, "1,100,-1,1,Tree_Form") && !strings.Contains(line, ",100,-1,") {
-		t.Errorf("SVBUFFS should show Tree Form: %s", line)
+	if !strings.Contains(line, "1,114,-1,1,Tree Form (Birch)") {
+		t.Errorf("SVBUFFS should show Tree Form as the birch (kind 114): %s", line)
 	}
 	if !strings.Contains(line, ",103,") {
 		t.Errorf("SVBUFFS should show Barkskin: %s", line)
@@ -286,6 +288,93 @@ func TestDruidBuffBarAndKOClears(t *testing.T) {
 	knockOut(p)
 	if p.dru.form != "" || len(p.dru.fx) != 0 {
 		t.Errorf("a KO ends the form and the druid effects")
+	}
+	if p.dru.attuned != druBirch {
+		t.Errorf("a KO keeps the attunement")
+	}
+	if line := svBuffsLine(p, time.Now()); !strings.Contains(line, "1,117,-1,3,Attuned: Birch") {
+		t.Errorf("out of Tree Form the attunement shows (kind 117): %s", line)
+	}
+}
+
+func jaAt(p *player, id, arg string) {
+	p.lastActionAt = time.Time{}
+	cmdJAWithTarget(p, id, arg)
+}
+
+// Founder 2026-12-01: "an ability at level 10 called atune where you stand next to a tree and it absorbs the energy so you turn into
+// that specific type of tree in tree form and make it so tree form doesnt work until you atune".
+func TestAttuneGatesTreeFormAndPicksTheTree(t *testing.T) {
+	p, _, buf := kitWorld(t, DRU, 40)
+	// no attunement: Tree Form is refused, and its recast is not spent
+	ja(p, "tree-form")
+	p.w.Flush()
+	if p.dru.form != "" || !strings.Contains(buf.String(), "attune to one first") {
+		t.Fatalf("Tree Form before Attune should be refused:\n%s", buf.String())
+	}
+	// Attune needs a tree: Hamr World names it; with none, the hero is told to stand at one (and no recast is spent)
+	p.svSync = true
+	buf.Reset()
+	jaAt(p, "attune", "")
+	p.w.Flush()
+	if p.dru.attuned != 0 || !strings.Contains(buf.String(), "Stand right next to a tree") {
+		t.Fatalf("Attune with no tree should be refused:\n%s", buf.String())
+	}
+	buf.Reset()
+	jaAt(p, "attune", "willow")
+	p.w.Flush()
+	if p.dru.attuned != 0 {
+		t.Fatalf("there are no willows: %s", buf.String())
+	}
+	// in town there are no wild trees
+	p.zoneID = townZoneID
+	jaAt(p, "attune", "oak")
+	if p.dru.attuned != 0 {
+		t.Fatalf("no attuning in town")
+	}
+	p.zoneID = 1
+	buf.Reset()
+	jaAt(p, "attune", "Oak")
+	p.w.Flush()
+	if p.dru.attuned != druOak || !strings.Contains(buf.String(), "absorb its energy") {
+		t.Fatalf("Attune at an oak should take:\n%s", buf.String())
+	}
+	// now Tree Form works, at once (the refused try spent no recast), and it is an oak
+	def0 := gearStats(p)["defense"]
+	ja(p, "tree-form")
+	if p.dru.form != druTree {
+		p.w.Flush()
+		t.Fatalf("Tree Form after Attune should work:\n%s", buf.String())
+	}
+	oakDef := gearStats(p)["defense"] - def0
+	// re-attuning in Tree Form changes the tree in place: a pine is less sturdy but resists magic
+	p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
+	mdb := gearStats(p)["magic_defense_bonus"]
+	jaAt(p, "attune", "pine")
+	if p.dru.attuned != druPine || p.dru.form != druTree {
+		t.Fatalf("re-attuning keeps Tree Form and changes the tree (attuned %d, form %q)", p.dru.attuned, p.dru.form)
+	}
+	if pineDef := gearStats(p)["defense"] - def0; pineDef*3/2 != oakDef {
+		t.Errorf("an oak's Tree Form Defense is 1.5x a pine's: oak %d, pine %d", oakDef, pineDef)
+	}
+	if gearStats(p)["magic_defense_bonus"] != mdb+10 {
+		t.Errorf("a pine's Tree Form adds 10 magic defense")
+	}
+	// a birch heals harder in Tree Form
+	plain := healPower(p, 100)
+	p.dru.attuned = druBirch
+	if got := healPower(p, 100); got != plain*115/100 {
+		t.Errorf("a birch's Tree Form heals +15%%: %d vs %d", got, plain)
+	}
+	// a job change (in town, out of combat) keeps the attunement
+	p.zoneID, p.combat.TargetMobID = townZoneID, ""
+	cmdSetJob(p, job.WHM)
+	if p.jobID != job.WHM {
+		p.w.Flush()
+		t.Fatalf("setjob WHM should take in town:\n%s", buf.String())
+	}
+	if p.dru.attuned != druBirch || p.dru.form != "" {
+		t.Errorf("a job change leaves the form but keeps the attunement (attuned %d, form %q)", p.dru.attuned, p.dru.form)
 	}
 }
 

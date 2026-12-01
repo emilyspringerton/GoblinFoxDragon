@@ -72,6 +72,7 @@ const (
 	opDruNourish   // a cure, +20% per heal-over-time on the target
 	opDruCalm      // Soothe: a beast or plant forgets the fight
 	opDruHex       // Fateweaver's Hex: link the target to its nearest kin for Dur
+	opDruAttune    // Attune: absorb the tree named by `ja attune <pine|oak|birch>`
 )
 
 type kitOp struct {
@@ -620,7 +621,7 @@ func applyKitOp(p *player, e *kitEntry, o kitOp, mobs []*mob.Mob, allies []*play
 	case opFlow:
 		p.flow += o.Base
 		r.lines = append(r.lines, fmt.Sprintf("+%d flow.", o.Base))
-	case opDruForm, opDruFx, opDruTransmute, opDruNourish, opDruCalm, opDruHex:
+	case opDruForm, opDruFx, opDruTransmute, opDruNourish, opDruCalm, opDruHex, opDruAttune:
 		druApplyOp(p, e, o, mobs, allies, reg, now, r)
 	}
 }

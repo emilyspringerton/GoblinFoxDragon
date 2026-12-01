@@ -6334,7 +6334,7 @@ func cmdSetJob(p *player, jobID string) {
 	// Gear the new job's level can't wear goes back to the bag (job_gear_gate.go), before
 	// applyJobStats so its HP/MP bonuses drop out of the new maxima.
 	removedGear := unequipOverLevel(p)
-	p.dru = druidState{} // druid.go: a new job leaves any Shapeshift Stance
+	druClearForms(p) // druid.go: a new job leaves any Shapeshift Stance (the attunement stays)
 	applyJobStats(p)
 	// Restore HP to full on job change (FFXI-style rest at moogle).
 	p.hp = p.maxHP
@@ -6378,7 +6378,7 @@ func cmdSetSubJob(p *player, subJobID string) {
 			p.charJob.SubLvl = 0
 		}
 		if p.jobID != DRU {
-			p.dru = druidState{} // druid.go: a */DRU who drops the sub job leaves its form
+			druClearForms(p) // druid.go: a */DRU who drops the sub job leaves its form
 		}
 		applyJobStats(p)
 		p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
@@ -6421,7 +6421,7 @@ func cmdSetSubJob(p *player, subJobID string) {
 	}
 	p.charJob = cj
 	if p.jobID != DRU {
-		p.dru = druidState{} // druid.go: changing the sub job leaves any */DRU form
+		druClearForms(p) // druid.go: changing the sub job leaves any */DRU form
 	}
 	applyJobStats(p) // sub job contributes MP
 	p.recastTracker = job.NewRecastTracker(abilitiesFor(p))
@@ -6684,6 +6684,12 @@ func cmdJA(p *player, abilityID string) {
 	// practice today, but a player mid-cast on a real cast-time spell cannot also fire off a JA
 	// (and the reverse, cmdCast's own checkNotCasting call, already held before this session).
 	if !p.checkNotCasting() {
+		return
+	}
+	// druid.go: Attune needs a tree, Tree Form needs an attunement, form abilities need their form -- refused before the recast is spent
+	if msg := druBlockJA(p, abilityID, kitTargetOverride, time.Now()); msg != "" {
+		p.send(msg)
+		p.prompt()
 		return
 	}
 	now := time.Now()
