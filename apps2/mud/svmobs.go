@@ -90,6 +90,8 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 		p.send(groundDropsLine(p.zoneID)) // grounddrops.go: this zone's drops
 		p.svTgt = svTgtUnsent             // tell the client the hero's weapon kind (and target) at once, fists before the first fight
 		svSyncTarget(p)
+		p.svPeersLast = svPeersLine(p, now)
+		p.send(p.svPeersLast) // svpeers.go: the other heroes here
 	}
 }
 
@@ -108,6 +110,8 @@ func svArrive(p *player) {
 	p.send(groundDropsLine(p.zoneID)) // grounddrops.go: this zone's drops
 	p.svTgt = svTgtUnsent
 	svSyncTarget(p)
+	p.svPeersLast = svPeersLine(p, time.Now())
+	p.send(p.svPeersLast) // svpeers.go: the other heroes here
 }
 
 // svCompassSide: the edge a move leaves by, in wm_mobsync's numbering (1 north, 2 south, 3 east, 4 west); 0 for up/down/other.

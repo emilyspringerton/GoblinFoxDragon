@@ -838,6 +838,7 @@ type player struct {
 	svPending     bool      // a SURVIVAL crystal cast is waiting out the combat delay
 	svSync        bool      // svmobs.go: this connection is SURVIVAL (svpos seen): it gets SVMOBS every tick
 	svZone        int       // the zone the last SVMOBS / arrival was for
+	svPeersLast   string    // svpeers.go: the last SVPEERS sent ("" = send the next one whatever it says)
 	svPosAt       time.Time // when the last svpos landed (the speed rule's dt)
 	svResyncAt    time.Time // svmobs.go: when a stale-epoch report last got the current SVZONE again
 	svEpoch       int       // svmobs.go svArrive: bumped each time the server moves the hero; svpos reports from an older epoch are dropped
@@ -10050,6 +10051,7 @@ func main() {
 	hnmInit(time.Now()) // spawn the 24-hour end-game mobs whose timers have run out
 
 	go gameLoop()
+	go svPeersLoop() // svpeers.go: the other heroes, 4 times a second, to SURVIVAL clients
 	go globalChatPoller()
 
 	// Start world-event HTTP API if enabled.
