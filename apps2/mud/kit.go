@@ -811,7 +811,7 @@ func cmdMagic(p *player) {
 		if r.mp > 0 {
 			mp = fmt.Sprintf("%dMP", r.mp)
 		}
-		p.sendf("  %-18s %-20s %-6s %s", r.id, r.name, mp, status)
+		p.sendf(" %-13s %-14s %5s %s", r.id, r.name, mp, status) // fits the narrow chat panes (~42 columns)
 	}
 	p.send("(cast <id> [target])")
 	if later > 0 {
