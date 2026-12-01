@@ -2995,6 +2995,8 @@ func handle(p *player, line string) {
 		cmdSpells(p)
 	case "recasts", "recast":
 		cmdRecasts(p)
+	case "magic", "magics":
+		cmdMagic(p)
 	case "crisis":
 		cmdCrisis(p)
 	case "crisis-ley":

@@ -753,6 +753,73 @@ func cmdSpells(p *player) {
 	p.prompt()
 }
 
+// cmdMagic lists the spells the player can cast right now -- its job (and sub job) at its level -- with MP and recast, the way
+// `recasts` lists job abilities (founder 2026-12-01: "similar to recasts magics should list the magic spells that the player has
+// access too at that level with the job"). `spells` still lists everything, the ones out of reach marked x.
+func cmdMagic(p *player) {
+	now := time.Now()
+	sub := ""
+	if p.charJob != nil && p.charJob.Sub != "" {
+		sub = "/" + string(p.charJob.Sub)
+	}
+	p.sendf("\r\n=== Magic [%s%s] (Lv%d, MP %d/%d) ===", p.jobID, sub, p.charXP.Level, p.mp, p.maxMP)
+	type row struct {
+		id, name string
+		mp, rc   int
+	}
+	var rows []row
+	seen := map[string]bool{}
+	later := 0
+	for _, e := range kitOrdered {
+		if e.Kind != kitSpell {
+			continue
+		}
+		ok, _, role := kitLevelFor(p, e)
+		if role == "" || role == "item" {
+			continue
+		}
+		if !ok {
+			later++
+			continue
+		}
+		rows = append(rows, row{e.ID, e.Name, e.MP, svKitRecast(p, e, now)})
+		seen[e.ID] = true
+	}
+	for _, l := range svLegacySpells {
+		if seen[l.id] || !svHasJob(p, l.jobs) {
+			continue
+		}
+		mp := l.mp
+		if d, ok := blmSpells[l.id]; ok {
+			mp = d.MPCost
+		}
+		rows = append(rows, row{l.id, l.name, mp, 0})
+		seen[l.id] = true
+	}
+	if len(rows) == 0 {
+		p.send("  Your job casts no magic at this level.")
+	}
+	for _, r := range rows {
+		status := "ready"
+		switch {
+		case r.rc > 0:
+			status = (time.Duration(r.rc) * time.Second).String()
+		case r.mp > p.mp:
+			status = "low MP"
+		}
+		mp := ""
+		if r.mp > 0 {
+			mp = fmt.Sprintf("%dMP", r.mp)
+		}
+		p.sendf("  %-18s %-20s %-6s %s", r.id, r.name, mp, status)
+	}
+	p.send("(cast <id> [target])")
+	if later > 0 {
+		p.sendf("%d more at higher levels: `spells` lists them.", later)
+	}
+	p.prompt()
+}
+
 // ---- constructors used by kit_data.go ----
 
 func sec(n int) time.Duration  { return time.Duration(n) * time.Second }
