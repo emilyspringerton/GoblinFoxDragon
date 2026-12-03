@@ -1,0 +1,117 @@
+// Package actor defines the server's neutral Actor API contract.
+//
+// An actor is any server-authoritative entity that can be observed and acted
+// on: today that is an existing GFD mob (server/mob), and the same contract is
+// meant for players and for Hamr World views of server entities without a
+// second state model.
+//
+// This package deliberately holds no game state and imports no game package. It
+// is the shape callers agree on, not an implementation: server/mob supplies the
+// facts and keeps owning mob AI, position, health, aggro and combat, and
+// apps2/mud routes actions into those existing paths.
+package actor
+
+// ID is a stable, namespaced actor identity. The namespacing keeps a mob and a
+// player with the same underlying key apart, and keeps an ID valid across
+// observations, zone changes and reconnects as long as the entity exists.
+type ID string
+
+// Kind classifies an actor. Only mobs are adapted in this slice.
+type Kind string
+
+const (
+	KindMob Kind = "mob"
+)
+
+// MobID returns the actor identity of the server mob with the given mob ID.
+func MobID(mobID string) ID { return ID("mob:" + mobID) }
+
+// PlayerID returns the actor identity of the player in the given slot.
+func PlayerID(slot string) ID { return ID("player:" + slot) }
+
+// Action is one typed actor-facing request.
+type Action string
+
+const (
+	// ActionObserve reads the actor's current facts. Always supported.
+	ActionObserve Action = "observe"
+	// ActionMove asks the actor to move. A mob does not accept it: its
+	// movement is owned by the server AI (aggro chase, leash, burrow travel),
+	// so the request is refused with ReasonUnsupported rather than bypassing it.
+	ActionMove Action = "move"
+	// ActionAttack makes one auto-attack swing against the actor through the
+	// same swing-timer, range, hit/miss/crit and tagging path the MUD uses.
+	ActionAttack Action = "attack"
+)
+
+// Reason is the machine-readable answer for a refused request. Empty means the
+// request was accepted.
+type Reason string
+
+const (
+	ReasonNone              Reason = ""
+	ReasonUnknownActor      Reason = "unknown_actor"
+	ReasonActorDead         Reason = "actor_dead"
+	ReasonActorUntargetable Reason = "actor_untargetable" // alive but underground, etc.
+	ReasonUnsupported       Reason = "unsupported"
+	ReasonNotTargeting      Reason = "not_targeting" // the caller has not targeted this actor
+	ReasonOutOfRange        Reason = "out_of_range"
+	ReasonNotReady          Reason = "not_ready" // swing timer has not come round
+	ReasonNoTarget          Reason = "no_target"
+)
+
+// Vec3 is a world position in GFD units.
+type Vec3 struct{ X, Y, Z float64 }
+
+// Facts is the actor's current server-owned state, as an observation returns it.
+// Every field is read from the authority at observation time; nothing here is a
+// cached second copy.
+type Facts struct {
+	ID      ID     // stable actor identity, e.g. "mob:worm-3"
+	Kind    Kind   // actor kind: mob
+	Name    string // player-facing label
+	MobKind string // the mob's own kind ("worm", "skeleton", …), empty for non-mobs
+
+	Zone  int  // scene ID the actor is in
+	Pos   Vec3 // server position
+	HP    int  // current health
+	MaxHP int  // maximum health
+
+	State  string // lifecycle/AI state: idle, pursuing, returning, dead, burrowed
+	Target ID     // current aggro target, "" when none
+
+	// Actions are the requests this actor currently accepts. Observe is always
+	// present; attack is present while the actor is alive and targetable; move
+	// is never present for a mob because the AI owns its movement.
+	Actions []Action
+}
+
+// Request is one action addressed to one actor.
+type Request struct {
+	Actor  ID
+	Action Action
+
+	// By is the actor issuing the request (a player slot today). It is used by
+	// the combat path to attribute the swing, the tag and the kill.
+	By ID
+
+	// Pos is the requested destination for ActionMove. Ignored for every other
+	// action; a mob refuses move regardless.
+	Pos *Vec3
+}
+
+// Result is the answer to a request. An accepted request carries the refreshed
+// facts for observe, and the combat outcome for attack.
+type Result struct {
+	Accepted bool
+	Reason   Reason
+	Facts    *Facts // set for observe, and refreshed after an accepted attack
+	Dealt    int    // damage applied by an attack
+	Died     bool   // the attack killed the actor
+}
+
+// Reject builds a refused result.
+func Reject(reason Reason) Result { return Result{Reason: reason} }
+
+// AcceptFacts builds an accepted observation.
+func AcceptFacts(f Facts) Result { return Result{Accepted: true, Facts: &f} }
