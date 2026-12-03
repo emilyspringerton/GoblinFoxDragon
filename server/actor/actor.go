@@ -16,11 +16,13 @@ package actor
 // observations, zone changes and reconnects as long as the entity exists.
 type ID string
 
-// Kind classifies an actor. Only mobs are adapted in this slice.
+// Kind classifies an actor. Mobs and players are adapted; the two share this
+// contract rather than each growing a state model of its own.
 type Kind string
 
 const (
-	KindMob Kind = "mob"
+	KindMob    Kind = "mob"
+	KindPlayer Kind = "player"
 )
 
 // MobID returns the actor identity of the server mob with the given mob ID.
@@ -68,8 +70,8 @@ type Vec3 struct{ X, Y, Z float64 }
 // Every field is read from the authority at observation time; nothing here is a
 // cached second copy.
 type Facts struct {
-	ID      ID     // stable actor identity, e.g. "mob:worm-3"
-	Kind    Kind   // actor kind: mob
+	ID      ID     // stable actor identity, e.g. "mob:worm-3" or "player:hero"
+	Kind    Kind   // actor kind: mob or player
 	Name    string // player-facing label
 	MobKind string // the mob's own kind ("worm", "skeleton", …), empty for non-mobs
 
@@ -78,12 +80,16 @@ type Facts struct {
 	HP    int  // current health
 	MaxHP int  // maximum health
 
-	State  string // lifecycle/AI state: idle, pursuing, returning, dead, burrowed
-	Target ID     // current aggro target, "" when none
+	// State is the lifecycle/AI state. A mob reports its AI state (idle,
+	// pursuing, returning, dead, burrowed); a player reports its lifecycle
+	// (idle, casting, dead).
+	State  string
+	Target ID // current target, "" when none
 
 	// Actions are the requests this actor currently accepts. Observe is always
-	// present; attack is present while the actor is alive and targetable; move
-	// is never present for a mob because the AI owns its movement.
+	// present; a mob adds attack while it is alive and targetable; move is
+	// never present, because a mob's AI owns its movement and a player's
+	// position is reported by its client and clamped by the server.
 	Actions []Action
 }
 
