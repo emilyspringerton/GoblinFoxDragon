@@ -54,6 +54,7 @@ const (
 	ReasonActorDead         Reason = "actor_dead"
 	ReasonActorUntargetable Reason = "actor_untargetable" // alive but underground, etc.
 	ReasonUnsupported       Reason = "unsupported"
+	ReasonWrongActor        Reason = "wrong_actor"   // the request names a different caller
 	ReasonNotTargeting      Reason = "not_targeting" // the caller has not targeted this actor
 	ReasonOutOfRange        Reason = "out_of_range"
 	ReasonNotReady          Reason = "not_ready" // swing timer has not come round
