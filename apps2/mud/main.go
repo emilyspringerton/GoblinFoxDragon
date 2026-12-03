@@ -10064,6 +10064,15 @@ func main() {
 	// data/items.json itself) already relies on.
 	go watchForReloadSignal()
 
+	// HAMR WORLD PROCEDURAL BIOMES (PARENA-first): the server owns the world seed that any
+	// future procedural terrain work will be keyed on. Store it once under var/, same shape as
+	// the other persistent server state (mudCharCache, mudPlayerIDCache, mud-hnm.json). First
+	// boot with no saved seed mints a real random int64 and persists it; later boots reuse the
+	// saved value so world init is deterministic across restarts. Currently read-only — existing
+	// authored zones keep their current biome mapping (WtZoneBiome) until procedural terrain is
+	// wired in.
+	guaranteeNonZeroSeed()
+
 	gw = initWorld()
 	initTRAPXCity()
 	hnmInit(time.Now()) // spawn the 24-hour end-game mobs whose timers have run out
