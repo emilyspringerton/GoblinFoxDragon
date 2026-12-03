@@ -9041,22 +9041,35 @@ func handleConn(conn net.Conn, isGuest bool, preset *presetIdentity, echoInput b
 		// bound to a real character, resumed or freshly claimed by runSSHClaimFlow) skips the
 		// guest name prompt entirely -- there is nothing left to ask, identity is already
 		// resolved before handleConn is ever called.
-		name = preset.name
-		send("Welcome to DragonsNShit MUD.")
-		how := "SSH-bound"
-		if strings.HasPrefix(preset.fingerprint, "web:") {
-			how = "IDUNA-bound" // browser sessions (ws_listener.go) bind through the account, not an SSH key
-		}
-		send(fmt.Sprintf("%s identity confirmed: %s. Full access -- bank, auction house,", how, name))
-		send("bazaar, and player chat are all unlocked.")
-	} else {
-		send("Welcome to DragonsNShit MUD.")
+			name = preset.name
+	send("╔════════════════════════════════════════╗")
+	send("║   GoblinFoxDragon: Hamr World          ║")
+	send("║   ───────────────────────────────────── ║")
+	send("║   A survival world. Fight, explore,    ║")
+	send("║   quest, and level up — the wild stays ║")
+	send("║   wild.                                ║")
+	send("╚════════════════════════════════════════╝\n")
+	how := "SSH-bound"
+	if strings.HasPrefix(preset.fingerprint, "web:") {
+		how = "IDUNA-bound" // browser sessions (ws_listener.go) bind through the account, not an SSH key
+	}
+	send(fmt.Sprintf("%s identity confirmed: %s. Full access -- bank, auction house,", how, name))
+	send("bazaar, and player chat are all unlocked.")
+} else {
+		send("╔════════════════════════════════════════╗")
+		send("║   GoblinFoxDragon: Hamr World          ║")
+		send("║   ───────────────────────────────────── ║")
+		send("║   A survival world. Fight, explore,    ║")
+		send("║   quest, and level up — the wild stays ║")
+		send("║   wild.                                ║")
+		send("╚════════════════════════════════════════╝\n")
 		// SSH_TRANSPORT_IDENTITY_SPEC.md Stage 1 (Amendment 1 §C.1/§D): ephemerality and guest-mode
 		// scope must be stated plainly BEFORE the name prompt, not discovered at the moment of first
 		// refusal. Real, confirmed-live behavior (founder, 2026-09-12, tested directly): reconnecting
 		// with the same name does not resume a character today -- treated here as this tier's real,
 		// deliberate, permanent model, not a bug to hide or silently fix.
 		send("This is a GUEST connection: no login, no persistence. Your character does not")
+
 		send("carry over between connections -- reconnecting starts a brand-new level 1.")
 		send("Guests can fight, explore, quest, and level up freely, but cannot use the bank,")
 		send("auction house, bazaar, or talk to other players (say/tell/yell/linkshell) --")
@@ -10081,7 +10094,7 @@ func main() {
 	if err != nil {
 		panic(fmt.Sprintf("listen: %v", err))
 	}
-	fmt.Printf("DragonsNShit MUD listening on %s\n", addr)
+	fmt.Printf("GoblinFoxDragon: Hamr World listening on %s\n", addr)
 	fmt.Printf("Connect: nc localhost %d\n", *port)
 
 	for {
