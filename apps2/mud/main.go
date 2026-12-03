@@ -841,6 +841,7 @@ type player struct {
 	svPeersLast   string    // svpeers.go: the last SVPEERS sent ("" = send the next one whatever it says)
 	svPosAt       time.Time // when the last svpos landed (the speed rule's dt)
 	svResyncAt    time.Time // svmobs.go: when a stale-epoch report last got the current SVZONE again
+	svSavedAt     time.Time // svmobs.go: when the hero's place was last saved to IDUNA while playing
 	svEpoch       int       // svmobs.go svArrive: bumped each time the server moves the hero; svpos reports from an older epoch are dropped
 	svTgt         string    // svmobs.go: the auto-attack target last told to the client (SVTGT), "" = none
 	svRoster      bool      // svroster.go: a GUI client asked for SVROSTER (the live mob buttons)
@@ -8630,7 +8631,7 @@ func evictIdleHeadlessSessions(now time.Time) {
 // call sites (evictIdleHeadlessSessions, handleConn's own telnet-conflict check) already hold it.
 func disconnectHeadlessSession(slot string, p *player) {
 	if charID, hasChar := gw.charIDBySlot[slot]; hasChar {
-		_ = gw.iduna.UpdatePosition(charID, p.zoneID, p.pos.X, p.pos.Y, float64(p.zoneID)*1000)
+		_ = gw.iduna.UpdatePosition(charID, p.zoneID, p.pos.X, p.pos.Y, p.pos.Z) // the real z (it was zone*1000, the chat router's trick, so no place ever came back)
 	}
 	if partyID, ok := gw.playerParty[slot]; ok {
 		pt := gw.parties[partyID]
@@ -8946,6 +8947,7 @@ type presetIdentity struct {
 // ran, extracted here so Stage 5's preset-identity branch (which resolves a character directly by
 // ID, never touching the by-name cache at all) can share it instead of duplicating it.
 func applyFetchedCharacter(p *player, ch *idunaclient.Character) {
+	restoreSavedPlace(p, ch)
 	// GFD-124433 (per-job leveling): same real loadJobXP/switchActiveJob seeding as
 	// getOrCreateHeadlessPlayer's own connect path -- see that function's own comment. Real,
 	// found-live twin bug fixed in the same edit: this used to never call applyJobStats after
@@ -9261,9 +9263,11 @@ func handleConn(conn net.Conn, isGuest bool, preset *presetIdentity, echoInput b
 	}
 	gw.players[slot] = p
 	p.atlas.Visit(0) // starting zone is always known
-	_ = gw.zoneMgr.Enter(slot, name, 0)
-	gw.chatRouter.Register(slot, chat.Session{Name: name, SceneID: 0, Pos: chat.Pos{X: 0, Y: 2, Z: 0}})
-	broadcastZoneNoLock(0, fmt.Sprintf("%s has entered the world.", name), slot)
+	p.atlas.Visit(p.zoneID)
+	// the saved place (restoreSavedPlace), not always the Meadow (founder 2026-12-03: "it always spawns me in meadow still")
+	_ = gw.zoneMgr.Enter(slot, name, p.zoneID)
+	gw.chatRouter.Register(slot, chat.Session{Name: name, SceneID: p.zoneID, Pos: chat.Pos{X: p.pos.X, Y: p.pos.Y, Z: float64(p.zoneID) * 1000}})
+	broadcastZoneNoLock(p.zoneID, fmt.Sprintf("%s has entered the world.", name), slot)
 	gw.mu.Unlock()
 
 	defer func() {
@@ -9279,7 +9283,7 @@ func handleConn(conn net.Conn, isGuest bool, preset *presetIdentity, echoInput b
 			// GFD-124433: also persist to the currently-active job's own row -- see the matching
 			// headless-sync call site's own comment for why characters.level isn't retired.
 			_ = gw.iduna.UpdateJobLevel(charID, activeJob, lvl, cxp)
-			_ = gw.iduna.UpdatePosition(charID, p.zoneID, p.pos.X, p.pos.Y, float64(p.zoneID)*1000)
+			_ = gw.iduna.UpdatePosition(charID, p.zoneID, p.pos.X, p.pos.Y, p.pos.Z) // the real z (it was zone*1000, the chat router's trick, so no place ever came back)
 			// Sync this session's net Flow change (2026-07-31 follow-up, see startingFlow's own
 			// comment above). Best-effort, same silent-discard convention the two calls just
 			// above already use -- a sync failure shouldn't block a player's disconnect.
@@ -10090,3 +10094,27 @@ func main() {
 		go handleConn(conn, true, nil, false) // telnet: guest, no preset identity, client echoes locally
 	}
 }
+
+
+// restoreSavedPlace puts a returning character back where it was saved (founder 2026-12-03: "PERSISTANCE PLEASE ... it always
+// spawns me in meadow still"). The live connect path never read the saved scene or position back: every login started in the
+// Meadow at its centre. A saved spot outside the zone (rows written before the z fix stored zone*1000 as z) or an unknown zone
+// falls back to that zone's spawn, or the Meadow's.
+func restoreSavedPlace(p *player, ch *idunaclient.Character) {
+	if ch == nil || gw == nil || gw.zoneMgr == nil {
+		return
+	}
+	z, ok := gw.zoneMgr.Get(ch.SceneID)
+	if !ok {
+		return
+	}
+	p.zoneID = ch.SceneID
+	if savedSpotOK(ch.PosX) && savedSpotOK(ch.PosZ) && !(ch.PosX == 0 && ch.PosZ == 0 && ch.SceneID != 0) {
+		p.pos = mob.Pos{X: ch.PosX, Y: ch.PosY, Z: ch.PosZ}
+	} else {
+		p.pos = mob.Pos{X: z.SpawnX, Y: z.SpawnY, Z: z.SpawnZ}
+	}
+}
+
+// a saved coordinate inside a zone (zones are 84 GFD units across; wm_mobsync's MsClamp keeps the hero within them)
+func savedSpotOK(v float64) bool { return v >= -60 && v <= 60 }

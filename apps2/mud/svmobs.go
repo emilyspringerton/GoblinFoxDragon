@@ -83,6 +83,7 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 	p.pos.X, p.pos.Z = x, z
 	p.svPosAt = now
 	p.svSync = true
+	svSavePlace(p, now)
 	if corrected {
 		p.sendf("SVPOS %.1f %.1f", gfdToSV(x), gfdToSV(z))
 	}
@@ -320,3 +321,19 @@ func svNearLine(zoneID int) string {
 }
 
 func cmdSVNear(p *player) { p.send(svNearLine(p.zoneID)) }
+
+
+// svSavePlace saves the hero's zone and spot to IDUNA every 15 s while it plays (not only on a clean disconnect: a deploy or a
+// crash would otherwise lose it). Off the lock: the save is an HTTP call.
+func svSavePlace(p *player, now time.Time) {
+	if gw == nil || gw.iduna == nil || now.Sub(p.svSavedAt) < 15*time.Second {
+		return
+	}
+	charID, ok := gw.charIDBySlot[p.slot]
+	if !ok {
+		return
+	}
+	p.svSavedAt = now
+	zone, x, y, z := p.zoneID, p.pos.X, p.pos.Y, p.pos.Z
+	go func() { _ = gw.iduna.UpdatePosition(charID, zone, x, y, z) }()
+}

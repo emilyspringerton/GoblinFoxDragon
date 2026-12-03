@@ -1,6 +1,7 @@
 package main
 
 import (
+	"dragonsnshit/server/idunaclient"
 	"bufio"
 	"bytes"
 	"fmt"
@@ -231,5 +232,25 @@ func TestSVZone_LoginKeepsTheServersPlace(t *testing.T) {
 	cmdSVPos(p, []string{"0", "0", "0"}, time.Now().Add(100*time.Millisecond))
 	if p.pos.X != 12 {
 		t.Fatalf("a stale report from the spawn (old epoch) must not drag the hero back: %v", p.pos)
+	}
+}
+
+// founder 2026-12-03: "it always spawns me in meadow still" -- the connect path now reads the saved place back
+func TestRestoreSavedPlace(t *testing.T) {
+	p, _ := svZoneWorld(t)
+	restoreSavedPlace(p, &idunaclient.Character{SceneID: 10, PosX: 12, PosY: 2, PosZ: -7})
+	if p.zoneID != 10 || p.pos.X != 12 || p.pos.Z != -7 {
+		t.Fatalf("saved place not restored: zone %d pos %v", p.zoneID, p.pos)
+	}
+	// a row saved before the z fix (z = zone*1000): the zone, at its spawn
+	restoreSavedPlace(p, &idunaclient.Character{SceneID: 10, PosX: 12, PosY: 2, PosZ: 10000})
+	z10, _ := gw.zoneMgr.Get(10)
+	if p.zoneID != 10 || p.pos.X != z10.SpawnX || p.pos.Z != z10.SpawnZ {
+		t.Fatalf("bad saved z: want zone 10's spawn, got zone %d pos %v", p.zoneID, p.pos)
+	}
+	// an unknown zone: left as it was
+	restoreSavedPlace(p, &idunaclient.Character{SceneID: 99999, PosX: 1, PosZ: 1})
+	if p.zoneID != 10 {
+		t.Fatalf("unknown zone changed the hero's zone to %d", p.zoneID)
 	}
 }
