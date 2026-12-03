@@ -1,0 +1,111 @@
+# duel_parity.txt -- emitted from PARENA/stdlib/gfd/duel_protocol.prn via scripts/gen_gfd_duel_parity.sh.
+# Asserted by GoblinFoxDragon/server/duel/parity_test.go against lifecycle.go. Do not hand-edit.
+#
+#   0 phase end-reason is-winner | outcome
+#   1 phase transition role       | allowed
+# phase 0 IDLE 1 PENDING 2 ACTIVE 3 DONE; end-reason 0 NONE 1 HP 2 FORFEIT 3 EXPIRED 4 CANCELLED
+# outcome 0 NONE 1 WON 2 LOST 3 FORFEIT 4 CANCELLED
+# transition 1 CHALLENGE 2 ACCEPT 3 FORFEIT 4 HP 5 EXPIRE; role 1 CHALLENGER 2 DEFENDER 4 SYSTEM
+
+# duel-outcome
+0 0 0 0 | 0
+0 0 0 1 | 0
+0 0 1 0 | 0
+0 0 1 1 | 0
+0 0 2 0 | 0
+0 0 2 1 | 0
+0 0 3 0 | 0
+0 0 3 1 | 0
+0 0 4 0 | 0
+0 0 4 1 | 0
+0 1 0 0 | 0
+0 1 0 1 | 0
+0 1 1 0 | 0
+0 1 1 1 | 0
+0 1 2 0 | 0
+0 1 2 1 | 0
+0 1 3 0 | 0
+0 1 3 1 | 0
+0 1 4 0 | 0
+0 1 4 1 | 0
+0 2 0 0 | 0
+0 2 0 1 | 0
+0 2 1 0 | 0
+0 2 1 1 | 0
+0 2 2 0 | 0
+0 2 2 1 | 0
+0 2 3 0 | 0
+0 2 3 1 | 0
+0 2 4 0 | 0
+0 2 4 1 | 0
+0 3 0 0 | 0
+0 3 0 1 | 0
+0 3 1 0 | 2
+0 3 1 1 | 1
+0 3 2 0 | 3
+0 3 2 1 | 1
+0 3 3 0 | 4
+0 3 3 1 | 4
+0 3 4 0 | 4
+0 3 4 1 | 4
+# duel-transition-allowed
+1 0 1 1 | 1
+1 0 1 2 | 0
+1 0 1 4 | 0
+1 0 2 1 | 0
+1 0 2 2 | 0
+1 0 2 4 | 0
+1 0 3 1 | 0
+1 0 3 2 | 0
+1 0 3 4 | 0
+1 0 4 1 | 0
+1 0 4 2 | 0
+1 0 4 4 | 0
+1 0 5 1 | 0
+1 0 5 2 | 0
+1 0 5 4 | 0
+1 1 1 1 | 0
+1 1 1 2 | 0
+1 1 1 4 | 0
+1 1 2 1 | 0
+1 1 2 2 | 1
+1 1 2 4 | 0
+1 1 3 1 | 1
+1 1 3 2 | 0
+1 1 3 4 | 0
+1 1 4 1 | 0
+1 1 4 2 | 0
+1 1 4 4 | 0
+1 1 5 1 | 0
+1 1 5 2 | 0
+1 1 5 4 | 1
+1 2 1 1 | 0
+1 2 1 2 | 0
+1 2 1 4 | 0
+1 2 2 1 | 0
+1 2 2 2 | 0
+1 2 2 4 | 0
+1 2 3 1 | 1
+1 2 3 2 | 1
+1 2 3 4 | 0
+1 2 4 1 | 0
+1 2 4 2 | 0
+1 2 4 4 | 1
+1 2 5 1 | 0
+1 2 5 2 | 0
+1 2 5 4 | 0
+1 3 1 1 | 0
+1 3 1 2 | 0
+1 3 1 4 | 0
+1 3 2 1 | 0
+1 3 2 2 | 0
+1 3 2 4 | 0
+1 3 3 1 | 0
+1 3 3 2 | 0
+1 3 3 4 | 0
+1 3 4 1 | 0
+1 3 4 2 | 0
+1 3 4 4 | 0
+1 3 5 1 | 0
+1 3 5 2 | 0
+1 3 5 4 | 0
