@@ -189,6 +189,7 @@ func svMobsLine(p *player) string {
 
 // svBroadcastMobs sends every SURVIVAL player the snapshot of the zone they are in. Once per tick, gw.mu held.
 func svBroadcastMobs() {
+	now := time.Now()
 	for _, p := range gw.players {
 		if !p.svSync {
 			continue
@@ -200,8 +201,12 @@ func svBroadcastMobs() {
 			p.send(svMobsLine(p))
 			svSyncTarget(p)
 		}
-		p.send(svStatLine(p))               // svkit.go: the unit frame and the in-combat flag
-		p.send(svBuffsLine(p, time.Now())) // svkit.go: the buff bar
+		p.send(svStatLine(p))       // svkit.go: the unit frame and the in-combat flag
+		p.send(svBuffsLine(p, now)) // svkit.go: the buff bar
+		if line := svWeatherLine(p, now); line != p.svWeatherLast || now.Sub(p.svWeatherAt) > svWeatherHeartbeat {
+			p.svWeatherLast, p.svWeatherAt = line, now
+			p.send(line) // svweather.go: the weather the server owns (a change at once; otherwise a once-a-minute heartbeat)
+		}
 	}
 }
 

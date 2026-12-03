@@ -844,6 +844,8 @@ type player struct {
 	svSavedAt     time.Time // svmobs.go: when the hero's place was last saved to IDUNA while playing
 	svEpoch       int       // svmobs.go svArrive: bumped each time the server moves the hero; svpos reports from an older epoch are dropped
 	svTgt         string    // svmobs.go: the auto-attack target last told to the client (SVTGT), "" = none
+	svWeatherLast string    // svweather.go: the last SVWEATHER sent ("" = send the next one whatever it says)
+	svWeatherAt   time.Time // svweather.go: when it was sent (a heartbeat re-sends it, so a page that was still loading gets it)
 	svRoster      bool      // svroster.go: a GUI client asked for SVROSTER (the live mob buttons)
 	rollAt        time.Time // roll.go: the last roll
 	rollStreak    int       // roll.go: rolls in a row (the Fibonacci backoff's index)
