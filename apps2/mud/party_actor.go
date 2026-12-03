@@ -1,6 +1,7 @@
 package main
 
-// party_actor.go -- party membership through the same actor action path.
+// party_actor.go -- party membership and shared loot through the same actor
+// action path.
 //
 // Parties already have one authority: the *party.Party values in gw.parties,
 // keyed by slot through gw.playerParty, with pending invites in
@@ -9,6 +10,12 @@ package main
 // the same implementations the commands use (partyInvite, cmdAccept,
 // cmdLeaveParty), which return the party manager's own error, and reports that
 // error as a typed actor Reason. Nothing here mutates party state itself.
+//
+// Shared loot uses the same seam: a treasure pool is already the party's (or a
+// solo killer's) shared behavior, and the `lot`/`pass` commands front it. The
+// loot/pass actions call lotItem/passItem/passAllItems, the very functions those
+// commands call, so a pool cannot be rolled by a second implementation and an
+// actor can never be paid an item it is not eligible for.
 //
 // All three actions act on the caller: Actor and By are the caller's actor ID.
 // A party invitation names the invitee in Target, because the invitation is a
@@ -22,6 +29,7 @@ import (
 	"time"
 
 	"dragonsnshit/server/actor"
+	"dragonsnshit/server/loot"
 	"dragonsnshit/server/party"
 )
 
@@ -78,6 +86,26 @@ func applyPartyActor(p *player, req actor.Request, now time.Time) actor.Result {
 			return actor.Reject(partyReason(err))
 		}
 
+	case actor.ActionLoot:
+		if req.Item < 1 {
+			return actor.Reject(actor.ReasonBadItem)
+		}
+		if _, err := lotItem(p, req.Item); err != nil {
+			return rejectLoot(p, err)
+		}
+
+	case actor.ActionPass:
+		// Item 0 is "pass all", the same shorthand `pass all` takes.
+		var err error
+		if req.Item == 0 {
+			err = passAllItems(p)
+		} else {
+			err = passItem(p, req.Item)
+		}
+		if err != nil {
+			return rejectLoot(p, err)
+		}
+
 	default:
 		return actor.Reject(actor.ReasonUnsupported)
 	}
@@ -85,6 +113,16 @@ func applyPartyActor(p *player, req actor.Request, now time.Time) actor.Result {
 	// The refreshed facts are the caller's: the party actions change the
 	// caller's membership, and the party itself remains party.Party's state.
 	return actor.AcceptFacts(p.ActorFacts(now))
+}
+
+// rejectLoot turns a pool refusal into the typed answer. An empty result from
+// findActivePool means either no pool at all or one the caller is not in; the
+// two are different answers to the caller, so the second is named separately.
+func rejectLoot(p *player, err error) actor.Result {
+	if errors.Is(err, errNoLootPool) && lootPoolInZone(p.zoneID) {
+		return actor.Reject(actor.ReasonNotEligible)
+	}
+	return actor.Reject(partyReason(err))
 }
 
 // partyReason maps the party commands' errors onto the actor contract's typed
@@ -106,6 +144,14 @@ func partyReason(err error) actor.Reason {
 		return actor.ReasonNoInvite
 	case errors.Is(err, party.ErrNotInParty), errors.Is(err, party.ErrPartyEmpty):
 		return actor.ReasonNotInParty
+	case errors.Is(err, errNoLootPool):
+		return actor.ReasonNoLootPool
+	case errors.Is(err, errBadLootItem), errors.Is(err, loot.ErrItemNotFound):
+		return actor.ReasonBadItem
+	case errors.Is(err, loot.ErrNotEligible):
+		return actor.ReasonNotEligible
+	case errors.Is(err, loot.ErrPoolResolved):
+		return actor.ReasonLootResolved
 	}
 	return actor.ReasonUnsupported
 }

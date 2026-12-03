@@ -52,6 +52,13 @@ const (
 	ActionPartyInvite Action = "party_invite"
 	ActionPartyAccept Action = "party_accept"
 	ActionPartyLeave  Action = "party_leave"
+
+	// Shared loot is the party's other group behavior: when a claimed kill has
+	// a treasure pool, every eligible actor may lot or pass on an item through
+	// an actor request instead of the text front end. The pool itself
+	// (server/loot) stays the authority.
+	ActionLoot Action = "loot"
+	ActionPass Action = "pass"
 )
 
 // Reason is the machine-readable answer for a refused request. Empty means the
@@ -77,6 +84,13 @@ const (
 	ReasonPartyFull      Reason = "party_full"
 	ReasonAlreadyInParty Reason = "already_in_party"
 	ReasonNoInvite       Reason = "no_invite"
+
+	// Shared loot refusals. They mirror server/loot's own errors and the
+	// zone-eligibility rule the pool commands apply.
+	ReasonNoLootPool   Reason = "no_loot_pool"
+	ReasonNotEligible  Reason = "not_eligible"
+	ReasonBadItem      Reason = "bad_item"
+	ReasonLootResolved Reason = "loot_resolved"
 )
 
 // Vec3 is a world position in GFD units.
@@ -122,6 +136,12 @@ type Request struct {
 	// that are about the caller but reach someone else: a party invitation's
 	// invitee. It is empty for observe, move, attack and the other party actions.
 	Target ID
+
+	// Item is the shared loot pool item an ActionLoot or ActionPass request
+	// concerns, 1-based as the pool commands count. Item 0 means every item for
+	// ActionPass ("pass all") and is invalid for ActionLoot. Ignored by every
+	// other action.
+	Item int
 
 	// Pos is the requested destination for ActionMove. Ignored for every other
 	// action; a mob refuses move regardless.

@@ -15,6 +15,8 @@ package main
 //	observe       accepted; returns the facts below
 //	party_*       accepted when the caller's party permits it; the existing
 //	              invite/accept/leave commands stay the authority
+//	loot / pass   accepted for an item of a treasure pool the caller is
+//	              eligible for; the pool commands stay the authority
 //	attack        refused unsupported. GFD's only player-versus-player damage is
 //	              a duel (server/duel: non-lethal, ended by ReportHP) and an
 //	              avatar's status effects against the duel opponent. A plain
@@ -73,6 +75,11 @@ func (p *player) ActorFacts(now time.Time) actor.Facts {
 			actor.ActionPartyLeave,
 		},
 	}
+	// A treasure pool is only lotable while one is open and this player is in
+	// it: the advertised actions are read live, like every other fact.
+	if gw != nil && findActivePool(p) != nil {
+		f.Actions = append(f.Actions, actor.ActionLoot, actor.ActionPass)
+	}
 	if p.combat != nil && p.combat.TargetMobID != "" {
 		f.Target = actor.MobID(p.combat.TargetMobID)
 	}
@@ -114,11 +121,13 @@ func applyPlayerActor(p *player, req actor.Request, now time.Time) actor.Result 
 
 // applyActor routes a typed action to whichever actor kind the identity names.
 // A mob keeps its own AI, position, health and combat; a player keeps the
-// server's own zone, position and vitals; party requests go to the party
-// commands. This function only chooses between the adapters.
+// server's own zone, position and vitals; party membership and shared loot go
+// to the party and pool commands. This function only chooses between the
+// adapters.
 func applyActor(p *player, req actor.Request, now time.Time) actor.Result {
 	switch req.Action {
-	case actor.ActionPartyInvite, actor.ActionPartyAccept, actor.ActionPartyLeave:
+	case actor.ActionPartyInvite, actor.ActionPartyAccept, actor.ActionPartyLeave,
+		actor.ActionLoot, actor.ActionPass:
 		return applyPartyActor(p, req, now)
 	}
 

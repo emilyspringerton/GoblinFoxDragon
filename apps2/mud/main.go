@@ -5808,6 +5808,18 @@ func findActivePool(p *player) *activeLootPool {
 	return nil
 }
 
+// lootPoolInZone reports whether any treasure pool is open in zoneID, eligible
+// to someone. It is what lets the actor layer tell "there is no pool here" apart
+// from "there is a pool and you are not in it". Must be called with gw.mu held.
+func lootPoolInZone(zoneID int) bool {
+	for _, alp := range gw.lootPools {
+		if alp.zoneID == zoneID {
+			return true
+		}
+	}
+	return false
+}
+
 func cmdPool(p *player) {
 	alp := findActivePool(p)
 	if alp == nil {
@@ -5833,64 +5845,117 @@ func cmdPool(p *player) {
 	p.prompt()
 }
 
-func cmdLot(p *player, numStr string) {
+// The shared loot pool's own refusals, as the commands and the actor path both
+// need them in a machine-readable form (actor.Reason is mapped from these).
+var (
+	errNoLootPool  = errors.New("no active loot pool in this zone")
+	errBadLootItem = errors.New("invalid item number")
+)
+
+// lotItem rolls on one item of p's active pool. This is the one implementation
+// both the `lot` command and the actor contract's loot action use; it returns
+// the roll it announced. Must be called with gw.mu held.
+func lotItem(p *player, idx int) (int, error) {
 	alp := findActivePool(p)
 	if alp == nil {
-		p.send("No active loot pool to lot in.")
-		p.prompt()
-		return
+		return 0, errNoLootPool
 	}
-	var idx int
-	if _, err := fmt.Sscanf(numStr, "%d", &idx); err != nil || idx < 1 || idx > len(alp.pool.Items) {
-		p.sendf("Invalid item number. Pool has %d item(s).", len(alp.pool.Items))
-		p.prompt()
-		return
+	if idx < 1 || idx > len(alp.pool.Items) {
+		return 0, errBadLootItem
 	}
 	itemID := alp.pool.Items[idx-1].ID
 	roll, err := alp.pool.Lot(p.slot, itemID)
 	if err != nil {
-		p.sendf("Lot failed: %v", err)
-		p.prompt()
-		return
+		return 0, fmt.Errorf("lot: %w", err)
 	}
 	itemName := alp.pool.Items[idx-1].Name
 	broadcastZoneNoLock(alp.zoneID,
 		fmt.Sprintf("[Loot] %s lots %s: %d", p.name, itemName, roll), "")
 	resolvePool(alp)
-	p.prompt()
+	return roll, nil
 }
 
-func cmdPass(p *player, what string) {
+// passItem declines one item of p's active pool. Must be called with gw.mu held.
+func passItem(p *player, idx int) error {
 	alp := findActivePool(p)
 	if alp == nil {
-		p.send("No active loot pool to pass on.")
-		p.prompt()
-		return
+		return errNoLootPool
 	}
-	if strings.EqualFold(what, "all") {
-		for _, it := range alp.pool.Items {
-			_ = alp.pool.Pass(p.slot, it.ID)
-		}
-		broadcastZoneNoLock(alp.zoneID, fmt.Sprintf("[Loot] %s passes on all items.", p.name), "")
-		resolvePool(alp)
-		p.prompt()
-		return
-	}
-	var idx int
-	if _, err := fmt.Sscanf(what, "%d", &idx); err != nil || idx < 1 || idx > len(alp.pool.Items) {
-		p.sendf("Invalid item number. Use 'pool' to see the list, or 'pass all' to decline everything.")
-		p.prompt()
-		return
+	if idx < 1 || idx > len(alp.pool.Items) {
+		return errBadLootItem
 	}
 	itemID := alp.pool.Items[idx-1].ID
 	if err := alp.pool.Pass(p.slot, itemID); err != nil {
-		p.sendf("Pass failed: %v", err)
-		p.prompt()
-		return
+		return fmt.Errorf("pass: %w", err)
 	}
 	broadcastZoneNoLock(alp.zoneID,
 		fmt.Sprintf("[Loot] %s passes on %s.", p.name, alp.pool.Items[idx-1].Name), "")
 	resolvePool(alp)
+	return nil
+}
+
+// passAllItems declines every item of p's active pool. Must be called with gw.mu held.
+func passAllItems(p *player) error {
+	alp := findActivePool(p)
+	if alp == nil {
+		return errNoLootPool
+	}
+	for _, it := range alp.pool.Items {
+		_ = alp.pool.Pass(p.slot, it.ID)
+	}
+	broadcastZoneNoLock(alp.zoneID, fmt.Sprintf("[Loot] %s passes on all items.", p.name), "")
+	resolvePool(alp)
+	return nil
+}
+
+func cmdLot(p *player, numStr string) {
+	var idx int
+	if _, err := fmt.Sscanf(numStr, "%d", &idx); err != nil {
+		p.send("Invalid item number. Use 'pool' to see the list.")
+		p.prompt()
+		return
+	}
+	if _, err := lotItem(p, idx); err != nil {
+		if errors.Is(err, errNoLootPool) {
+			p.send("No active loot pool to lot in.")
+		} else if errors.Is(err, errBadLootItem) {
+			if alp := findActivePool(p); alp != nil {
+				p.sendf("Invalid item number. Pool has %d item(s).", len(alp.pool.Items))
+			} else {
+				p.send("Invalid item number. Use 'pool' to see the list.")
+			}
+		} else {
+			p.sendf("Lot failed: %v", err)
+		}
+		p.prompt()
+		return
+	}
+	p.prompt()
+}
+
+func cmdPass(p *player, what string) {
+	if strings.EqualFold(what, "all") {
+		if err := passAllItems(p); err != nil {
+			p.send("No active loot pool to pass on.")
+		}
+		p.prompt()
+		return
+	}
+	var idx int
+	if _, err := fmt.Sscanf(what, "%d", &idx); err != nil {
+		p.send("Invalid item number. Use 'pool' to see the list, or 'pass all' to decline everything.")
+		p.prompt()
+		return
+	}
+	if err := passItem(p, idx); err != nil {
+		if errors.Is(err, errNoLootPool) {
+			p.send("No active loot pool to pass on.")
+		} else if errors.Is(err, errBadLootItem) {
+			p.send("Invalid item number. Use 'pool' to see the list, or 'pass all' to decline everything.")
+		} else {
+			p.sendf("Pass failed: %v", err)
+		}
+	}
 	p.prompt()
 }
 
