@@ -62,6 +62,12 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 	x := float64(burrowgen.MsClamp(float32(svToGFD(sx))))
 	z := float64(burrowgen.MsClamp(float32(svToGFD(sz))))
 	fresh := !p.svSync
+	if fresh {
+		// Founder 2026-12-03: "PERSISTANCE PLEASE WHEN I LOG IN I ... AM SPAWNED ON TOP OF WORM KING". A page that just loaded or
+		// reconnected starts in the Meadow at its spawn and reports that; it is not where the hero is. The server's own place (the
+		// saved character's zone and position, or where the last session left it) wins: the page is told with SVZONE and moves there.
+		x, z = p.pos.X, p.pos.Z
+	}
 	arrived := fresh || p.svZone != p.zoneID
 	corrected := false
 	if !arrived {
@@ -81,7 +87,9 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 		p.sendf("SVPOS %.1f %.1f", gfdToSV(x), gfdToSV(z))
 	}
 	if fresh && len(args) >= 3 {
-		// a fresh SURVIVAL stream: its position is taken as is; tell it the epoch its next reports must carry
+		// a fresh SURVIVAL stream: tell it where the hero is (zone and spot), and the epoch its next reports must carry. A new epoch,
+		// so the page's reports from its Meadow spawn (sent before this arrives) are dropped instead of dragging the hero back.
+		p.svEpoch++
 		p.sendf("SVZONE %d %d %.1f %.1f", p.svEpoch, p.zoneID, gfdToSV(x), gfdToSV(z))
 	}
 	if arrived {

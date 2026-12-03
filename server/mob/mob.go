@@ -144,6 +144,11 @@ type Mob struct {
 	BurrowDuration time.Duration // how long to stay underground
 	lastBurrow     time.Time     // when the last burrow began (zero = never burrowed)
 	burrowEnd      time.Time     // when the current burrow finishes
+	// BurrowTravel: a chasing mob out of reach does not walk; it goes under, and surfaces beside its target (founder 2026-12-03:
+	// "the worms move by despawning and then moving and then respawning currently king worm can just run after me").
+	BurrowTravel bool
+	burrowTo     Pos  // where a travelling burrow comes up
+	burrowGo     bool // the current burrow is a travel (keeps its aggro, comes up pursuing)
 
 	// Crowd control / status effects (cc.go).
 	CCResist         float64 // 0-1 resistance to hard CC; NM IDs default to NMCCResist
@@ -166,6 +171,9 @@ func (m *Mob) burrowWait() time.Duration {
 	}
 	return m.BurrowInterval - time.Duration(uint64(h.Sum32())%uint64(half))
 }
+
+// BurrowTravelFor: how long a travelling burrow stays under.
+const BurrowTravelFor = 1500 * time.Millisecond
 
 func (m *Mob) targetable() bool { return m.alive() && m.State != StateBurrowed }
 
@@ -416,6 +424,13 @@ func tickMob(m *Mob, now time.Time, dt float64, players []PlayerPositions) []Eve
 	if m.State == StateBurrowed {
 		if now.After(m.burrowEnd) {
 			m.State = StateIdle
+			if m.burrowGo {
+				m.burrowGo = false
+				m.Pos = m.burrowTo
+				if m.AggroSlot != "" {
+					m.State = StatePursuing
+				}
+			}
 			events = append(events, Event{Kind: EvtMobSurface, MobID: m.ID})
 		}
 		return events // burrowed mobs do nothing else this tick
@@ -474,7 +489,16 @@ func tickMob(m *Mob, now time.Time, dt float64, players []PlayerPositions) []Eve
 
 		// Move toward target -- and stop short of it, inside the melee range (founder 2026-11-30: "we dont want the mob and the
 		// player to be standing on top of eachother").
-		if !m.Has(FxBind) {
+		if m.BurrowTravel && !m.Has(FxBind) && dist(m.Pos, targetPos) > m.MeleeRange+1.0 {
+			// under, and up beside the target in BurrowTravelFor; aggro kept
+			m.burrowTo = moveTowardStop(m.Pos, targetPos, dist(m.Pos, targetPos), m.Standoff())
+			m.burrowGo = true
+			m.State = StateBurrowed
+			m.burrowEnd = now.Add(BurrowTravelFor)
+			events = append(events, Event{Kind: EvtMobBurrow, MobID: m.ID})
+			return events
+		}
+		if !m.Has(FxBind) && !m.BurrowTravel {
 			step := m.MoveSpeed * dt
 			m.Pos = moveTowardStop(m.Pos, targetPos, step, m.Standoff())
 		}

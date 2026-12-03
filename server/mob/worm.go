@@ -37,6 +37,7 @@ func NewWorm(id string, pos Pos) Mob {
 		MeleeDamage:    WormDamage,
 		BurrowInterval: WormBurrowEvery,
 		BurrowDuration: WormBurrowFor,
+		BurrowTravel:   true, // a worm that fights back follows by burrowing, not walking
 	}
 }
 

@@ -1605,6 +1605,7 @@ func nmMobFor(nmID string) mob.Mob {
 			HP: 800, MaxHP: 800,
 			AggroRange: 15, LeashRange: 40, MeleeRange: 3,
 			MoveSpeed: 4, MeleeDamage: 60, SwingDelay: 2 * time.Second,
+			BurrowTravel: true, // a worm: it follows by burrowing, like the others (founder 2026-12-03)
 		}
 	case "nm-marsh-leech":
 		return mob.Mob{
