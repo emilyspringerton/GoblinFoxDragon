@@ -12,17 +12,19 @@ package main
 //
 // Actions a player accepts:
 //
-//	observe   accepted; returns the facts below
-//	attack    refused unsupported. GFD's only player-versus-player damage is a
-//	          duel (server/duel: non-lethal, ended by ReportHP) and an avatar's
-//	          status effects against the duel opponent. A plain auto-attack
-//	          against a player would be a second PvP combat implementation and
-//	          would bypass the duel lifecycle, so it is refused rather than
-//	          half-wired.
-//	move      refused unsupported. A GUI player's position is reported by the
-//	          client (svpos) and clamped by the server's speed rule; a text
-//	          player moves only through the MUD's own commands. An actor move
-//	          would be a second movement authority.
+//	observe       accepted; returns the facts below
+//	party_*       accepted when the caller's party permits it; the existing
+//	              invite/accept/leave commands stay the authority
+//	attack        refused unsupported. GFD's only player-versus-player damage is
+//	              a duel (server/duel: non-lethal, ended by ReportHP) and an
+//	              avatar's status effects against the duel opponent. A plain
+//	              auto-attack against a player would be a second PvP combat
+//	              implementation and would bypass the duel lifecycle, so it is
+//	              refused rather than half-wired.
+//	move          refused unsupported. A GUI player's position is reported by
+//	              the client (svpos) and clamped by the server's speed rule; a
+//	              text player moves only through the MUD's own commands. An actor
+//	              move would be a second movement authority.
 //
 // A player attacking a mob is not an action on that player: it is a request
 // whose Actor names the mob and whose By names the player, and it takes
@@ -56,15 +58,20 @@ func playerActorState(p *player, now time.Time) string {
 // ActorFacts returns the player's current server-owned facts, read live.
 func (p *player) ActorFacts(now time.Time) actor.Facts {
 	f := actor.Facts{
-		ID:      p.ActorID(),
-		Kind:    actor.KindPlayer,
-		Name:    p.name,
-		Zone:    p.zoneID,
-		Pos:     actor.Vec3{X: p.pos.X, Y: p.pos.Y, Z: p.pos.Z},
-		HP:      p.hp,
-		MaxHP:   p.maxHP,
-		State:   playerActorState(p, now),
-		Actions: []actor.Action{actor.ActionObserve},
+		ID:    p.ActorID(),
+		Kind:  actor.KindPlayer,
+		Name:  p.name,
+		Zone:  p.zoneID,
+		Pos:   actor.Vec3{X: p.pos.X, Y: p.pos.Y, Z: p.pos.Z},
+		HP:    p.hp,
+		MaxHP: p.maxHP,
+		State: playerActorState(p, now),
+		Actions: []actor.Action{
+			actor.ActionObserve,
+			actor.ActionPartyInvite,
+			actor.ActionPartyAccept,
+			actor.ActionPartyLeave,
+		},
 	}
 	if p.combat != nil && p.combat.TargetMobID != "" {
 		f.Target = actor.MobID(p.combat.TargetMobID)
@@ -76,13 +83,8 @@ func (p *player) ActorFacts(now time.Time) actor.Facts {
 // zone. A hero in another zone is not addressable from here, keeping a caller
 // from reaching across the world with an actor ID alone.
 func playerActorInZone(p *player, id actor.ID) (*player, bool) {
-	const prefix = "player:"
-	s := string(id)
-	if len(s) <= len(prefix) || s[:len(prefix)] != prefix {
-		return nil, false
-	}
-	o, ok := gw.players[s[len(prefix):]]
-	if !ok || o == nil || o.zoneID != p.zoneID {
+	o, ok := playerActorByID(id)
+	if !ok || o.zoneID != p.zoneID {
 		return nil, false
 	}
 	return o, true
@@ -112,9 +114,14 @@ func applyPlayerActor(p *player, req actor.Request, now time.Time) actor.Result 
 
 // applyActor routes a typed action to whichever actor kind the identity names.
 // A mob keeps its own AI, position, health and combat; a player keeps the
-// server's own zone, position and vitals. This function only chooses between
-// the two adapters.
+// server's own zone, position and vitals; party requests go to the party
+// commands. This function only chooses between the adapters.
 func applyActor(p *player, req actor.Request, now time.Time) actor.Result {
+	switch req.Action {
+	case actor.ActionPartyInvite, actor.ActionPartyAccept, actor.ActionPartyLeave:
+		return applyPartyActor(p, req, now)
+	}
+
 	s := string(req.Actor)
 	switch {
 	case strings.HasPrefix(s, "mob:"):

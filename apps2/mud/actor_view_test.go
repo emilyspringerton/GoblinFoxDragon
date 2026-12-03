@@ -4,6 +4,9 @@ package main
 // built from the same facts the server acts on -- no local AI, no second copy.
 
 import (
+	"fmt"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -60,6 +63,107 @@ func TestActorView_ShowsTheZonesHeroesAndMobsFromTheirOwnState(t *testing.T) {
 	}
 	if _, ok := v2.Actor(m.ActorID()); ok {
 		t.Fatal("a mob in another scene stayed in the zone's view")
+	}
+}
+
+// decodeActorsLines reassembles svActorsLines' chunks the way a client does:
+// same zone, entries concatenated in chunk order.
+func decodeActorsLines(t *testing.T, lines []string) actor.View {
+	t.Helper()
+	if len(lines) == 0 {
+		t.Fatal("no SVACTORS lines")
+	}
+	var zone int
+	var entries []string
+	for _, line := range lines {
+		parts := strings.Split(line, " ")
+		if len(parts) < 4 || parts[0] != "SVACTORS" {
+			t.Fatalf("malformed SVACTORS line %q", line)
+		}
+		if _, err := fmt.Sscanf(parts[1], "%d", &zone); err != nil {
+			t.Fatalf("zone in %q: %v", line, err)
+		}
+		if parts[3] != "" {
+			entries = append(entries, parts[3])
+		}
+	}
+	v, err := actor.DecodeView(fmt.Sprintf("%d %s", zone, strings.Join(entries, ";")))
+	if err != nil {
+		t.Fatalf("DecodeView: %v", err)
+	}
+	return v
+}
+
+func TestActorView_WireSnapshotRoundTripsTheLiveView(t *testing.T) {
+	p, _ := svZoneWorld(t)
+	p.hp, p.maxHP = 500, 500
+	peer := spawnPlayerActor(t, p, "peer", "Emily", p.zoneID)
+	spawnActorTestMob(t, p, "wire-worm", 30)
+
+	now := time.Now()
+	want := p.ActorView(now)
+	got := decodeActorsLines(t, svActorsLines(want))
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("wire round trip differs:\n got %+v\nwant %+v", got, want)
+	}
+	if _, ok := got.Actor(peer.ActorID()); !ok {
+		t.Fatal("the peer is missing from the decoded view")
+	}
+}
+
+func TestActorViewWire_ChunksStayInsideTheClientLineBufferAndReassemble(t *testing.T) {
+	v := actor.View{Zone: 5}
+	for i := 0; i < 40; i++ {
+		v.Actors = append(v.Actors, actor.Facts{
+			ID: actor.MobID(fmt.Sprintf("worm-%02d", i)), Kind: actor.KindMob,
+			Name: strings.Repeat("long-name ", 8), Zone: 5, HP: 1, MaxHP: 1,
+			State: "idle", Actions: []actor.Action{actor.ActionObserve, actor.ActionAttack},
+		})
+	}
+
+	lines := svActorsLines(v)
+	if len(lines) < 2 {
+		t.Fatalf("a 40-actor view fit in %d line(s); the chunking was not exercised", len(lines))
+	}
+	for _, line := range lines {
+		if len(line) > 1023 {
+			t.Fatalf("line is %d bytes, over the client's 1023-byte buffer", len(line))
+		}
+	}
+	if got := decodeActorsLines(t, lines); !reflect.DeepEqual(got, v) {
+		t.Fatalf("chunked round trip differs:\n got %+v\nwant %+v", got, v)
+	}
+}
+
+func TestActorView_SurvivalClientGetsTheSnapshotOnlyWhenItChanged(t *testing.T) {
+	p, out := svZoneWorld(t)
+	p.hp, p.maxHP = 500, 500
+	p.svSync = true
+	peer := spawnPlayerActor(t, p, "peer", "Emily", p.zoneID)
+	now := time.Now()
+
+	svFlush(p, out)
+	svSendActors(p, now, false)
+	if got := svFlush(p, out); !strings.Contains(got, "SVACTORS 0 ") {
+		t.Fatalf("the first snapshot was not sent: %q", got)
+	}
+	svSendActors(p, now, false)
+	if got := svFlush(p, out); got != "" {
+		t.Fatalf("an unchanged snapshot was resent: %q", got)
+	}
+
+	peer.pos.X += 5
+	svSendActors(p, now, false)
+	if got := svFlush(p, out); !strings.Contains(got, "SVACTORS 0 ") {
+		t.Fatalf("a changed snapshot was not sent: %q", got)
+	}
+
+	// A text player never receives the view.
+	p.svSync = false
+	p.svActorsLast = ""
+	svSendActors(p, now, true)
+	if got := svFlush(p, out); got != "" {
+		t.Fatalf("a text player received SVACTORS: %q", got)
 	}
 }
 

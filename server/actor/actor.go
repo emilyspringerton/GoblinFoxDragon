@@ -44,6 +44,14 @@ const (
 	// ActionAttack makes one auto-attack swing against the actor through the
 	// same swing-timer, range, hit/miss/crit and tagging path the MUD uses.
 	ActionAttack Action = "attack"
+
+	// Party membership is part of the same contract: a caller invites, accepts
+	// or leaves through an actor request, and the existing party code stays the
+	// authority. These actions act on the caller itself (Actor and By are the
+	// caller); ActionPartyInvite names the invitee in Request.Target.
+	ActionPartyInvite Action = "party_invite"
+	ActionPartyAccept Action = "party_accept"
+	ActionPartyLeave  Action = "party_leave"
 )
 
 // Reason is the machine-readable answer for a refused request. Empty means the
@@ -61,6 +69,14 @@ const (
 	ReasonOutOfRange        Reason = "out_of_range"
 	ReasonNotReady          Reason = "not_ready" // swing timer has not come round
 	ReasonNoTarget          Reason = "no_target"
+
+	// Party membership refusals. They mirror server/party's own errors; the
+	// party manager, not this package, decides when each applies.
+	ReasonNotInParty     Reason = "not_in_party"
+	ReasonNotLeader      Reason = "not_leader"
+	ReasonPartyFull      Reason = "party_full"
+	ReasonAlreadyInParty Reason = "already_in_party"
+	ReasonNoInvite       Reason = "no_invite"
 )
 
 // Vec3 is a world position in GFD units.
@@ -101,6 +117,11 @@ type Request struct {
 	// By is the actor issuing the request (a player slot today). It is used by
 	// the combat path to attribute the swing, the tag and the kill.
 	By ID
+
+	// Target optionally names another actor the request concerns, for actions
+	// that are about the caller but reach someone else: a party invitation's
+	// invitee. It is empty for observe, move, attack and the other party actions.
+	Target ID
 
 	// Pos is the requested destination for ActionMove. Ignored for every other
 	// action; a mob refuses move regardless.

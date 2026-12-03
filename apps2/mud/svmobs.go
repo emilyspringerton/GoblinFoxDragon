@@ -100,7 +100,8 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 		p.svTgt = svTgtUnsent             // tell the client the hero's weapon kind (and target) at once, fists before the first fight
 		svSyncTarget(p)
 		p.svPeersLast = svPeersLine(p, now)
-		p.send(p.svPeersLast) // svpeers.go: the other heroes here
+		p.send(p.svPeersLast)      // svpeers.go: the other heroes here
+		svSendActors(p, now, true) // actor_view.go: this zone's read-only actor snapshot
 	}
 }
 
@@ -120,7 +121,8 @@ func svArrive(p *player) {
 	p.svTgt = svTgtUnsent
 	svSyncTarget(p)
 	p.svPeersLast = svPeersLine(p, time.Now())
-	p.send(p.svPeersLast) // svpeers.go: the other heroes here
+	p.send(p.svPeersLast)             // svpeers.go: the other heroes here
+	svSendActors(p, time.Now(), true) // actor_view.go: this zone's read-only actor snapshot
 }
 
 // svCompassSide: the edge a move leaves by, in wm_mobsync's numbering (1 north, 2 south, 3 east, 4 west); 0 for up/down/other.
@@ -201,6 +203,7 @@ func svBroadcastMobs() {
 			p.send(svMobsLine(p))
 			svSyncTarget(p)
 		}
+		svSendActors(p, now, false) // actor_view.go: this zone's read-only actor snapshot when it changed
 		p.send(svStatLine(p))       // svkit.go: the unit frame and the in-combat flag
 		p.send(svBuffsLine(p, now)) // svkit.go: the buff bar
 		if line := svWeatherLine(p, now); line != p.svWeatherLast || now.Sub(p.svWeatherAt) > svWeatherHeartbeat {
@@ -326,7 +329,6 @@ func svNearLine(zoneID int) string {
 }
 
 func cmdSVNear(p *player) { p.send(svNearLine(p.zoneID)) }
-
 
 // svSavePlace saves the hero's zone and spot to IDUNA every 15 s while it plays (not only on a clean disconnect: a deploy or a
 // crash would otherwise lose it). Off the lock: the save is an HTTP call.

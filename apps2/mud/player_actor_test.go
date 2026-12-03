@@ -50,8 +50,13 @@ func TestPlayerActor_FactsTrackTheLivePlayer(t *testing.T) {
 	if f.Target != "mob:peer-worm" {
 		t.Fatalf("target = %q, want mob:peer-worm", f.Target)
 	}
-	if len(f.Actions) != 1 || f.Actions[0] != actor.ActionObserve {
-		t.Fatalf("actions = %v, want only observe", f.Actions)
+	for _, want := range []actor.Action{actor.ActionObserve, actor.ActionPartyInvite, actor.ActionPartyAccept, actor.ActionPartyLeave} {
+		if !hasAction(f.Actions, want) {
+			t.Fatalf("actions = %v, want %s", f.Actions, want)
+		}
+	}
+	if hasAction(f.Actions, actor.ActionAttack) || hasAction(f.Actions, actor.ActionMove) {
+		t.Fatalf("actions = %v, want no attack or move on a player", f.Actions)
 	}
 
 	// The facts are a view of the live player, not a snapshot: the same ID

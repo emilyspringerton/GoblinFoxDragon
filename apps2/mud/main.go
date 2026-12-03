@@ -847,6 +847,7 @@ type player struct {
 	svWeatherLast string    // svweather.go: the last SVWEATHER sent ("" = send the next one whatever it says)
 	svWeatherAt   time.Time // svweather.go: when it was sent (a heartbeat re-sends it, so a page that was still loading gets it)
 	svRoster      bool      // svroster.go: a GUI client asked for SVROSTER (the live mob buttons)
+	svActorsLast  string    // actor_view.go: the last SVACTORS snapshot sent ("" = send the next one whatever it says)
 	rollAt        time.Time // roll.go: the last roll
 	rollStreak    int       // roll.go: rolls in a row (the Fibonacci backoff's index)
 	fishBiteAt    time.Time // fishing.go: a MUD cast's line is in the water until then (zero = not fishing)
@@ -5636,7 +5637,10 @@ func cmdReadManual(p *player) {
 	p.prompt()
 }
 
-func cmdInvite(p *player, targetName string) {
+// cmdInvite sends a party invitation. Its error is the party decision, so the
+// text command and the actor adapter (party_actor.go) share one implementation;
+// the command itself ignores it after printing the player-facing message.
+func cmdInvite(p *player, targetName string) error {
 	var target *player
 	for _, op := range gw.players {
 		if strings.EqualFold(op.name, targetName) {
@@ -5647,17 +5651,24 @@ func cmdInvite(p *player, targetName string) {
 	if target == nil {
 		p.sendf("No player named %q online.", targetName)
 		p.prompt()
-		return
+		return errPartyPlayerGone
 	}
+	return partyInvite(p, target)
+}
+
+// partyInvite is the invitation itself, for an already-resolved target. The
+// actor adapter resolves the invitee by actor ID and calls this directly, so a
+// duplicate display name cannot send the invitation to the wrong player.
+func partyInvite(p, target *player) error {
 	if target.slot == p.slot {
 		p.send("You can't invite yourself.")
 		p.prompt()
-		return
+		return errPartyInviteSelf
 	}
 	if _, ok := gw.playerParty[target.slot]; ok {
 		p.sendf("%s is already in a party.", target.name)
 		p.prompt()
-		return
+		return party.ErrAlreadyInParty
 	}
 
 	// Create party if not already leader of one.
@@ -5673,38 +5684,41 @@ func cmdInvite(p *player, targetName string) {
 	if pt.Leader != p.slot {
 		p.send("Only the party leader can invite.")
 		p.prompt()
-		return
+		return party.ErrNotLeader
 	}
 	if pt.Full() {
 		p.send("Party is full (6 players max).")
 		p.prompt()
-		return
+		return party.ErrPartyFull
 	}
 
 	gw.pendingInvites[target.slot] = partyID
 	target.sendf("\r\n[Party] %s invites you to join their party. Type 'accept' to join.", p.name)
 	p.sendf("Party invite sent to %s.", target.name)
 	p.prompt()
+	return nil
 }
 
-func cmdAccept(p *player) {
+// cmdAccept accepts a pending invitation. Like cmdInvite, it reports the party
+// decision as an error so the actor adapter can carry it as a typed Reason.
+func cmdAccept(p *player) error {
 	partyID, ok := gw.pendingInvites[p.slot]
 	if !ok {
 		p.send("No pending party invitation.")
 		p.prompt()
-		return
+		return errPartyNoInvite
 	}
 	delete(gw.pendingInvites, p.slot)
 	pt, exists := gw.parties[partyID]
 	if !exists {
 		p.send("That party no longer exists.")
 		p.prompt()
-		return
+		return errPartyGone
 	}
 	if err := pt.Invite(pt.Leader, p.slot); err != nil {
 		p.sendf("Could not join party: %v", err)
 		p.prompt()
-		return
+		return err
 	}
 	gw.playerParty[p.slot] = partyID
 	// Notify all party members.
@@ -5714,6 +5728,7 @@ func cmdAccept(p *player) {
 		}
 	}
 	p.prompt()
+	return nil
 }
 
 func cmdParty(p *player) {
@@ -5747,12 +5762,14 @@ func cmdParty(p *player) {
 	p.prompt()
 }
 
-func cmdLeaveParty(p *player) {
+// cmdLeaveParty leaves the caller's party, disbanding it when the last member
+// leaves. It returns the party decision for the actor adapter.
+func cmdLeaveParty(p *player) error {
 	partyID, ok := gw.playerParty[p.slot]
 	if !ok {
 		p.send("You are not in a party.")
 		p.prompt()
-		return
+		return party.ErrNotInParty
 	}
 	pt := gw.parties[partyID]
 	err := pt.Leave(p.slot)
@@ -5773,6 +5790,7 @@ func cmdLeaveParty(p *player) {
 		p.sendf("[Party] You left the party.")
 	}
 	p.prompt()
+	return nil
 }
 
 // findActivePool returns the first active loot pool in p's zone that p is eligible for.
@@ -8651,7 +8669,7 @@ func evictIdleHeadlessSessions(now time.Time) {
 func disconnectHeadlessSession(slot string, p *player) {
 	if charID, hasChar := gw.charIDBySlot[slot]; hasChar {
 		_ = gw.iduna.UpdatePosition(charID, p.zoneID, p.pos.X, p.pos.Y, p.pos.Z) // the real z (it was zone*1000, the chat router's trick, so no place ever came back)
-		mudVitalsStore.savePlayer(charID, p)                                    // the HP/MP the session ended on (vitals_persist.go)
+		mudVitalsStore.savePlayer(charID, p)                                     // the HP/MP the session ended on (vitals_persist.go)
 	}
 	if partyID, ok := gw.playerParty[slot]; ok {
 		pt := gw.parties[partyID]
@@ -9067,21 +9085,21 @@ func handleConn(conn net.Conn, isGuest bool, preset *presetIdentity, echoInput b
 		// bound to a real character, resumed or freshly claimed by runSSHClaimFlow) skips the
 		// guest name prompt entirely -- there is nothing left to ask, identity is already
 		// resolved before handleConn is ever called.
-			name = preset.name
-	send("╔════════════════════════════════════════╗")
-	send("║   GoblinFoxDragon: Hamr World          ║")
-	send("║   ───────────────────────────────────── ║")
-	send("║   A survival world. Fight, explore,    ║")
-	send("║   quest, and level up — the wild stays ║")
-	send("║   wild.                                ║")
-	send("╚════════════════════════════════════════╝\n")
-	how := "SSH-bound"
-	if strings.HasPrefix(preset.fingerprint, "web:") {
-		how = "IDUNA-bound" // browser sessions (ws_listener.go) bind through the account, not an SSH key
-	}
-	send(fmt.Sprintf("%s identity confirmed: %s. Full access -- bank, auction house,", how, name))
-	send("bazaar, and player chat are all unlocked.")
-} else {
+		name = preset.name
+		send("╔════════════════════════════════════════╗")
+		send("║   GoblinFoxDragon: Hamr World          ║")
+		send("║   ───────────────────────────────────── ║")
+		send("║   A survival world. Fight, explore,    ║")
+		send("║   quest, and level up — the wild stays ║")
+		send("║   wild.                                ║")
+		send("╚════════════════════════════════════════╝\n")
+		how := "SSH-bound"
+		if strings.HasPrefix(preset.fingerprint, "web:") {
+			how = "IDUNA-bound" // browser sessions (ws_listener.go) bind through the account, not an SSH key
+		}
+		send(fmt.Sprintf("%s identity confirmed: %s. Full access -- bank, auction house,", how, name))
+		send("bazaar, and player chat are all unlocked.")
+	} else {
 		send("╔════════════════════════════════════════╗")
 		send("║   GoblinFoxDragon: Hamr World          ║")
 		send("║   ───────────────────────────────────── ║")
@@ -10143,7 +10161,6 @@ func main() {
 		go handleConn(conn, true, nil, false) // telnet: guest, no preset identity, client echoes locally
 	}
 }
-
 
 // restoreSavedPlace puts a returning character back where it was saved (founder 2026-12-03: "PERSISTANCE PLEASE ... it always
 // spawns me in meadow still"). The live connect path never read the saved scene or position back: every login started in the

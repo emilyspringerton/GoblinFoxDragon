@@ -111,6 +111,106 @@ func TestMobActor_RejectionsAreExplicitAndDoNotMutate(t *testing.T) {
 	}
 }
 
+func TestMobActor_AttackDoesNotBypassTheServersRangeCheck(t *testing.T) {
+	p, _ := svZoneWorld(t)
+	p.hp, p.maxHP = 500, 500
+	p.svSync = true // SURVIVAL: the client runs the hero in; the actor path only engages
+	m := spawnActorTestMob(t, p, "range-worm", 400)
+	m.Pos = mob.Pos{X: p.pos.X + 40, Y: p.pos.Y, Z: p.pos.Z + 40}
+
+	atk := applyMobActor(p, actor.Request{
+		Actor: m.ActorID(), Action: actor.ActionAttack, By: actor.PlayerID(p.slot),
+	}, time.Now())
+	if !atk.Accepted {
+		t.Fatalf("engage rejected: %+v", atk)
+	}
+	if p.combat.TargetMobID != m.ID {
+		t.Fatalf("target after engaging = %q, want %q", p.combat.TargetMobID, m.ID)
+	}
+
+	// The actor request only set the target. The authoritative tick still
+	// refuses a swing at this distance -- the actor path did not turn into a
+	// second combat implementation.
+	start := time.Now()
+	if _, _, err := gw.mobRegs[p.zoneID].TickPlayer(p.slot, p.combat, p.pos, p.zoneID, start); err != mob.ErrOutOfRange {
+		t.Fatalf("out-of-range swing error = %v, want ErrOutOfRange", err)
+	}
+	if m.HP != 400 {
+		t.Fatalf("an out-of-range swing dealt damage: hp %d", m.HP)
+	}
+
+	// Close the distance: the same target now lands through the ordinary tick.
+	p.pos = m.Pos
+	before := m.HP
+	for i := 1; i <= 5 && m.HP == before; i++ {
+		res, _, err := gw.mobRegs[p.zoneID].TickPlayer(p.slot, p.combat, p.pos, p.zoneID,
+			start.Add(time.Duration(i)*mob.DefaultPlayerSwingDelay))
+		if err != nil {
+			t.Fatalf("in-range TickPlayer: %v", err)
+		}
+		if res.Dealt > 0 {
+			break
+		}
+	}
+	if m.HP >= before {
+		t.Fatalf("the in-range swing never landed: hp %d", m.HP)
+	}
+}
+
+func TestMobActor_AttackAfterTheAuthorityKilledTheTargetIsRefused(t *testing.T) {
+	p, _ := svZoneWorld(t)
+	p.hp, p.maxHP = 500, 500
+	m := spawnActorTestMob(t, p, "doomed-worm", 1)
+	by := actor.PlayerID(p.slot)
+
+	atk := applyMobActor(p, actor.Request{Actor: m.ActorID(), Action: actor.ActionAttack, By: by}, time.Now())
+	if !atk.Accepted {
+		t.Fatalf("engage rejected: %+v", atk)
+	}
+
+	// Kill it through the registry's own Hit, not by writing StateDead: this is
+	// the same death path the auto-attack tick uses.
+	start := time.Now()
+	for i := 1; i <= 5 && m.State != mob.StateDead; i++ {
+		if _, _, err := gw.mobRegs[p.zoneID].TickPlayer(p.slot, p.combat, p.pos, p.zoneID,
+			start.Add(time.Duration(i)*mob.DefaultPlayerSwingDelay)); err != nil {
+			t.Fatalf("TickPlayer: %v", err)
+		}
+	}
+	if m.State != mob.StateDead {
+		t.Fatalf("the target never died through the authoritative combat: %+v", m)
+	}
+
+	if got := applyMobActor(p, actor.Request{Actor: m.ActorID(), Action: actor.ActionAttack, By: by}, time.Now()); got.Accepted || got.Reason != actor.ReasonActorDead {
+		t.Fatalf("attack on an authoritatively dead target: accepted=%v reason=%q, want actor_dead", got.Accepted, got.Reason)
+	}
+}
+
+func TestMobActor_ActorsInAnotherZoneAreNotAddressable(t *testing.T) {
+	p, _ := svZoneWorld(t)
+	p.hp, p.maxHP = 500, 500
+	other := p.zoneID + 1
+	reg := gw.mobRegs[other]
+	if reg == nil {
+		t.Fatalf("no registry for zone %d", other)
+	}
+	if err := reg.Spawn(mob.Mob{
+		ID: "elsewhere-worm", Kind: "worm", SceneID: other,
+		Pos: p.pos, HomePos: p.pos, HP: 10, MaxHP: 10, State: mob.StateIdle,
+	}); err != nil {
+		t.Fatalf("spawn: %v", err)
+	}
+
+	if got := applyMobActor(p, actor.Request{
+		Actor: actor.MobID("elsewhere-worm"), Action: actor.ActionAttack, By: actor.PlayerID(p.slot),
+	}, time.Now()); got.Accepted || got.Reason != actor.ReasonUnknownActor {
+		t.Fatalf("cross-zone mob: accepted=%v reason=%q, want unknown_actor", got.Accepted, got.Reason)
+	}
+	if p.combat.TargetMobID != "" {
+		t.Fatalf("a cross-zone request set a target: %q", p.combat.TargetMobID)
+	}
+}
+
 func TestMobActor_ExistingMudAttackCommandStillWorks(t *testing.T) {
 	p, out := svZoneWorld(t)
 	p.hp, p.maxHP = 500, 500

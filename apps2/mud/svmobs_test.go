@@ -45,8 +45,12 @@ func TestSVPos_ArrivalSendsTheZoneMobsInSurvivalUnits(t *testing.T) {
 	cmdSVPos(p, []string{"0", "0"}, time.Now())
 	got := strings.TrimSpace(out.String())
 	want := "SVMOBS 0 worm-1,100.0,0.0,40,50,0,worm;worm-10,0.0,200.0,50,50,0,worm\r\nSVDROPS 0 \r\nSVTGT - 30.0 0\r\nSVPEERS 0"
-	if got != want {
-		t.Fatalf("arrival snapshot\n got %q\nwant %q", got, want)
+	if !strings.HasPrefix(got, want) {
+		t.Fatalf("arrival snapshot\n got %q\nwant prefix %q", got, want)
+	}
+	// actor_view.go adds the zone's read-only actor snapshot after the existing lines.
+	if !strings.Contains(got, "SVACTORS 0 0/1 ") {
+		t.Fatalf("arrival is missing the actor view:\n%s", got)
 	}
 	if !p.svSync || p.svZone != 0 {
 		t.Fatal("svpos must turn the stream on for this zone")
