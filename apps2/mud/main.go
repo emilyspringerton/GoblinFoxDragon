@@ -10041,6 +10041,9 @@ func cmdCAST(p *player, docID string) {
 // GET  /api/world-events: Returns the 20 most recent events.
 func startWorldEventAPI(port int) {
 	mux := http.NewServeMux()
+	// /actors (actor_http.go): one zone's read-only actor view for a server
+	// that is not a MUD client (SHANKPIT's gfd-actors feed).
+	mux.Handle("/actors", actorTransportHandler())
 	mux.HandleFunc("/api/world-events", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodPost:

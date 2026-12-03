@@ -27,7 +27,6 @@ package main
 // drops the dead from the mob-button column). The caller must hold gw.mu.
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -40,54 +39,14 @@ func (p *player) ActorView(now time.Time) actor.View {
 	if p == nil {
 		return actor.View{}
 	}
-	facts := make([]actor.Facts, 0, len(gw.players))
-	for _, o := range gw.players {
-		if o == nil || o.zoneID != p.zoneID {
-			continue
-		}
-		facts = append(facts, o.ActorFacts(now))
-	}
-	if reg := gw.mobRegs[p.zoneID]; reg != nil {
-		for _, id := range reg.All() {
-			m, ok := reg.Get(id)
-			if !ok {
-				continue
-			}
-			facts = append(facts, m.ActorFacts())
-		}
-	}
-	return actor.BuildView(p.zoneID, facts)
+	return actor.BuildView(p.zoneID, zoneActorFacts(p.zoneID, now))
 }
 
-// svActorsChunk is the most entry text one SVACTORS line carries. It leaves room
-// for the tag, zone, chunk counter and separators inside the client's 1023-byte
-// line buffer (the same budget svChunks uses).
-const svActorsChunk = 900
-
-// svActorsLines encodes p's zone view into one or more SVACTORS lines. Chunk
-// boundaries always fall between entries, so a client concatenating the chunks'
-// entry text in order has exactly the string actor.DecodeView expects.
+// svActorsLines encodes a zone view into one or more SVACTORS lines. The
+// framing is server/actor's (EncodeViewLines), so an out-of-process reader
+// reassembles this page's lines with exactly the decoder a client uses.
 func svActorsLines(v actor.View) []string {
-	var groups [][]string
-	cur, size := []string{}, 0
-	for _, f := range v.Actors {
-		part := actor.EncodeFacts(f)
-		if size > 0 && size+1+len(part) > svActorsChunk {
-			groups = append(groups, cur)
-			cur, size = []string{}, 0
-		}
-		if size > 0 {
-			size++
-		}
-		cur = append(cur, part)
-		size += len(part)
-	}
-	groups = append(groups, cur)
-	out := make([]string, len(groups))
-	for i, g := range groups {
-		out[i] = fmt.Sprintf("SVACTORS %d %d/%d %s", v.Zone, i, len(groups), strings.Join(g, ";"))
-	}
-	return out
+	return actor.EncodeViewLines("SVACTORS", v)
 }
 
 // svSendActors sends p's zone view when it changed (force: send anyway). gw.mu
