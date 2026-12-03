@@ -7,7 +7,6 @@ package duel
 
 import (
 	"errors"
-	"fmt"
 	"time"
 )
 
@@ -15,27 +14,33 @@ import (
 type Phase string
 
 const (
+	PhaseIdle    Phase = "Idle"    // no challenge yet (a State is created in this phase)
 	PhasePending Phase = "Pending" // challenge issued, waiting for accept
 	PhaseActive  Phase = "Active"  // both players are fighting
 	PhaseDone    Phase = "Done"    // duel has ended
 )
 
-// State represents one active or pending duel.
+// State represents one pending, active or finished duel. It is the actor-facing
+// view of a duel: the same object moves through Idle -> Pending -> Active -> Done,
+// and OutcomeFor (lifecycle.go) is the typed terminal result for each participant.
 type State struct {
-	Challenger string    // slot key of challenger
-	Defender   string    // slot key of defender
+	Challenger string // slot key of challenger
+	Defender   string // slot key of defender
 	Phase      Phase
 	IssuedAt   time.Time // when the challenge was issued
 	StartedAt  time.Time // when it became Active
-	Winner     string    // slot key of winner; "" while pending/active
+	EndedAt    time.Time // when it became Done
+	Winner     string    // slot key of winner; "" until a (non-cancelled) terminal outcome
+	Loser      string    // slot key of loser; "" until a (non-cancelled) terminal outcome
+	EndReason  EndReason // why the duel reached Done; "" until then
 }
 
 // Errors returned by duel operations.
 var (
-	ErrAlreadyDueling  = errors.New("player already in a duel")
-	ErrNoPendingDuel   = errors.New("no pending duel challenge")
-	ErrNotInDuel       = errors.New("not currently in a duel")
-	ErrSelfDuel        = errors.New("cannot duel yourself")
+	ErrAlreadyDueling   = errors.New("player already in a duel")
+	ErrNoPendingDuel    = errors.New("no pending duel challenge")
+	ErrNotInDuel        = errors.New("not currently in a duel")
+	ErrSelfDuel         = errors.New("cannot duel yourself")
 	ErrChallengeExpired = errors.New("challenge expired")
 )
 
@@ -100,25 +105,16 @@ func (m *Manager) PendingFor(slot string) *State {
 }
 
 // Challenge issues a challenge from challenger to defender.
-// Returns ErrSelfDuel, ErrAlreadyDueling, or nil.
+// Returns ErrSelfDuel, ErrAlreadyDueling, or nil. The actual state change is
+// made by the one transition table in lifecycle.go, not here.
 func (m *Manager) Challenge(challenger, defender string, now time.Time) error {
-	if challenger == defender {
-		return ErrSelfDuel
-	}
-	if m.InDuel(challenger) {
-		return fmt.Errorf("%w: %s", ErrAlreadyDueling, challenger)
-	}
-	if m.InDuel(defender) {
-		return fmt.Errorf("%w: %s", ErrAlreadyDueling, defender)
-	}
-	st := &State{
-		Challenger: challenger,
-		Defender:   defender,
-		Phase:      PhasePending,
-		IssuedAt:   now,
-	}
-	m.pending[challenger] = st
-	return nil
+	st := &State{Challenger: challenger, Defender: defender, Phase: PhaseIdle}
+	_, err := m.transition(st, transitionInput{
+		transition: TransitionChallenge,
+		actor:      challenger,
+		now:        now,
+	})
+	return err
 }
 
 // Accept transitions the duel from Pending to Active.
@@ -126,72 +122,48 @@ func (m *Manager) Challenge(challenger, defender string, now time.Time) error {
 func (m *Manager) Accept(defender string, now time.Time) (*State, error) {
 	st := m.PendingFor(defender)
 	if st == nil {
-		return nil, ErrNoPendingDuel
+		return nil, reject(TransitionAccept, PhaseIdle, ReasonNoPendingDuel, ErrNoPendingDuel)
 	}
-	if now.Sub(st.IssuedAt) > ChallengeTimeout {
-		delete(m.pending, st.Challenger)
-		return nil, ErrChallengeExpired
-	}
-	delete(m.pending, st.Challenger)
-	st.Phase = PhaseActive
-	st.StartedAt = now
-	m.active[st.Challenger] = st
-	m.active[st.Defender] = st
-	return st, nil
+	return m.transition(st, transitionInput{
+		transition: TransitionAccept,
+		actor:      defender,
+		now:        now,
+	})
 }
 
 // Forfeit ends the duel with the forfeiting player as loser.
-// Returns ErrNotInDuel if slot is not in an active duel.
+// Returns ErrNotInDuel if slot is not in an active duel or a pending challenge
+// it issued.
 func (m *Manager) Forfeit(slot string, now time.Time) (*State, error) {
 	st := m.active[slot]
 	if st == nil {
-		// Cancel a pending challenge they issued.
-		if pst, ok := m.pending[slot]; ok {
-			delete(m.pending, slot)
-			pst.Phase = PhaseDone
-			return pst, nil
-		}
-		return nil, ErrNotInDuel
+		st = m.pending[slot]
 	}
-	winner := st.Challenger
-	if slot == st.Challenger {
-		winner = st.Defender
+	if st == nil {
+		return nil, reject(TransitionForfeit, PhaseIdle, ReasonNotInDuel, ErrNotInDuel)
 	}
-	return m.finish(st, winner), nil
+	return m.transition(st, transitionInput{
+		transition: TransitionForfeit,
+		actor:      slot,
+		now:        now,
+	})
 }
 
 // ReportHP checks whether a duel has ended due to HP loss.
 // challHP and defHP are the current HP of challenger and defender.
 // Returns (winner slot, true) if the duel ended; ("", false) otherwise.
 func (m *Manager) ReportHP(st *State, challHP, defHP int) (winner string, done bool) {
-	if st.Phase != PhaseActive {
+	finished, err := m.transition(st, transitionInput{
+		transition:   TransitionHP,
+		actor:        SystemActor,
+		now:          time.Now(),
+		challengerHP: challHP,
+		defenderHP:   defHP,
+	})
+	if err != nil || finished == nil {
 		return "", false
 	}
-	if challHP <= 0 {
-		finished := m.finish(st, st.Defender)
-		return finished.Winner, true
-	}
-	if defHP <= 0 {
-		finished := m.finish(st, st.Challenger)
-		return finished.Winner, true
-	}
-	return "", false
-}
-
-// finish records the winner and updates ratings.
-func (m *Manager) finish(st *State, winner string) *State {
-	loser := st.Challenger
-	if winner == st.Challenger {
-		loser = st.Defender
-	}
-	st.Winner = winner
-	st.Phase = PhaseDone
-	delete(m.active, st.Challenger)
-	delete(m.active, st.Defender)
-
-	m.Ratings[winner] += WinRating
-	m.Ratings[loser] += LossRating
-	return st
+	return finished.Winner, true
 }
 
 // Rating returns the duel rating for a slot (default 1000).
@@ -202,13 +174,18 @@ func (m *Manager) Rating(slot string) int {
 	return 1000
 }
 
-// ExpirePending removes stale pending challenges older than ChallengeTimeout.
+// ExpirePending moves stale pending challenges through the same lifecycle
+// table every other caller uses, ending them as CANCELLED.
 // Returns the list of challenger slots whose challenges were removed.
 func (m *Manager) ExpirePending(now time.Time) []string {
 	var expired []string
 	for challenger, st := range m.pending {
 		if now.Sub(st.IssuedAt) > ChallengeTimeout {
-			delete(m.pending, challenger)
+			m.transition(st, transitionInput{
+				transition: TransitionExpire,
+				actor:      SystemActor,
+				now:        now,
+			})
 			expired = append(expired, challenger)
 		}
 	}
