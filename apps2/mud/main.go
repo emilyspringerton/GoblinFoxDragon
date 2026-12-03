@@ -863,9 +863,14 @@ type player struct {
 	// separate baseline branch.
 	syncedMiningSkill  float64
 	syncedFishingSkill float64
-	foodEffect         *food.FoodEffect
-	fameStore          *fame.Store
-	charXP             *xp.CharXP // ALWAYS an alias into jobXP[p.jobID] -- see switchActiveJob's own doc comment
+	// syncedHP/syncedMP (vitals_persist.go) are the last HP/MP actually written to the vitals
+	// store this session -- syncCharVitals' own delta check. Every login path sets them to the
+	// restored pools, so the first tick never rewrites what was just loaded.
+	syncedHP   int
+	syncedMP   int
+	foodEffect *food.FoodEffect
+	fameStore  *fame.Store
+	charXP     *xp.CharXP // ALWAYS an alias into jobXP[p.jobID] -- see switchActiveJob's own doc comment
 	// jobXP (GFD-124433, founder: "when you are a lvl 10 warrior in gfd and you switch to RDM
 	// for the first time you go back to lvl 1... separate lvls/job") holds every job this
 	// character has ever played, each with its own real, independently-earned level/XP.
@@ -1892,6 +1897,7 @@ func tickAll() {
 		expireFood(p, now)
 		syncCharLevelAndFlow(p)
 		syncGatherSkills(p) // founder real-time: "can we make sure fishing skill persists too?"
+		syncCharVitals(p)   // current HP/MP survive logout/refresh (vitals_persist.go)
 		// Expire Invisible/Sneak.
 		if p.isInvisible && now.After(p.invisExpires) {
 			p.isInvisible = false
@@ -8632,6 +8638,7 @@ func evictIdleHeadlessSessions(now time.Time) {
 func disconnectHeadlessSession(slot string, p *player) {
 	if charID, hasChar := gw.charIDBySlot[slot]; hasChar {
 		_ = gw.iduna.UpdatePosition(charID, p.zoneID, p.pos.X, p.pos.Y, p.pos.Z) // the real z (it was zone*1000, the chat router's trick, so no place ever came back)
+		mudVitalsStore.savePlayer(charID, p)                                    // the HP/MP the session ended on (vitals_persist.go)
 	}
 	if partyID, ok := gw.playerParty[slot]; ok {
 		pt := gw.parties[partyID]
@@ -8815,6 +8822,7 @@ func getOrCreateHeadlessPlayer(characterID string) (*player, error) {
 	loadCraftSkills(p, loadedSkills)
 	p.recastTracker = job.NewRecastTracker(abilitiesFor(p)) // include the saved sub job's abilities
 	loadEquipmentFromIDUNA(p, characterID)                  // real production data-loss fix: "gear needs to persist"
+	mudVitalsStore.restore(p, characterID)                  // the current HP/MP, not the level-1 defaults (vitals_persist.go)
 	gw.charIDBySlot[slot] = ch.CharacterID
 	gw.players[slot] = p
 	p.atlas.Visit(p.zoneID)
@@ -8962,6 +8970,11 @@ func applyFetchedCharacter(p *player, ch *idunaclient.Character) {
 	p.jobXP = loadJobXP(persistedLevels, p.jobID, ch.Level, ch.CurrentXP)
 	p.charXP = switchActiveJob(p.jobXP, p.jobID)
 	applyJobStats(p)
+	// The character's real current HP/MP (vitals_persist.go) -- after applyJobStats, so the clamp
+	// is against the real job/level maximum rather than the level-1 warrior pools every player
+	// literal is built with. This is the reported bug: a returning hero used to log in at a
+	// level-1 warrior's HP and 0 MP because applyJobStats only caps DOWN, never raises.
+	mudVitalsStore.restore(p, ch.CharacterID)
 	if ch.GoldBalance > 0 {
 		p.flow = ch.GoldBalance
 	}
@@ -9312,6 +9325,7 @@ func handleConn(conn net.Conn, isGuest bool, preset *presetIdentity, echoInput b
 			// event, not a repeated per-command call like runHeadlessCommand's own diffed sync).
 			_ = gw.iduna.SetInventory(charID, p.inventory)
 			mudQuestStore.save(charID, p.questJournal)
+			mudVitalsStore.savePlayer(charID, p) // the HP/MP they are standing there with (vitals_persist.go)
 		}
 
 		gw.mu.Lock()
