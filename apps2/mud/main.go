@@ -3453,8 +3453,13 @@ func cmdDuelChallenge(p *player, targetName string) {
 		p.prompt()
 		return
 	}
-	if err := gw.duelMgr.Challenge(p.slot, target.slot, time.Now()); err != nil {
-		p.sendf("Cannot challenge: %v", err)
+	res := applyDuelIntent(duel.Intent{
+		Type:   duel.IntentChallenge,
+		Actor:  p.slot,
+		Target: target.slot,
+	})
+	if !res.Accepted {
+		p.sendf("Cannot challenge: %s", duelIntentText(res))
 		p.prompt()
 		return
 	}
@@ -3465,13 +3470,16 @@ func cmdDuelChallenge(p *player, targetName string) {
 }
 
 func cmdDuelAccept(p *player) {
-	st, err := gw.duelMgr.Accept(p.slot, time.Now())
-	if err != nil {
-		p.sendf("Cannot accept duel: %v", err)
+	res := applyDuelIntent(duel.Intent{
+		Type:  duel.IntentAccept,
+		Actor: p.slot,
+	})
+	if !res.Accepted {
+		p.sendf("Cannot accept duel: %s", duelIntentText(res))
 		p.prompt()
 		return
 	}
-	challenger := gw.players[st.Challenger]
+	challenger := gw.players[res.State.Challenger]
 	p.send("Duel accepted! The fight begins — defeat your opponent!")
 	if challenger != nil {
 		challenger.sendf("\r\n%s accepted your duel challenge! Fight!", p.name)
@@ -3483,13 +3491,16 @@ func cmdDuelAccept(p *player) {
 }
 
 func cmdDuelForfeit(p *player) {
-	st, err := gw.duelMgr.Forfeit(p.slot, time.Now())
-	if err != nil {
-		p.sendf("Cannot forfeit: %v", err)
+	res := applyDuelIntent(duel.Intent{
+		Type:  duel.IntentForfeit,
+		Actor: p.slot,
+	})
+	if !res.Accepted {
+		p.sendf("Cannot forfeit: %s", duelIntentText(res))
 		p.prompt()
 		return
 	}
-	winner := gw.players[st.Winner]
+	winner := gw.players[res.State.Winner]
 	loser := p
 	if winner != nil {
 		winner.sendf("\r\n%s forfeited. You win! (+%d rating)", loser.name, duel.WinRating)
