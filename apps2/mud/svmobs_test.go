@@ -9,6 +9,7 @@ import (
 
 	"dragonsnshit/server/homepoint"
 	"dragonsnshit/server/mob"
+	"dragonsnshit/server/nm"
 )
 
 // svmobs_test.go: founder 2026-11-29 -- "the server [must] be the one to do it not the client" and "when i switch zones i
@@ -206,5 +207,117 @@ func TestCmdAttack_TextPlayerStillClosesTheDistance(t *testing.T) {
 	cmdAttack(p, "worm-1")
 	if p.pos.X != 10 {
 		t.Fatalf("a text player has no client to run in: hero at %v, want on the worm", p.pos.X)
+	}
+}
+
+// GFD-NM-124 (docs/2026-12-09/NOTORIOUS_MONSTER_ZONE_REPORT.md): starter Notorious Monsters were
+// built with SceneID 0 and Pos/HomePos (0,0). ReadyToSwing compares SceneID with the player's
+// zone before it measures distance, so every NM outside the Meadow (zone 0 *is* the zero value)
+// was silently unhittable and inert, and Swampville's two NMs stood on one pixel -- which is why
+// clicking one of them targeted the other and logged the other's name.
+
+// nmStarterDefs is every starter-zone NM definition, keyed by the zone it belongs to.
+func nmStarterDefs() map[int][]*nm.NMSpawn {
+	return map[int][]*nm.NMSpawn{
+		0: nm.MeadowNMs(),
+		1: nm.HillsNMs(),
+		2: nm.CavesNMs(),
+		3: nm.SwampNMs(),
+	}
+}
+
+func TestNM_SpawnedInItsZoneCanBeHit(t *testing.T) {
+	// The bare template is still zone-less on purpose (nmMobFor is what stamps the zone), so a
+	// registry handed it raw is exactly the pre-fix world: rejected before distance is measured.
+	raw := nmMobTemplate("nm-bone-knight")
+	rawReg := mob.New()
+	if err := rawReg.Spawn(raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rawReg.ReadyToSwing(&mob.PlayerCombat{TargetMobID: raw.ID}, raw.Pos, 2, time.Now()); err != mob.ErrOutOfRange {
+		t.Fatalf("an unzoned NM template should be unreachable from Caves, got err=%v", err)
+	}
+
+	reg := mob.New()
+	m := nmMobFor(2, "nm-bone-knight")
+	nmPlace(&m, reg, 2, "skeleton-caves-0")
+	if err := reg.Spawn(m); err != nil {
+		t.Fatal(err)
+	}
+	// Stand the hero on the NM: reach is not what is on trial here, the scene gate is.
+	combat := &mob.PlayerCombat{TargetMobID: "nm-bone-knight"}
+	id, err := reg.ReadyToSwing(combat, m.Pos, 2, time.Now())
+	if err != nil {
+		t.Fatalf("a Caves player standing on the Bone Knight cannot hit it: %v", err)
+	}
+	if id != "nm-bone-knight" {
+		t.Fatalf("swung at %q, want nm-bone-knight", id)
+	}
+	// And the gate still refuses it from the wrong zone -- the fix is a real zone, not a bypass.
+	if _, err := reg.ReadyToSwing(&mob.PlayerCombat{TargetMobID: "nm-bone-knight"}, m.Pos, 3, time.Now()); err != mob.ErrOutOfRange {
+		t.Fatalf("a Swampville player reached a Caves NM: err=%v, want ErrOutOfRange", err)
+	}
+}
+
+func TestNM_SpawnedNextToItsPlaceholder(t *testing.T) {
+	reg := mob.New()
+	skeleton := mob.Mob{
+		ID: "skeleton-caves-0", Kind: "skeleton", SceneID: 2, HP: 10, MaxHP: 10,
+		Pos: mob.Pos{X: 10, Y: 4, Z: -42}, HomePos: mob.Pos{X: 10, Y: 4, Z: -42},
+	}
+	if err := reg.Spawn(skeleton); err != nil {
+		t.Fatal(err)
+	}
+	m := nmMobFor(2, "nm-bone-knight")
+	nmPlace(&m, reg, 2, "skeleton-caves-0")
+	if m.SceneID != 2 {
+		t.Fatalf("SceneID=%d, want 2", m.SceneID)
+	}
+	if m.Pos == (mob.Pos{}) {
+		t.Fatal("NM still spawns on the zone origin")
+	}
+	if m.HomePos != m.Pos {
+		t.Fatalf("HomePos=%v must match Pos=%v, or the corpse queue revives it somewhere else", m.HomePos, m.Pos)
+	}
+	if dx, dz := m.Pos.X-skeleton.Pos.X, m.Pos.Z-skeleton.Pos.Z; dx*dx+dz*dz > 100 {
+		t.Fatalf("NM at %v is not next to its placeholder at %v", m.Pos, skeleton.Pos)
+	}
+}
+
+// Every starter NM, spawned with no placeholder alive at all (the window-only case, and the
+// placeholder-already-dead case), still lands in its zone and off the origin.
+func TestNM_EveryStarterNMHasAZoneAndARealSpot(t *testing.T) {
+	for zoneID, defs := range nmStarterDefs() {
+		reg := mob.New()
+		for _, def := range defs {
+			m := nmMobFor(zoneID, def.ID)
+			nmPlace(&m, reg, zoneID, def.PlaceholderID)
+			if m.SceneID != zoneID {
+				t.Errorf("%s: SceneID=%d, want %d", def.ID, m.SceneID, zoneID)
+			}
+			if m.Pos == (mob.Pos{}) || m.HomePos == (mob.Pos{}) {
+				t.Errorf("%s: spawned on the zone origin (%v)", def.ID, m.Pos)
+			}
+		}
+	}
+}
+
+// Swampville's two NMs used to share (0,0); with their placeholders up they must not overlap.
+func TestNM_SwampvilleNMsDoNotStack(t *testing.T) {
+	reg := mob.New()
+	for _, ph := range []mob.Mob{
+		{ID: "leech-swamp-0", Kind: "leech", SceneID: 3, HP: 10, MaxHP: 10, Pos: mob.Pos{X: 20, Y: 1}, HomePos: mob.Pos{X: 20, Y: 1}},
+		{ID: "slime-swamp-0", Kind: "slime", SceneID: 3, HP: 10, MaxHP: 10, Pos: mob.Pos{X: -24, Y: 1}, HomePos: mob.Pos{X: -24, Y: 1}},
+	} {
+		if err := reg.Spawn(ph); err != nil {
+			t.Fatal(err)
+		}
+	}
+	leech := nmMobFor(3, "nm-marsh-leech")
+	nmPlace(&leech, reg, 3, "leech-swamp-0")
+	slime := nmMobFor(3, "nm-slime-king")
+	nmPlace(&slime, reg, 3, "slime-swamp-0")
+	if leech.Pos == slime.Pos {
+		t.Fatalf("Lady Sanguine and Blorp both stand at %v: clicking one will target the other", leech.Pos)
 	}
 }

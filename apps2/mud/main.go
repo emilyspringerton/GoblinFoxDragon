@@ -1602,8 +1602,23 @@ func dropsForMob(kind string) []loot.Item {
 	return out
 }
 
-// nmMobFor returns a Mob template for the given NM ID.
-func nmMobFor(nmID string) mob.Mob {
+// nmMobFor builds the mob a Notorious Monster spawns as, in the zone it belongs to.
+//
+// The zone used to be left off entirely (GFD-NM-124, founder-reported: "i was unable to attack
+// the notorious monsters"): every starter NM was built with SceneID 0, and ReadyToSwing rejects
+// any target whose SceneID differs from the player's zone *before* it measures distance, so
+// every NM outside the Meadow was silently unhittable -- and, because the mob tick's aggro scan
+// filters on the same field, inert too. The Meadow's worm only worked because zone 0 is the Go
+// zero value, which is exactly how this went unnoticed.
+func nmMobFor(zoneID int, nmID string) mob.Mob {
+	m := nmMobTemplate(nmID)
+	m.SceneID = zoneID
+	return m
+}
+
+// nmMobTemplate is the per-NM stat block. It deliberately knows nothing about the zone: the
+// registry it's spawned into *is* the zone, and nmMobFor stamps the SceneID from that.
+func nmMobTemplate(nmID string) mob.Mob {
 	if m, ok := mob.OwlNMTemplate(nmID); ok {
 		return m
 	}
@@ -1631,6 +1646,79 @@ func nmMobFor(nmID string) mob.Mob {
 			MoveSpeed: 4, MeleeDamage: 40,
 		}
 	}
+}
+
+const (
+	// nmPlacementOffset keeps an NM off its placeholder's own tile -- the same 3-unit step
+	// mob.ApplyVariant uses to put a variant "right next to" its base kind.
+	nmPlacementOffset = 3.0
+	// nmPlacementFallback is how far out from the zone's own arrival point an NM stands when it
+	// has neither a live placeholder nor a preset spot of its own.
+	nmPlacementFallback = 12.0
+)
+
+// nmFixedAnchors is where the starter NMs that have no placeholder to stand next to stand.
+// Only the window-only ones need an entry; every other NM is placed beside its placeholder.
+var nmFixedAnchors = map[string]mob.Pos{
+	// Beyond the north perimeter wolf (server/mob/hills.go's own 42u wolf ring) -- the "Hills
+	// far north" spot nm.HillsNMs documents for it.
+	"nm-ancient-wolf": {X: 4, Y: 11, Z: -46},
+}
+
+// nmPlaceholderOf returns the placeholder mob id registered for an NM in a zone ("" when the NM
+// has none), so the respawn-scheduler path places a re-popped NM exactly like the window path
+// does.
+func nmPlaceholderOf(zoneID int, nmID string) string {
+	if gw == nil {
+		return ""
+	}
+	for _, s := range gw.nmSpawns[zoneID] {
+		if s.ID == nmID {
+			return s.PlaceholderID
+		}
+	}
+	return ""
+}
+
+// nmPlace gives a freshly spawned Notorious Monster its own ground instead of the zone origin
+// (GFD-NM-124, the same report's second bug). nmMobTemplate leaves Pos/HomePos zero, and (0,0)
+// is also every zone's arrival point (server/zone.DefaultZones), so the Caves Bone Knight used
+// to stand exactly where the room dropped you and Swampville's two NMs stood on the same pixel
+// -- which is what made clicking one of them target the other and log the other's name. Moving
+// them apart fixes the name too; nothing in the labelling path is wrong.
+func nmPlace(m *mob.Mob, reg *mob.Registry, zoneID int, placeholderID string) {
+	pos := nmAnchorPos(reg, zoneID, m.ID, placeholderID)
+	m.Pos = pos
+	m.HomePos = pos
+}
+
+// nmAnchorPos resolves where an NM should stand: next to its placeholder when the placeholder is
+// in the zone's registry (a dead mob stays registered with its HomePos intact, so a placeholder
+// the player already killed still has a home to borrow), otherwise the NM's own fixed spot,
+// otherwise a real ring out from the zone's arrival point. Never (0,0).
+func nmAnchorPos(reg *mob.Registry, zoneID int, nmID, placeholderID string) mob.Pos {
+	if reg != nil && placeholderID != "" {
+		if ph, ok := reg.Get(placeholderID); ok {
+			base := ph.HomePos
+			if base == (mob.Pos{}) {
+				base = ph.Pos
+			}
+			if base != (mob.Pos{}) {
+				return mob.Pos{X: base.X + nmPlacementOffset, Y: base.Y, Z: base.Z + nmPlacementOffset}
+			}
+		}
+	}
+	if p, ok := nmFixedAnchors[nmID]; ok {
+		return p
+	}
+	sx, sy, sz := 0.0, 0.0, 0.0
+	for _, z := range zone.DefaultZones() {
+		if z.ID == zoneID {
+			sx, sy, sz = z.SpawnX, z.SpawnY, z.SpawnZ
+			break
+		}
+	}
+	return mob.Pos{X: sx + nmPlacementFallback, Y: sy, Z: sz + nmPlacementFallback}
 }
 
 // legacyNMNames gives the older Notorious Monsters real character names. They used to appear in
@@ -2395,7 +2483,8 @@ func tickAll() {
 				continue
 			}
 			if spawn.InWindow(now) && spawn.TrySpawn(now, gw.rng) {
-				nmMob := nmMobFor(spawn.ID)
+				nmMob := nmMobFor(zoneID, spawn.ID)
+				nmPlace(&nmMob, gw.mobRegs[zoneID], zoneID, spawn.PlaceholderID)
 				_ = gw.mobRegs[zoneID].Spawn(nmMob)
 				announceNMPop(zoneID, nmMob.Kind)
 			}
@@ -2404,7 +2493,8 @@ func tickAll() {
 
 	// S126-13: NM respawn scheduler tick — pop NMs whose timers have expired.
 	for _, pop := range gw.nmSched.Tick(now) {
-		nmMob := nmMobFor(pop.NMID)
+		nmMob := nmMobFor(pop.ZoneID, pop.NMID)
+		nmPlace(&nmMob, gw.mobRegs[pop.ZoneID], pop.ZoneID, nmPlaceholderOf(pop.ZoneID, pop.NMID))
 		_ = gw.mobRegs[pop.ZoneID].Spawn(nmMob)
 		announceNMPop(pop.ZoneID, nmMob.Kind)
 	}
