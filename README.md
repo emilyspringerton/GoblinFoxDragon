@@ -322,7 +322,7 @@ Vendor and quest tables are Go-side (`owl_content_gen.go`), not editable from ID
   ingredients live in `craft_mud.go`): `recipes`, `recipe <id>`, `craft <id> [n]`. Every attempt eats a crystal; the day's
   element (8-element cycle, one real hour each) and the zone's elemental weather help or hurt it, and it can fail or break.
   `time` shows today's sky. Cooked food buffs and crafted consumables work; craft skill is saved. The Hamr World GUI's
-  crafting window (`K` in the game) is fed by `apps2/mud/svcraft.go`: the server alone prices every recipe against the
+  crafting window (`K` in the game, or the main menu's last row, Craft) is fed by `apps2/mud/svcraft.go`: the server alone prices every recipe against the
   player's bag and sends `SVCRAFT` (`svcraft open` / `off`, or a refresh after a craft), and the GUI's selection comes back
   as a row plus snapshot sequence that the page host turns into the MUD's own `craft <id>`.
 - **Dungeons** are six-room chains (`dungeons`, `dungeon-enter <n>`) with level-scaled mobs, elites and a boss from the
