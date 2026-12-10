@@ -848,6 +848,10 @@ type player struct {
 	svWeatherAt   time.Time // svweather.go: when it was sent (a heartbeat re-sends it, so a page that was still loading gets it)
 	svRoster      bool      // svroster.go: a GUI client asked for SVROSTER (the live mob buttons)
 	svActorsLast  string    // actor_view.go: the last SVACTORS snapshot sent ("" = send the next one whatever it says)
+	svCraftOpen   bool      // svcraft.go: a Hamr World crafting window is up (`svcraft open`)
+	svCraftForce  bool      // svcraft.go: send the next SVCRAFT snapshot even if the rows did not change
+	svCraftLast   string    // svcraft.go: the last SVCRAFT snapshot sent ("" = send the next one whatever it says)
+	svCraftSig    uint64    // svcraft.go: signature of the (recipe, affordable count) rows last sent
 	rollAt        time.Time // roll.go: the last roll
 	rollStreak    int       // roll.go: rolls in a row (the Fibonacci backoff's index)
 	fishBiteAt    time.Time // fishing.go: a MUD cast's line is in the water until then (zero = not fishing)
@@ -3027,6 +3031,8 @@ func handle(p *player, line string) {
 		cmdSVPickup(p, args)
 	case "svitem":
 		cmdSVItem(p, args)
+	case "svcraft":
+		cmdSVCraft(p, args) // svcraft.go: the Hamr World crafting window's transport request
 	case "svjobs", "svshop", "svah", "svahbook":
 		cmdSVTown(p, cmd, args) // svtown.go: New Handington's panels in Hamr World
 	case "travel":

@@ -123,6 +123,9 @@ func svArrive(p *player) {
 	p.svPeersLast = svPeersLine(p, time.Now())
 	p.send(p.svPeersLast)             // svpeers.go: the other heroes here
 	svSendActors(p, time.Now(), true) // actor_view.go: this zone's read-only actor snapshot
+	// svcraft.go: the old zone's crafting rows must never be clickable in the new one, so the next
+	// snapshot is forced even when the hero can afford exactly the same recipes here.
+	p.svCraftLast, p.svCraftSig, p.svCraftForce = "", 0, p.svCraftOpen
 }
 
 // svCompassSide: the edge a move leaves by, in wm_mobsync's numbering (1 north, 2 south, 3 east, 4 west); 0 for up/down/other.
@@ -204,6 +207,7 @@ func svBroadcastMobs() {
 			svSyncTarget(p)
 		}
 		svSendActors(p, now, false) // actor_view.go: this zone's read-only actor snapshot when it changed
+		svSendCraft(p, now, false)  // svcraft.go: the crafting window's rows, only while it is open and only when they changed
 		p.send(svStatLine(p))       // svkit.go: the unit frame and the in-combat flag
 		p.send(svBuffsLine(p, now)) // svkit.go: the buff bar
 		if line := svWeatherLine(p, now); line != p.svWeatherLast || now.Sub(p.svWeatherAt) > svWeatherHeartbeat {

@@ -298,6 +298,9 @@ func cmdCraft(p *player, recipeID string, count int) {
 		}
 		synthesizeOnce(p, r)
 	}
+	// svcraft.go: a craft changes what is affordable, and one that changes nothing (the same
+	// materials, the same counts) must still reach the GUI as a fresh snapshot.
+	p.svCraftForce = true
 	p.prompt()
 }
 

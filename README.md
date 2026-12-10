@@ -318,10 +318,13 @@ Vendor and quest tables are Go-side (`owl_content_gen.go`), not editable from ID
   monsters and bosses resist it.
 - **Stats are real**: gear defense, accuracy, evasion, crit, haste (also swing speed), magic attack/defense bonus,
   HP/MP, fast cast, enmity, store TP, regen and elemental affinity all change combat (`stats.go`, shown by `status`).
-- **Crystal crafting** with 141 recipes in all eight guilds (`data/recipes.json`): `recipes`, `recipe <id>`,
-  `craft <id> [n]`. Every attempt eats a crystal; the day's element (8-element cycle, one real hour each) and the
-  zone's elemental weather help or hurt it, and it can fail or break. `time` shows today's sky. Cooked food buffs and
-  crafted consumables work; craft skill is saved.
+- **Crystal crafting** with 265 recipes in all eight guilds (260 in `data/recipes.json`, plus five legacy ones whose
+  ingredients live in `craft_mud.go`): `recipes`, `recipe <id>`, `craft <id> [n]`. Every attempt eats a crystal; the day's
+  element (8-element cycle, one real hour each) and the zone's elemental weather help or hurt it, and it can fail or break.
+  `time` shows today's sky. Cooked food buffs and crafted consumables work; craft skill is saved. The Hamr World GUI's
+  crafting window (`K` in the game) is fed by `apps2/mud/svcraft.go`: the server alone prices every recipe against the
+  player's bag and sends `SVCRAFT` (`svcraft open` / `off`, or a refresh after a craft), and the GUI's selection comes back
+  as a row plus snapshot sequence that the page host turns into the MUD's own `craft <id>`.
 - **Dungeons** are six-room chains (`dungeons`, `dungeon-enter <n>`) with level-scaled mobs, elites and a boss from the
   IDUNA-editable roster, dropping weapons from the item database.
 - **24-hour notorious mobs** (`hnm`): eight end-game characters (Nidhogg, Tesla, No-Name the Kitsune ...) in the city
