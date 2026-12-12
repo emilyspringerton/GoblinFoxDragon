@@ -1950,6 +1950,9 @@ func tickAll() {
 	dt := tickRate.Seconds()
 
 	evictIdleHeadlessSessions(now) // HEADLESS_SESSION_NORTHSTAR.md M4 -- see its own doc comment
+	if len(duelQueue.entries) > 0 {
+		tryDuelQueue(now) // duel_queue.go: windows widen as people wait
+	}
 
 	playerPosByZone := map[int][]mob.PlayerPositions{}
 	for _, p := range gw.players {
@@ -3375,6 +3378,8 @@ func handle(p *player, line string) {
 		cmdDuelForfeit(p)
 	case "leaderboard", "lb":
 		cmdLeaderboard(p, args)
+	case "duel-queue", "dq":
+		cmdDuelQueue(p, args)
 	case "explore", "atlas":
 		p.send(p.atlas.ExitMap(exits, zoneNamesMap(), p.zoneID))
 		p.prompt()
@@ -8761,7 +8766,8 @@ Quests & NPCs:
   explore / atlas     — your personal zone-discovery map
 
   duel <player>       — challenge another player to a non-lethal PvP duel
-  leaderboard / lb     — show top players
+  duel-queue / dq     — queue for a ranked duel with someone of similar rating ('dq leave' to leave)
+  leaderboard / lb    — this season's duel ladder (lb all, lb seasons, lb <season id>)
   help / ?            — this list (see the source for job spells + faction-war commands)
   quit                — disconnect`)
 	p.prompt()

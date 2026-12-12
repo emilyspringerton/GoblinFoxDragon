@@ -243,6 +243,8 @@ types, and their own treasure pool — data-driven and expanding.
 ```
 duel <player>           — challenge another player to a duel (no death, no XP loss)
 duel-accept / duel-forfeit
+duel-queue / dq         — ranked duel queue: pairs saved characters within 100 season-rating points, widening
+                          50 every 30 s waited (max 400); no rematch for 10 min, 30 s to rejoin after 'dq leave'
 leaderboard / lb        — this month's duel season: Elo rating (start 1500, K 32) and win-loss per character;
                           lb all = all time, lb seasons = past champions, lb 2026-12 = a past final table.
                           Kept in var/mud-duels.json
