@@ -260,3 +260,21 @@ func TestBigIntRoundTrip(t *testing.T) {
 		t.Error("big.Int round-trip through base64url failed")
 	}
 }
+
+// An IDUNA training token is signed by IDUNA but is never a player identity: it must not open a session.
+func TestVerify_TrainingTokenRefused(t *testing.T) {
+	priv := generateKey(t)
+	v := WithKeys([]*ecdsa.PublicKey{&priv.PublicKey})
+	for _, aud := range []interface{}{"iduna-training", []interface{}{"x", "iduna-training"}} {
+		tok := makeToken(t, priv, map[string]interface{}{
+			"sub": "training:abc", "iss": "iduna", "exp": futureExp(), "aud": aud,
+		})
+		if _, err := v.Verify(tok); !errors.Is(err, ErrTrainingToken) {
+			t.Fatalf("aud %v: err = %v, want ErrTrainingToken", aud, err)
+		}
+	}
+	ok := makeToken(t, priv, map[string]interface{}{"sub": "u", "exp": futureExp(), "aud": "farthq-ecosystem"})
+	if _, err := v.Verify(ok); err != nil {
+		t.Fatalf("ordinary token refused: %v", err)
+	}
+}

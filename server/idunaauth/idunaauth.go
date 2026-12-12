@@ -43,7 +43,28 @@ var (
 	ErrTokenInvalid     = errors.New("jwt: invalid token")
 	ErrNoKeysLoaded     = errors.New("jwt: no public keys loaded from IDUNA JWKS")
 	ErrSignatureInvalid = errors.New("jwt: signature verification failed")
+	// ErrTrainingToken: an IDUNA AI training token (aud "iduna-training") is a narrow credential for pushing
+	// bot checkpoints and working IDUNA's training job queue. It is never a player identity, so the game
+	// refuses it even though IDUNA signed it.
+	ErrTrainingToken = errors.New("jwt: IDUNA training token is not a player identity")
 )
+
+// trainingAudience is IDUNA's jwt.TrainingAudience.
+const trainingAudience = "iduna-training"
+
+func hasAudience(raw map[string]interface{}, want string) bool {
+	switch a := raw["aud"].(type) {
+	case string:
+		return a == want
+	case []interface{}:
+		for _, v := range a {
+			if s, _ := v.(string); s == want {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // jwksKey is one entry from /.well-known/jwks.json.
 type jwksKey struct {
@@ -182,6 +203,9 @@ func (v *Verifier) Verify(tokenStr string) (*Claims, error) {
 	}
 	for _, pub := range keys {
 		if ecdsa.Verify(pub, digest[:], r, s) {
+			if hasAudience(raw, trainingAudience) {
+				return nil, ErrTrainingToken
+			}
 			c := &Claims{Raw: raw}
 			if sub, ok := raw["sub"].(string); ok {
 				c.Subject = sub
