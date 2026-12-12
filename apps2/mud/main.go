@@ -2050,7 +2050,19 @@ func tickAll() {
 				oppSlot = activeDuel.Challenger
 			}
 			if opp, ok := gw.players[oppSlot]; ok {
-				res, _, _ := gw.mobRegs[p.zoneID].TickPlayer(p.slot, p.combat, p.pos, p.zoneID, now)
+				// The duel swing is at the opponent, on the player's own swing timer and reach.
+				// (It used to be a mob swing -- TickPlayer -- so a duel only did damage while one
+				// side was also hitting a mob, and then hit the mob too.) Out of reach, the duelist
+				// closes the distance, as 'attack' does for a mob.
+				if p.zoneID == opp.zoneID && mob.Dist(p.pos, opp.pos) > p.combat.MeleeRangeOrDefault() {
+					p.pos = opp.pos
+				}
+				var res mob.HitResult
+				if p.zoneID == opp.zoneID && !p.homePoint.IsKO && !opp.homePoint.IsKO {
+					if ok, _ := p.combat.ReadyToSwingAt(p.pos, opp.pos, now); ok {
+						res.Dealt = p.combat.BaseDamage
+					}
+				}
 				if res.Dealt > 0 {
 					opp.hp -= res.Dealt
 					p.sendf("\r\n[Duel] You hit %s for %d. (%s HP: %d/%d)", opp.name, res.Dealt, opp.name, opp.hp, opp.maxHP)

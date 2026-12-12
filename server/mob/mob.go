@@ -586,6 +586,38 @@ func (reg *Registry) ReadyToSwing(combat *PlayerCombat, playerPos Pos, playerSce
 	return combat.TargetMobID, nil
 }
 
+// ReadyToSwingAt is ReadyToSwing for a target that is not a mob (a duel opponent): the same
+// swing timer and the same reach, measured to targetPos. Returns true once it is time to swing
+// and the target is in reach (lastSwing is then advanced), false if it is not yet time, and
+// ErrOutOfRange if the target is too far (the timer is not spent).
+func (combat *PlayerCombat) ReadyToSwingAt(playerPos, targetPos Pos, now time.Time) (bool, error) {
+	if combat.SwingDelay == 0 {
+		combat.SwingDelay = DefaultPlayerSwingDelay
+	}
+	if combat.MeleeRange == 0 {
+		combat.MeleeRange = DefaultPlayerMeleeRange
+	}
+	if combat.BaseDamage == 0 {
+		combat.BaseDamage = DefaultPlayerDamage
+	}
+	if now.Sub(combat.lastSwing) < combat.SwingDelay {
+		return false, nil
+	}
+	if dist(playerPos, targetPos) > combat.MeleeRange {
+		return false, ErrOutOfRange
+	}
+	combat.lastSwing = now
+	return true, nil
+}
+
+// MeleeRangeOrDefault is the player's reach: MeleeRange, or DefaultPlayerMeleeRange when unset.
+func (combat *PlayerCombat) MeleeRangeOrDefault() float64 {
+	if combat.MeleeRange == 0 {
+		return DefaultPlayerMeleeRange
+	}
+	return combat.MeleeRange
+}
+
 // TickPlayer processes one player's auto-attack for the current tick.
 // playerPos and playerSceneID describe the attacker's current state.
 // Returns a HitResult and any events (including EvtMobDied) if a swing landed.
