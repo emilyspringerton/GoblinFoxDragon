@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/mob"
 )
 
@@ -50,7 +51,7 @@ func cmdSail(p *player) {
 	case zoneQuay:
 		dest = zoneDocks
 	case zoneDeck:
-		left := time.Until(p.voyageAt).Round(time.Second)
+		left := gameclock.Until(p.voyageAt).Round(time.Second)
 		if p.voyageTo == 0 || left <= 0 {
 			p.send("The ship is nearly in. Hold on.")
 		} else {
@@ -79,7 +80,7 @@ func cmdSail(p *player) {
 	from := zoneName(p.zoneID)
 	movePlayerToZone(p, zoneDeck)
 	p.voyageTo = dest
-	p.voyageAt = time.Now().Add(voyageTime)
+	p.voyageAt = gameclock.Now().Add(voyageTime)
 	p.voyageHalf = false
 	p.sendf("You pay %d flow and board the Open Balance. The lines are cast off from %s.", voyageFare, from)
 	cmdLook(p)

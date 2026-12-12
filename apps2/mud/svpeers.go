@@ -17,6 +17,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 const svPeersMax = 12
@@ -79,7 +81,7 @@ func svPeersLine(p *player, now time.Time) string {
 
 // svBroadcastPeers sends each SURVIVAL client its zone's peers when they changed (force: send anyway). gw.mu held.
 func svBroadcastPeers(force bool) {
-	now := time.Now()
+	now := gameclock.Now()
 	for _, p := range gw.players {
 		if !p.svSync {
 			continue

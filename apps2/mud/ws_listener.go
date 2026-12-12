@@ -114,7 +114,7 @@ func (c *jwksCache) fetch() error {
 	if len(keys) == 0 {
 		return errors.New("jwks: no usable keys")
 	}
-	c.keys, c.fetched = keys, time.Now()
+	c.keys, c.fetched = keys, time.Now() // wallclock: network: JWKS cache, socket deadlines and session idle limits
 	return nil
 }
 
@@ -124,12 +124,12 @@ func (c *jwksCache) fetch() error {
 func (c *jwksCache) key(kid string) (*ecdsa.PublicKey, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	stale := time.Since(c.fetched) > jwksTTL
+	stale := time.Since(c.fetched) > jwksTTL // wallclock: network: JWKS cache, socket deadlines and session idle limits
 	if k, ok := c.keys[kid]; ok && !stale {
 		return k, nil
 	}
-	if time.Since(c.tried) >= jwksRefreshMin {
-		c.tried = time.Now()
+	if time.Since(c.tried) >= jwksRefreshMin { // wallclock: network: JWKS cache, socket deadlines and session idle limits
+		c.tried = time.Now() // wallclock: network: JWKS cache, socket deadlines and session idle limits
 		if err := c.fetch(); err != nil && len(c.keys) == 0 {
 			return nil, err
 		}
@@ -209,7 +209,7 @@ type wsConn struct {
 }
 
 func newWSConn(raw net.Conn, br *bufio.Reader) *wsConn {
-	return &wsConn{raw: raw, br: br, last: time.Now().UnixNano(), echo: true}
+	return &wsConn{raw: raw, br: br, last: time.Now().UnixNano(), echo: true} // wallclock: network: JWKS cache, socket deadlines and session idle limits
 }
 
 func (w *wsConn) echoesInput() bool { return w.echo }
@@ -228,7 +228,7 @@ func (w *wsConn) writeFrame(op byte, payload []byte) error {
 		hdr = append(hdr, 127, 0, 0, 0, 0, 0, 0, 0, 0)
 		binary.BigEndian.PutUint64(hdr[2:], uint64(n))
 	}
-	_ = w.raw.SetWriteDeadline(time.Now().Add(15 * time.Second))
+	_ = w.raw.SetWriteDeadline(time.Now().Add(15 * time.Second)) // wallclock: network: JWKS cache, socket deadlines and session idle limits
 	if _, err := w.raw.Write(hdr); err != nil {
 		return err
 	}
@@ -246,7 +246,7 @@ func (w *wsConn) readMessage() (op byte, data []byte, err error) {
 		if _, err = io.ReadFull(w.br, h[:]); err != nil {
 			return
 		}
-		atomic.StoreInt64(&w.last, time.Now().UnixNano())
+		atomic.StoreInt64(&w.last, time.Now().UnixNano()) // wallclock: network: JWKS cache, socket deadlines and session idle limits
 		fin, opc := h[0]&0x80 != 0, h[0]&0x0f
 		if h[0]&0x70 != 0 {
 			return 0, nil, errors.New("ws: reserved bits set")
@@ -500,7 +500,7 @@ func serveWebSocket(cache *jwksCache, rw http.ResponseWriter, r *http.Request) {
 
 	// Authenticate: the first message must be {"token":"<IDUNA SSO JWT>"}. The token travels in a
 	// frame, never the URL, so it stays out of proxy and access logs.
-	_ = raw.SetReadDeadline(time.Now().Add(wsAuthTimeout))
+	_ = raw.SetReadDeadline(time.Now().Add(wsAuthTimeout)) // wallclock: network: JWKS cache, socket deadlines and session idle limits
 	_, first, err := ws.readMessage()
 	_ = raw.SetReadDeadline(time.Time{})
 	if err != nil {
@@ -512,7 +512,7 @@ func serveWebSocket(cache *jwksCache, rw http.ResponseWriter, r *http.Request) {
 		ws.CloseWith(wsCloseAuth, "auth required")
 		return
 	}
-	claims, err := verifyIdunaToken(cache, auth.Token, time.Now())
+	claims, err := verifyIdunaToken(cache, auth.Token, time.Now()) // wallclock: network: JWKS cache, socket deadlines and session idle limits
 	if err != nil {
 		log.Printf("[ws] auth refused ip=%s: %v", ip, err)
 		ws.Write([]byte("Your IDUNA session is invalid or expired -- sign in again.\r\n"))
@@ -536,13 +536,13 @@ func serveWebSocket(cache *jwksCache, rw http.ResponseWriter, r *http.Request) {
 func wsKeepAlive(ws *wsConn, done <-chan struct{}) {
 	t := time.NewTicker(wsPingInterval)
 	defer t.Stop()
-	start := time.Now()
+	start := time.Now() // wallclock: network: JWKS cache, socket deadlines and session idle limits
 	for {
 		select {
 		case <-done:
 			return
 		case <-t.C:
-			if time.Since(time.Unix(0, atomic.LoadInt64(&ws.last))) > sshIdleTimeout || time.Since(start) > sshMaxSessionDur {
+			if time.Since(time.Unix(0, atomic.LoadInt64(&ws.last))) > sshIdleTimeout || time.Since(start) > sshMaxSessionDur { // wallclock: network: JWKS cache, socket deadlines and session idle limits
 				log.Printf("[ws] closing idle/over-long session %s", ws.RemoteAddr())
 				ws.Close()
 				return

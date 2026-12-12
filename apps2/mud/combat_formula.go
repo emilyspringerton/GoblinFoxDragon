@@ -42,7 +42,7 @@ const (
 // combatRNG is this file's own random source for every combat roll below -- a real
 // *rand.Rand, not the deprecated top-level rand.Seed/rand.Intn, so it can be swapped for a
 // seeded one in tests that need deterministic output.
-var combatRNG = rand.New(rand.NewSource(time.Now().UnixNano()))
+var combatRNG = rand.New(rand.NewSource(time.Now().UnixNano())) // wallclock: RNG seed entropy, not game time
 
 // playerCombatStats returns p's real, current job (+ sub-job) stats PLUS real equipment stat
 // bonuses -- the same CombinedStats()-or-fall-back-to-StatsFor(jobID) pattern cmdCastBlackMagic's

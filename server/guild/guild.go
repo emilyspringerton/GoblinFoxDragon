@@ -17,6 +17,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // ItemKind distinguishes the two linkshell item types.
@@ -77,7 +79,7 @@ func newGuild(id, name, tag, founderID string) *Guild {
 		Name:      name,
 		Tag:       tag,
 		FounderID: founderID,
-		FoundedAt: time.Now(),
+		FoundedAt: gameclock.Now(),
 		members:   make(map[string]*Membership),
 		items:     make(map[string]*Item),
 	}
@@ -133,7 +135,7 @@ func (r *Registry) CreateGuild(guildID, name, tag, founderID string) (*Guild, *I
 		GuildID:     guildID,
 		Role:        RoleLeader,
 		FeatherID:   sack.ID,
-		JoinedAt:    time.Now(),
+		JoinedAt:    gameclock.Now(),
 	}
 	r.guilds[guildID] = g
 	return g, sack, nil
@@ -162,7 +164,7 @@ func (r *Registry) ForgeFeather(guildID, issuerID, recipientID string) (*Item, e
 		GuildID:     guildID,
 		Role:        RoleMember,
 		FeatherID:   feather.ID,
-		JoinedAt:    time.Now(),
+		JoinedAt:    gameclock.Now(),
 	}
 	return feather, nil
 }
@@ -220,7 +222,7 @@ func (r *Registry) RevokeItem(guildID, issuerID, itemID string) error {
 	if item.OwnerID == issuerID {
 		return fmt.Errorf("cannot revoke own item")
 	}
-	item.RevokedAt = time.Now()
+	item.RevokedAt = gameclock.Now()
 	delete(g.members, item.OwnerID)
 	return nil
 }
@@ -273,7 +275,7 @@ func (g *Guild) forgeItem(kind ItemKind, ownerID, forgedBy string) *Item {
 		GuildID:  g.ID,
 		Kind:     kind,
 		OwnerID:  ownerID,
-		ForgedAt: time.Now(),
+		ForgedAt: gameclock.Now(),
 		ForgedBy: forgedBy,
 	}
 	g.items[id] = it

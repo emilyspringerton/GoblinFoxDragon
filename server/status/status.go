@@ -33,6 +33,8 @@ package status
 import (
 	"fmt"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Kind identifies a specific status effect.
@@ -202,7 +204,7 @@ func (s *Stack) Apply(e Effect) ApplyResult {
 // Has reports whether a given Kind is currently active.
 func (s *Stack) Has(k Kind) bool {
 	e, ok := s.effects[k]
-	return ok && e.Active(time.Now())
+	return ok && e.Active(gameclock.Now())
 }
 
 // Get returns the active effect for a Kind and whether it exists.

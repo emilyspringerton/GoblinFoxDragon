@@ -24,6 +24,7 @@ import (
 
 	"dragonsnshit/server/attention"
 	"dragonsnshit/server/fieldoffice"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/integrity"
 	"dragonsnshit/server/ledger"
 	"dragonsnshit/server/techpressure"
@@ -99,7 +100,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCityState(w http.ResponseWriter, r *http.Request) {
-	now := time.Now()
+	now := gameclock.Now()
 
 	// Build per-district states from foReg + attnReg + intReg.
 	districtFOs := make(map[string][]*fieldoffice.FieldOffice)
@@ -191,7 +192,7 @@ func (s *Server) handleFireEvent(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"ok":false,"message":"invalid JSON"}`, http.StatusBadRequest)
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 
 	var msg string
 	switch strings.ToLower(req.EventType) {

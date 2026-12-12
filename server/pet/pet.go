@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"math/rand"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Kind is one of the 8 tameable mob types.
@@ -111,7 +113,7 @@ type Slot struct {
 
 // NewSlot creates a Slot for one BST player.
 func NewSlot() *Slot {
-	return &Slot{rng: rand.New(rand.NewSource(time.Now().UnixNano()))}
+	return &Slot{rng: rand.New(rand.NewSource(time.Now().UnixNano()))} // wallclock: RNG seed entropy, not game time
 }
 
 // Tame attempts to charm a mob into a pet.
@@ -154,8 +156,8 @@ func (s *Slot) JugPet(k Kind, ownerSlot string) (*Pet, error) {
 	if _, ok := Stats[k]; !ok {
 		return nil, ErrUnknownKind
 	}
-	if !s.diedAt.IsZero() && time.Since(s.diedAt) < JugCooldown {
-		return nil, fmt.Errorf("%w (%.0fs remaining)", ErrCooldown, (JugCooldown - time.Since(s.diedAt)).Seconds())
+	if !s.diedAt.IsZero() && gameclock.Since(s.diedAt) < JugCooldown {
+		return nil, fmt.Errorf("%w (%.0fs remaining)", ErrCooldown, (JugCooldown - gameclock.Since(s.diedAt)).Seconds())
 	}
 	s.Pet = newPet(k, 1, ownerSlot)
 	s.diedAt = time.Time{} // reset cooldown
@@ -181,7 +183,7 @@ func (s *Slot) IsAlive() bool {
 func (s *Slot) Status() string {
 	if !s.IsAlive() {
 		if !s.diedAt.IsZero() {
-			remain := JugCooldown - time.Since(s.diedAt)
+			remain := JugCooldown - gameclock.Since(s.diedAt)
 			if remain > 0 {
 				return fmt.Sprintf("(no pet — jug cooldown %.0fs)", remain.Seconds())
 			}
@@ -223,7 +225,7 @@ func (s *Slot) TakeDamage(dmg int) bool {
 	if s.Pet.HP <= 0 {
 		s.Pet.HP = 0
 		s.Pet.alive = false
-		s.diedAt = time.Now()
+		s.diedAt = gameclock.Now()
 		s.Pet = nil
 		return true
 	}

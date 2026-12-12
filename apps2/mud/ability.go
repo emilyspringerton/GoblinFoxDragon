@@ -30,6 +30,8 @@ package main
 import (
 	"fmt"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // AbilityKind (§3's own three real targeting buckets, named as a real enum rather than left as
@@ -155,10 +157,10 @@ func spellDisplayName(spell string) string {
 // resolving. Does NOT touch/extend lastActionAt (the universal lockout) -- that is a separate,
 // already-independent timer per its own doc comment.
 func (p *player) checkNotCasting() bool {
-	if p.castingSpell == "" || !time.Now().Before(p.castingCompletesAt) {
+	if p.castingSpell == "" || !gameclock.Now().Before(p.castingCompletesAt) {
 		return true
 	}
-	remaining := time.Until(p.castingCompletesAt)
+	remaining := gameclock.Until(p.castingCompletesAt)
 	p.sendf("You are already casting %s. (%s remaining)", spellDisplayName(p.castingSpell), remaining.Round(100*time.Millisecond))
 	p.prompt()
 	return false
@@ -176,10 +178,10 @@ func (p *player) checkNotCasting() bool {
 // checks a second time for this slice.
 func castPreflight(p *player, spell, targetName string) (ok bool, failMsg string) {
 	if e, isKit := kitByID[spell]; isKit && e.Kind == kitSpell {
-		if msg := druFormBlock(p, e, time.Now()); msg != "" {
+		if msg := druFormBlock(p, e, gameclock.Now()); msg != "" {
 			return false, msg
 		}
-		if mp := druMPCost(p, e, time.Now()); mp > 0 && p.mp < mp {
+		if mp := druMPCost(p, e, gameclock.Now()); mp > 0 && p.mp < mp {
 			return false, fmt.Sprintf("Not enough MP. (need %d, have %d)", mp, p.mp)
 		}
 		if (e.Target == tgtEnemy || e.Target == tgtArea) && p.combat.TargetMobID == "" {
@@ -225,7 +227,7 @@ func beginCast(p *player, spell, targetName string, castTime time.Duration) {
 	}
 	castTime = fastCastTime(p, castTime)
 	p.castingSpell = spell
-	p.castingCompletesAt = time.Now().Add(castTime)
+	p.castingCompletesAt = gameclock.Now().Add(castTime)
 	p.sendf("You begin casting %s... (%s)", spellDisplayName(spell), castTime.Round(100*time.Millisecond))
 	p.prompt()
 

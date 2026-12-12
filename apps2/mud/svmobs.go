@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"dragonsnshit/apps2/mud/internal/burrowgen"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/mob"
 )
 
@@ -114,15 +115,15 @@ func svArrive(p *player) {
 	}
 	p.svEpoch++
 	p.svZone = p.zoneID
-	p.svPosAt = time.Now()
+	p.svPosAt = gameclock.Now()
 	p.sendf("SVZONE %d %d %.1f %.1f", p.svEpoch, p.zoneID, gfdToSV(p.pos.X), gfdToSV(p.pos.Z))
 	p.send(svMobsLine(p))
 	p.send(groundDropsLine(p.zoneID)) // grounddrops.go: this zone's drops
 	p.svTgt = svTgtUnsent
 	svSyncTarget(p)
-	p.svPeersLast = svPeersLine(p, time.Now())
-	p.send(p.svPeersLast)             // svpeers.go: the other heroes here
-	svSendActors(p, time.Now(), true) // actor_view.go: this zone's read-only actor snapshot
+	p.svPeersLast = svPeersLine(p, gameclock.Now())
+	p.send(p.svPeersLast)                  // svpeers.go: the other heroes here
+	svSendActors(p, gameclock.Now(), true) // actor_view.go: this zone's read-only actor snapshot
 	// svcraft.go: the old zone's crafting rows must never be clickable in the new one, so the next
 	// snapshot is forced even when the hero can afford exactly the same recipes here.
 	p.svCraftLast, p.svCraftSig, p.svCraftForce = "", 0, p.svCraftOpen
@@ -194,7 +195,7 @@ func svMobsLine(p *player) string {
 
 // svBroadcastMobs sends every SURVIVAL player the snapshot of the zone they are in. Once per tick, gw.mu held.
 func svBroadcastMobs() {
-	now := time.Now()
+	now := gameclock.Now()
 	for _, p := range gw.players {
 		if !p.svSync {
 			continue

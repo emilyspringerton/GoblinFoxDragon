@@ -22,6 +22,7 @@ import (
 
 	"dragonsnshit/apps2/mud/internal/burrowgen"
 	"dragonsnshit/apps2/mud/internal/wmap"
+	"dragonsnshit/server/gameclock"
 )
 
 const svRecastGuard = 250 * time.Millisecond
@@ -89,13 +90,13 @@ func cmdSVTravel(p *player, args []string) {
 	}
 	fight := args[3] == "1" || inCombat(p)
 	c, known := svCrystals[id]
-	if why := svCheck(c, known, float32(x), float32(z), p.flow, time.Since(p.svLastCast), p.homePoint.IsKO, p.svPending); why != "" {
+	if why := svCheck(c, known, float32(x), float32(z), p.flow, gameclock.Since(p.svLastCast), p.homePoint.IsKO, p.svPending); why != "" {
 		p.send("SVTRAVEL NO " + id + " " + why)
 		return
 	}
 	if !fight {
 		p.flow -= c.Cost
-		p.svLastCast = time.Now()
+		p.svLastCast = gameclock.Now()
 		p.send(svOK(c))
 		return
 	}
@@ -106,7 +107,7 @@ func cmdSVTravel(p *player, args []string) {
 		gw.mu.Lock()
 		defer gw.mu.Unlock()
 		p.svPending = false
-		p.svLastCast = time.Now()
+		p.svLastCast = gameclock.Now()
 		if p.homePoint.IsKO {
 			p.send("SVTRAVEL NO " + id + " ko")
 			return

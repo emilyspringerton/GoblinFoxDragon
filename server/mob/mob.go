@@ -26,6 +26,8 @@ import (
 	"hash/fnv"
 	"math"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Pos is a 3-D world position (avoids import cycle with server/system).
@@ -352,7 +354,7 @@ func (reg *Registry) hit(mobID, attackerSlot string, damage int, direct bool) (H
 	// Tag on first damaging hit.
 	if m.TaggerSlot == "" && damage > 0 {
 		m.TaggerSlot = attackerSlot
-		m.TaggedAt = time.Now()
+		m.TaggedAt = gameclock.Now()
 		res.Tagged = true
 	}
 
@@ -364,13 +366,13 @@ func (reg *Registry) hit(mobID, attackerSlot string, damage int, direct bool) (H
 	m.HP -= actual
 	res.Dealt = actual
 	if direct && actual > 0 && m.HP > 0 {
-		res.Woke = m.wake(time.Now())
+		res.Woke = m.wake(gameclock.Now())
 	}
 
 	var events []Event
 	if m.HP <= 0 {
 		m.State = StateDead
-		m.DiedAt = time.Now()
+		m.DiedAt = gameclock.Now()
 		res.Died = true
 		events = append(events, Event{
 			Kind:   EvtMobDied,

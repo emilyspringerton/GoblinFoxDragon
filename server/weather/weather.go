@@ -7,6 +7,8 @@ package weather
 import (
 	"math/rand"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Phase is a weather state.
@@ -60,11 +62,11 @@ type Engine struct {
 // New creates a new Engine starting in Clear weather.
 func New() *Engine {
 	e := &Engine{
-		rng:        rand.New(rand.NewSource(time.Now().UnixNano())),
+		rng:        rand.New(rand.NewSource(time.Now().UnixNano())), // wallclock: RNG seed entropy, not game time
 		phaseIndex: 0,
 		phase:      PhaseClear,
 	}
-	e.scheduleDuration(time.Now())
+	e.scheduleDuration(gameclock.Now())
 	return e
 }
 

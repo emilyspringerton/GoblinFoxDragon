@@ -117,7 +117,7 @@ func (v *Verifier) RefreshKeys() error {
 
 	v.mu.Lock()
 	v.keys = keys
-	v.lastFetch = time.Now()
+	v.lastFetch = time.Now() // wallclock: IDUNA's JWKS cache and token expiry are real time
 	v.mu.Unlock()
 	return nil
 }
@@ -125,7 +125,7 @@ func (v *Verifier) RefreshKeys() error {
 // ensureKeys loads keys if not yet fetched or if stale (>1 hour).
 func (v *Verifier) ensureKeys() error {
 	v.mu.RLock()
-	stale := len(v.keys) == 0 || time.Since(v.lastFetch) > time.Hour
+	stale := len(v.keys) == 0 || time.Since(v.lastFetch) > time.Hour // wallclock: IDUNA's JWKS cache and token expiry are real time
 	v.mu.RUnlock()
 	if !stale {
 		return nil
@@ -157,7 +157,7 @@ func (v *Verifier) Verify(tokenStr string) (*Claims, error) {
 
 	// Check expiry.
 	if exp, ok := raw["exp"].(float64); ok {
-		if time.Now().Unix() > int64(exp) {
+		if time.Now().Unix() > int64(exp) { // wallclock: IDUNA's JWKS cache and token expiry are real time
 			return nil, ErrTokenExpired
 		}
 	}
@@ -203,6 +203,6 @@ func (v *Verifier) Verify(tokenStr string) (*Claims, error) {
 func WithKeys(keys []*ecdsa.PublicKey) *Verifier {
 	v := &Verifier{client: &http.Client{Timeout: 5 * time.Second}}
 	v.keys = keys
-	v.lastFetch = time.Now()
+	v.lastFetch = time.Now() // wallclock: IDUNA's JWKS cache and token expiry are real time
 	return v
 }

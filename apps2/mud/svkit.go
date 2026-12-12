@@ -37,6 +37,7 @@ import (
 	"strings"
 	"time"
 
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/gear"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/mob"
@@ -342,7 +343,7 @@ func cmdSVKit(p *player, now time.Time) {
 	}
 	p.send(svStatsLine(p))
 	p.send(svStatLine(p))
-	p.send(svBuffsLine(p, time.Now()))
+	p.send(svBuffsLine(p, gameclock.Now()))
 }
 
 // svBuffsLine is the hero's buffs and debuffs for Hamr World's buff bar (founder 2026-11-30: "when we cast a bard song it should

@@ -97,7 +97,7 @@ func loadOrGenerateSSHHostKey(path string) (ssh.Signer, error) {
 	}
 	_ = pub // only the private key is persisted; ssh.NewSignerFromKey derives the public half.
 
-	block, err := ssh.MarshalPrivateKey(priv, "gfd-mud ssh host key, generated "+time.Now().UTC().Format("2006-01-02"))
+	block, err := ssh.MarshalPrivateKey(priv, "gfd-mud ssh host key, generated "+time.Now().UTC().Format("2006-01-02")) // wallclock: network: host key date, session idle limits and the per-IP claim rate limit
 	if err != nil {
 		return nil, fmt.Errorf("ssh: marshal new host key: %w", err)
 	}
@@ -134,13 +134,13 @@ type sshConnAdapter struct {
 }
 
 func newSSHConnAdapter(ch ssh.Channel, underlying net.Conn) *sshConnAdapter {
-	return &sshConnAdapter{Channel: ch, underlying: underlying, lastActive: time.Now().UnixNano()}
+	return &sshConnAdapter{Channel: ch, underlying: underlying, lastActive: time.Now().UnixNano()} // wallclock: network: host key date, session idle limits and the per-IP claim rate limit
 }
 
 func (a *sshConnAdapter) Read(p []byte) (int, error) {
 	n, err := a.Channel.Read(p)
 	if n > 0 {
-		atomic.StoreInt64(&a.lastActive, time.Now().UnixNano())
+		atomic.StoreInt64(&a.lastActive, time.Now().UnixNano()) // wallclock: network: host key date, session idle limits and the per-IP claim rate limit
 	}
 	return n, err
 }
@@ -162,7 +162,7 @@ func (a *sshConnAdapter) SetWriteDeadline(t time.Time) error { return nil }
 // (rather than leaking) as soon as `done` closes, which the caller does right after handleConn
 // itself returns for any other reason.
 func sshSessionWatchdog(adapter *sshConnAdapter, done <-chan struct{}) {
-	start := time.Now()
+	start := time.Now() // wallclock: network: host key date, session idle limits and the per-IP claim rate limit
 	ticker := time.NewTicker(sshWatchdogInterval)
 	defer ticker.Stop()
 	for {
@@ -170,13 +170,13 @@ func sshSessionWatchdog(adapter *sshConnAdapter, done <-chan struct{}) {
 		case <-done:
 			return
 		case <-ticker.C:
-			idleFor := time.Since(time.Unix(0, atomic.LoadInt64(&adapter.lastActive)))
+			idleFor := time.Since(time.Unix(0, atomic.LoadInt64(&adapter.lastActive))) // wallclock: network: host key date, session idle limits and the per-IP claim rate limit
 			if idleFor > sshIdleTimeout {
 				log.Printf("[ssh] idle timeout (%s) closing session remote=%s", idleFor.Round(time.Second), adapter.RemoteAddr())
 				_ = adapter.Close()
 				return
 			}
-			if time.Since(start) > sshMaxSessionDur {
+			if time.Since(start) > sshMaxSessionDur { // wallclock: network: host key date, session idle limits and the per-IP claim rate limit
 				log.Printf("[ssh] max session duration reached closing session remote=%s", adapter.RemoteAddr())
 				_ = adapter.Close()
 				return
@@ -322,7 +322,7 @@ var (
 func sshClaimRateLimited(ip string) bool {
 	sshClaimAttemptsMu.Lock()
 	defer sshClaimAttemptsMu.Unlock()
-	now := time.Now()
+	now := time.Now() // wallclock: network: host key date, session idle limits and the per-IP claim rate limit
 	cutoff := now.Add(-time.Hour)
 	kept := sshClaimAttempts[ip][:0]
 	for _, t := range sshClaimAttempts[ip] {

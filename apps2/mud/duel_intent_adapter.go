@@ -1,9 +1,8 @@
 package main
 
 import (
-	"time"
-
 	"dragonsnshit/server/duel"
+	"dragonsnshit/server/gameclock"
 )
 
 // This file is the text-command adapter for the Actor API. Its whole job is to
@@ -12,7 +11,7 @@ import (
 // second validation path here.
 
 func applyDuelIntent(it duel.Intent) duel.IntentResult {
-	return gw.duelMgr.ApplyIntent(it, time.Now())
+	return gw.duelMgr.ApplyIntent(it, gameclock.Now())
 }
 
 func duelIntentText(res duel.IntentResult) string {

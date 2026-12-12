@@ -89,7 +89,7 @@ func randInt64() int64 {
 // timeNowNashorn is the same nanosecond clock the existing world init already uses for its
 // per-run RNG; kept here only so seed minting has a fallback path that is obviously non-zero.
 func timeNowNashorn() int64 {
-	return time.Now().UnixNano()
+	return time.Now().UnixNano() // wallclock: seed entropy, not game time
 }
 
 // guaranteeNonZeroSeed exists so downstream code can assert the stored seed is never 0 at

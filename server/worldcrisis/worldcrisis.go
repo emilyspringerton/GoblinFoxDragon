@@ -16,6 +16,8 @@ import (
 	"errors"
 	"sync"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Phase is a named stage of the World Crisis.
@@ -218,7 +220,7 @@ func (c *Crisis) computeOutcome() Outcome {
 	if c.LeyIntegrity <= 0 {
 		return OutcomeFailure
 	}
-	if !c.concurrentGateMet(time.Now()) {
+	if !c.concurrentGateMet(gameclock.Now()) {
 		return OutcomeFailure
 	}
 	return OutcomeVictory

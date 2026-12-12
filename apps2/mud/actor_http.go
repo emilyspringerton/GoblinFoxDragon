@@ -19,6 +19,7 @@ import (
 
 	"dragonsnshit/server/actor"
 	"dragonsnshit/server/actortransport"
+	"dragonsnshit/server/gameclock"
 )
 
 // zoneActorFacts gathers one zone's facts: every player in it and every mob in
@@ -51,7 +52,7 @@ func actorViewForZone(zone int) (actor.View, bool) {
 	if gw.mobRegs[zone] == nil {
 		return actor.View{}, false
 	}
-	return actor.BuildView(zone, zoneActorFacts(zone, time.Now())), true
+	return actor.BuildView(zone, zoneActorFacts(zone, gameclock.Now())), true
 }
 
 // actorViewSource is the transport's view of this server.

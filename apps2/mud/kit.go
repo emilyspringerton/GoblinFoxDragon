@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"dragonsnshit/server/enmity"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/lineage"
 	"dragonsnshit/server/mob"
@@ -200,7 +201,7 @@ type weaponCoating struct {
 // stolenFrom tracks mobs already stolen from (caller holds gw.mu).
 var stolenFrom = map[string]bool{}
 
-var kitRand = rand.New(rand.NewSource(time.Now().UnixNano()))
+var kitRand = rand.New(rand.NewSource(time.Now().UnixNano())) // wallclock: RNG seed entropy, not game time
 
 func statValue(p *player, stat string) int {
 	s := playerCombatStats(p)
@@ -309,7 +310,7 @@ func runKit(p *player, e *kitEntry, targetName string, viaJA bool) {
 		p.prompt()
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	if msg := druFormBlock(p, e, now); msg != "" {
 		p.send(msg)
 		p.prompt()
@@ -757,7 +758,7 @@ func cmdSpells(p *player) {
 // `recasts` lists job abilities (founder 2026-12-01: "similar to recasts magics should list the magic spells that the player has
 // access too at that level with the job"). `spells` still lists everything, the ones out of reach marked x.
 func cmdMagic(p *player) {
-	now := time.Now()
+	now := gameclock.Now()
 	sub := ""
 	if p.charJob != nil && p.charJob.Sub != "" {
 		sub = "/" + string(p.charJob.Sub)

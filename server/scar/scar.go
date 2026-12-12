@@ -29,6 +29,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Cause is the category of event that wrote the scar.
@@ -102,7 +104,7 @@ func (r *Registry) Append(districtID string, cause Cause, detail string) (Scar, 
 		ID:         fmt.Sprintf("scar-%d", r.seq),
 		DistrictID: districtID,
 		Cause:      cause,
-		At:         time.Now().UTC(),
+		At:         gameclock.Now().UTC(),
 		Detail:     detail,
 	}
 	r.scars = append(r.scars, s)

@@ -18,6 +18,8 @@ import (
 	"sort"
 	"sync"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 const DefaultBranch = "present"
@@ -74,7 +76,7 @@ func NewRegistry() *Registry {
 	r.branches[DefaultBranch] = &Branch{
 		ID:          DefaultBranch,
 		Parent:      "",
-		CreatedAt:   time.Now(),
+		CreatedAt:   gameclock.Now(),
 		Trigger:     "genesis",
 		Description: "The city as it is now.",
 		Districts:   make(map[string]DistrictSnapshot),

@@ -8,6 +8,8 @@ package worldevent
 import (
 	"sync"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // EventType identifies the kind of world event.
@@ -55,7 +57,7 @@ func (r *Registry) Subscribe(h Handler) {
 // Post records and broadcasts a world event.
 func (r *Registry) Post(e Event) {
 	if e.OccurredAt.IsZero() {
-		e.OccurredAt = time.Now().UTC()
+		e.OccurredAt = gameclock.Now().UTC()
 	}
 	r.mu.Lock()
 	r.log = append(r.log, e)

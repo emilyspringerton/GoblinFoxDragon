@@ -16,6 +16,7 @@ import (
 	"math/rand"
 	"time"
 
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/gather"
 	"dragonsnshit/server/lineage"
 )
@@ -34,7 +35,7 @@ var fishSchedule = func(d time.Duration) {
 	time.AfterFunc(d, func() {
 		gw.mu.Lock()
 		defer gw.mu.Unlock()
-		fishTick(time.Now())
+		fishTick(gameclock.Now())
 	})
 }
 

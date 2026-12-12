@@ -48,6 +48,7 @@ import (
 	"dragonsnshit/server/field"
 	"dragonsnshit/server/fieldoffice"
 	"dragonsnshit/server/food"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/gather"
 	"dragonsnshit/server/gear"
 	"dragonsnshit/server/guild"
@@ -169,8 +170,8 @@ func mudGenerateUUIDv4() string {
 	if _, err := crand.Read(b); err != nil {
 		// crypto/rand failing is effectively unrecoverable (no entropy source) -- fall back to a
 		// time-seeded value rather than crashing the whole mud server over one player's ticket.
-		binary.BigEndian.PutUint64(b[0:8], uint64(time.Now().UnixNano()))
-		binary.BigEndian.PutUint64(b[8:16], uint64(time.Now().UnixNano()^0x5DEECE66D))
+		binary.BigEndian.PutUint64(b[0:8], uint64(time.Now().UnixNano()))              // wallclock: entropy fallback for a UUID
+		binary.BigEndian.PutUint64(b[8:16], uint64(time.Now().UnixNano()^0x5DEECE66D)) // wallclock: entropy fallback for a UUID
 	}
 	b[6] = (b[6] & 0x0f) | 0x40 // version 4
 	b[8] = (b[8] & 0x3f) | 0x80 // variant 10
@@ -786,7 +787,7 @@ func initTRAPXCity() {
 	foReg.Add(schoolFO)
 	// Pre-hold apartment FO-1 by the Jiangshi faction.
 	if aptFO, ok := foReg.Get("fo-residential-1"); ok && aptFO != nil {
-		_, _ = aptFO.Claim("jiangshi-crew", time.Now())
+		_, _ = aptFO.Claim("jiangshi-crew", gameclock.Now())
 	}
 
 	// Initialise per-district state for all TYLER/TRAPX scenes (200–207).
@@ -807,7 +808,7 @@ func initTRAPXCity() {
 	}
 
 	// Jiangshi VS0 preset: Detroit Apartment starts with elevated alertness (Jiangshi document everything).
-	watchReg.GetOrCreate("district-residential").AddAlertness(35, time.Now(), "jiangshi_presence")
+	watchReg.GetOrCreate("district-residential").AddAlertness(35, gameclock.Now(), "jiangshi_presence")
 
 	// Seed NPC attention scenes (S130-02): 3 canonical TRAPX NPCs.
 	// sceneID mirrors TRAPX district zone IDs (200-207).
@@ -1073,7 +1074,7 @@ func initWorld() *world {
 		mobRegs:          make(map[int]*mob.Registry),
 		minePoints:       make(map[int][]*gather.MiningPoint),
 		players:          make(map[string]*player),
-		rng:              rand.New(rand.NewSource(time.Now().UnixNano())),
+		rng:              rand.New(rand.NewSource(time.Now().UnixNano())), // wallclock: RNG seed entropy, not game time
 		fieldManuals:     make(map[int]*field.Manual),
 		parties:          make(map[string]*party.Party),
 		playerParty:      make(map[string]string),
@@ -1082,11 +1083,11 @@ func initWorld() *world {
 		mobChains:        make(map[string]*mobChainState),
 		lootPools:        make(map[string]*activeLootPool),
 		playerNation:     make(map[string]conquest.Nation),
-		lastConquestTick: time.Now(),
+		lastConquestTick: gameclock.Now(),
 		bazaars:          make(map[string]map[string]int),
 		bankBySlot:       make(map[string]int),
 		weatherByZone:    map[int]string{0: "Clear", 1: "Clear", 2: "Clear", 3: "Clear", 4: "Clear"},
-		lastWeatherTick:  time.Now(),
+		lastWeatherTick:  gameclock.Now(),
 		weatherEngine:    weather.New(),
 		duelMgr:          duel.NewManager(),
 		mobEnmity:        make(map[string]*enmity.Table),
@@ -1143,7 +1144,7 @@ func initWorld() *world {
 	}
 
 	// Campaign Battle: starts at next Monday 00:00 UTC, 24h cycle (S126-14).
-	campaignStart := nextWeeklyReset(time.Now().UTC())
+	campaignStart := nextWeeklyReset(gameclock.Now().UTC())
 	w.campaignBattle = campaign.NewBattle(campaignStart, campaign.DefaultCycleDuration)
 	for _, cn := range campaign.DefaultNodes() {
 		w.campaignBattle.AddNode(cn)
@@ -1924,8 +1925,8 @@ func gameLoop() {
 		tickAll()
 		svBroadcastMobs()
 		svBroadcastRosters()
-		groundDropsExpire(time.Now())
-		fishTick(time.Now())
+		groundDropsExpire(gameclock.Now())
+		fishTick(gameclock.Now())
 		gw.mu.Unlock()
 	}
 }
@@ -1942,7 +1943,7 @@ const crisisCooldown = 20 * time.Minute
 const dungeonZoneBase = 208
 
 func tickAll() {
-	now := time.Now()
+	now := gameclock.Now()
 	dt := tickRate.Seconds()
 
 	evictIdleHeadlessSessions(now) // HEADLESS_SESSION_NORTHSTAR.md M4 -- see its own doc comment
@@ -2694,14 +2695,14 @@ func broadcastMobEvent(zoneID int, ev mob.Event) {
 					p.prompt()
 					continue
 				}
-				dmg = druIncoming(p, dmg, time.Now()) // Druid: Barkskin
+				dmg = druIncoming(p, dmg, gameclock.Now()) // Druid: Barkskin
 				p.hp -= dmg
 				critTag := ""
 				if isCrit {
 					critTag = " Critical hit!"
 				}
 				if p.hp > 0 {
-					druAfterStruck(p, ev.MobID, dmg, time.Now()) // Druid: Thorns, Avatar reflect, Philosopher's Seed
+					druAfterStruck(p, ev.MobID, dmg, gameclock.Now()) // Druid: Thorns, Avatar reflect, Philosopher's Seed
 				}
 				if p.hp <= 0 {
 					p.hp = 0
@@ -2709,7 +2710,7 @@ func broadcastMobEvent(zoneID int, ev mob.Event) {
 					knockOut(p)
 				} else {
 					p.sendf("\r\n[!] %s hits you for %d damage!%s HP: %d/%d", ev.MobID, dmg, critTag, p.hp, p.maxHP)
-					mobSpellcast(p, ev.MobID, time.Now())
+					mobSpellcast(p, ev.MobID, gameclock.Now())
 					p.prompt()
 				}
 			}
@@ -2920,7 +2921,7 @@ func handle(p *player, line string) {
 			cmdExamine(p, args[0])
 		}
 	case "roll", "random":
-		cmdRoll(p, time.Now())
+		cmdRoll(p, gameclock.Now())
 	case "say", "'":
 		msg := strings.Join(args, " ")
 		if cmd == "'" {
@@ -3020,9 +3021,9 @@ func handle(p *player, line string) {
 	case "svtravel":
 		cmdSVTravel(p, args)
 	case "svpos":
-		cmdSVPos(p, args, time.Now())
+		cmdSVPos(p, args, gameclock.Now())
 	case "svkit":
-		cmdSVKit(p, time.Now())
+		cmdSVKit(p, gameclock.Now())
 	case "svnear":
 		cmdSVNear(p)
 	case "svroster":
@@ -3872,12 +3873,12 @@ func cmdLook(p *player) {
 	if sm, ok := zoneSmell[p.zoneID]; ok {
 		p.sendf("You smell: %s", sm)
 	}
-	if sky := skyAt(p.zoneID, time.Now()); sky.Element != weather.None {
+	if sky := skyAt(p.zoneID, gameclock.Now()); sky.Element != weather.None {
 		p.sendf("The sky: %s.", skyString(sky))
 	}
 
 	// Field manual active?
-	if m, ok := gw.fieldManuals[p.zoneID]; ok && m != nil && m.Active(time.Now()) {
+	if m, ok := gw.fieldManuals[p.zoneID]; ok && m != nil && m.Active(gameclock.Now()) {
 		p.sendf("  [!] %s active — XP +%d%%", m.Name, m.BonusPct)
 	}
 
@@ -4022,7 +4023,7 @@ func cmdBattlegrounds(p *player) {
 	p.send("Your persistent character stays here; Battlegrounds runs as its own REDGARDEN match on your own machine.")
 	p.sendf("Run this from your REDGARDEN client to join: red_garden_arena --queue %s --matchmaker-port %d --ticket %s",
 		matchmakerHost, redgardenMatchmakerPort, ticket.Ticket)
-	p.sendf("This ticket expires in %d seconds.", ticket.ExpiresAt-time.Now().Unix())
+	p.sendf("This ticket expires in %d seconds.", ticket.ExpiresAt-time.Now().Unix()) // wallclock: the ticket's expiry is set by the outside REDGARDEN matchmaker
 }
 
 func cmdAttack(p *player, target string) {
@@ -4126,7 +4127,7 @@ func cmdWS(p *player, overrideName string) {
 	// Skillchain detection: check if prior WS on this mob is within the chain window.
 	chainBonus := 0
 	chainName := ""
-	now := time.Now()
+	now := gameclock.Now()
 	if prev, exists := gw.mobChains[mobID]; exists && prev.Slot != p.slot {
 		elapsed := now.Sub(prev.At)
 		if result, formed := skillchain.Chain(prev.Attrs, ws.Attrs, elapsed, skillchain.DefaultChainWindow); formed {
@@ -4283,7 +4284,7 @@ func cmdMine(p *player) {
 	p.sendf("  (Mining skill: %.1f)", p.miningSkill)
 	// Crisis: gathering contributes to Ritual objective.
 	if y.ItemID != "" {
-		if err2 := gw.wcrisis.CompleteObjective(worldcrisis.ObjectiveRitual, 5, time.Now()); err2 == nil {
+		if err2 := gw.wcrisis.CompleteObjective(worldcrisis.ObjectiveRitual, 5, gameclock.Now()); err2 == nil {
 			p.sendf("[Crisis] Gathering stabilizes the ley lines. (Ritual +5 LEY)")
 		}
 	}
@@ -4316,7 +4317,7 @@ func cmdStatus(p *player) {
 	p.sendf("  TP:           %d / 300  (WS at 100 — %s [%s])", p.tp.Current, p.wsSkill, strings.Join(wsAttrs, ", "))
 	p.sendf("  Mining skill: %.1f / %.0f", p.miningSkill, gather.SkillCap)
 	p.sendf("  Fishing skill: %.1f / %.0f", p.fishingSkill, gather.SkillCap)
-	if p.foodEffect != nil && p.foodEffect.IsActive(time.Now()) {
+	if p.foodEffect != nil && p.foodEffect.IsActive(gameclock.Now()) {
 		p.sendf("  Food buff:    %s (%s)", p.foodEffect.Food.Name, foodStatSummary(p.foodEffect.Food))
 	}
 	p.sendf("  Haste:        %d%%", hasteTotal(p))
@@ -4348,7 +4349,7 @@ func cmdStatus(p *player) {
 				pt.Size(), party.MaxPartySize, chain.Count, chain.Count*party.ChainBonusPerKill)
 		}
 	}
-	if m, ok := gw.fieldManuals[p.zoneID]; ok && m != nil && m.Active(time.Now()) {
+	if m, ok := gw.fieldManuals[p.zoneID]; ok && m != nil && m.Active(gameclock.Now()) {
 		p.sendf("  Field Manual: %s (+%d%% XP active)", m.Name, m.BonusPct)
 	}
 	p.prompt()
@@ -4472,7 +4473,7 @@ func cmdFactionWar(p *player) {
 	}
 	p.send("\r\n=== TRAPX Active Faction Wars ===")
 	for _, w := range wars {
-		remaining := w.EndsAt.Sub(time.Now().UTC())
+		remaining := w.EndsAt.Sub(gameclock.Now().UTC())
 		if remaining < 0 {
 			remaining = 0
 		}
@@ -5132,7 +5133,7 @@ func cmdMap(p *player) {
 			explored = "✓"
 		}
 		manualStr := ""
-		if m, ok := gw.fieldManuals[id]; ok && m != nil && m.Active(time.Now()) {
+		if m, ok := gw.fieldManuals[id]; ok && m != nil && m.Active(gameclock.Now()) {
 			manualStr = fmt.Sprintf(" [+%d%%XP]", m.BonusPct)
 		}
 		p.sendf("%s %s [%d] %-12s  %d mob(s)  %d player(s)%s", marker, explored, id, z.Name, mobCount, count, manualStr)
@@ -5189,7 +5190,7 @@ func cmdMinePoints(p *player) {
 	p.prompt()
 }
 
-func cmdFish(p *player) { cmdFishAt(p, time.Now()) } // fishing.go: the cast, the bite, the skill-up chance
+func cmdFish(p *player) { cmdFishAt(p, gameclock.Now()) } // fishing.go: the cast, the bite, the skill-up chance
 
 func cmdFishPoints(p *player) {
 	pts := gw.fishPts[p.zoneID]
@@ -5367,7 +5368,7 @@ func weaponDelayFor(p *player) int {
 }
 
 func cmdFoodBuff(p *player) {
-	now := time.Now()
+	now := gameclock.Now()
 	if p.foodEffect == nil || !p.foodEffect.IsActive(now) {
 		p.send("You have no active food buff.")
 		p.prompt()
@@ -5715,7 +5716,7 @@ func cmdReadManual(p *player) {
 		p.send("You are KO'd.")
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	var m *field.Manual
 	switch p.zoneID {
 	case 0:
@@ -6869,12 +6870,12 @@ const universalLockout = 1 * time.Second
 // Being told "still recovering" does NOT reset the caller's own timer -- only a check that finds
 // the window already elapsed advances it, so spamming during lockout can't perpetually extend it.
 func (p *player) checkUniversalLockout() bool {
-	if remaining := universalLockout - time.Since(p.lastActionAt); remaining > 0 {
+	if remaining := universalLockout - gameclock.Since(p.lastActionAt); remaining > 0 {
 		p.sendf("You are still recovering. (%s)", remaining.Round(100*time.Millisecond))
 		p.prompt()
 		return false
 	}
-	p.lastActionAt = time.Now()
+	p.lastActionAt = gameclock.Now()
 	return true
 }
 
@@ -6890,12 +6891,12 @@ func cmdJA(p *player, abilityID string) {
 		return
 	}
 	// druid.go: Attune needs a tree, Tree Form needs an attunement, form abilities need their form -- refused before the recast is spent
-	if msg := druBlockJA(p, abilityID, kitTargetOverride, time.Now()); msg != "" {
+	if msg := druBlockJA(p, abilityID, kitTargetOverride, gameclock.Now()); msg != "" {
 		p.send(msg)
 		p.prompt()
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	err := p.recastTracker.Use(abilityID, now, p.charXP.Level)
 	switch err {
 	case nil:
@@ -7079,7 +7080,7 @@ func cmdSummonAvatar(p *player, abilityID string) {
 		return
 	}
 
-	now := time.Now()
+	now := gameclock.Now()
 	applyDebuff := func(kind status.Kind) string {
 		result := opp.statFX.Apply(status.Effect{Kind: kind, Potency: 10, ExpiresAt: now.Add(30 * time.Second)})
 		if result == status.ApplyRejected {
@@ -7112,7 +7113,7 @@ func cmdSummonAvatar(p *player, abilityID string) {
 }
 
 func cmdRecasts(p *player) {
-	now := time.Now()
+	now := gameclock.Now()
 	abilities := abilitiesFor(p)
 	if len(abilities) == 0 {
 		p.sendf("No abilities registered for job %s.", p.jobID)
@@ -7273,7 +7274,7 @@ func castNow(p *player, spell string, targetName string) {
 	const mpCostInvis = 50
 	const mpCostSneak = 50
 	const duration = 60 * time.Second
-	now := time.Now()
+	now := gameclock.Now()
 	switch spell {
 	case "invisible", "invis":
 		if p.mp < mpCostInvis {
@@ -7576,7 +7577,7 @@ func cmdCastPaladinMagic(p *player, spell string) {
 		p.prompt()
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	switch spell {
 	case "flash":
 		const flashCost = 40
@@ -7807,7 +7808,7 @@ func cmdNinjutsu(p *player, spell string) {
 		dmg = m.HP
 	}
 	m.HP -= dmg
-	now := time.Now()
+	now := gameclock.Now()
 	p.sendf("%s: %d %s damage. (mob HP: %d/%d  MP: %d)", def.Name, dmg, def.Element, m.HP, m.MaxHP, p.mp)
 	if m.HP <= 0 {
 		m.State = mob.StateDead
@@ -7843,7 +7844,7 @@ func cmdCastDarkMagic(p *player, spell string) {
 		p.prompt()
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	switch spell {
 	case "drain":
 		const drainCost = 50
@@ -8046,7 +8047,7 @@ func cmdCastBardSong(p *player, song string) {
 		return
 	}
 	p.mp -= def.MPCost
-	now := time.Now()
+	now := gameclock.Now()
 	expires := now.Add(3 * time.Minute)
 	count := 0
 	for _, other := range gw.players {
@@ -8086,7 +8087,7 @@ func cmdAssassinVenom(p *player) {
 		p.prompt()
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	hitCount := 0
 	for _, mobID := range reg.All() {
 		m, ok := reg.Get(mobID)
@@ -8122,7 +8123,7 @@ func cmdAssassinVenom(p *player) {
 // job ability instead of a song. No MP cost, matching every other real self-buff JA in this
 // file (chakra/boost/convert all have none).
 func cmdAssassinSiphon(p *player) {
-	expires := time.Now().Add(3 * time.Minute)
+	expires := gameclock.Now().Add(3 * time.Minute)
 	count := 0
 	for _, other := range gw.players {
 		if other.zoneID != p.zoneID {
@@ -8244,7 +8245,7 @@ func cmdCastBlackMagic(p *player, spell string) {
 		p.prompt()
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	p.sendf("%s: %d %s damage on %s. (mob HP: %d/%d  MP: %d)",
 		def.Element, res.Dealt, def.Element, m.Kind, m.HP, m.MaxHP, p.mp)
 	if res.Died {
@@ -8527,7 +8528,7 @@ func cmdCrisis(p *player) {
 		p.sendf("  Outcome:       %s", st.Outcome)
 	}
 	if !st.PhaseDeadline.IsZero() {
-		remaining := time.Until(st.PhaseDeadline).Round(time.Second)
+		remaining := gameclock.Until(st.PhaseDeadline).Round(time.Second)
 		if remaining > 0 {
 			p.sendf("  Phase ends in: %s", remaining)
 		}
@@ -9046,7 +9047,7 @@ func runHeadlessCommand(characterID, line string) (string, error) {
 	gw.mu.Lock()
 	p, err := getOrCreateHeadlessPlayer(characterID)
 	if err == nil {
-		p.headlessLastActive = time.Now() // see this field's own doc comment -- feeds evictIdleHeadlessSessions
+		p.headlessLastActive = gameclock.Now() // see this field's own doc comment -- feeds evictIdleHeadlessSessions
 	}
 	gw.mu.Unlock()
 	if err != nil {
@@ -9571,7 +9572,7 @@ func cmdFOClaim(p *player, foID string) {
 		p.prompt()
 		return
 	}
-	r, err := fo.Claim(p.name, time.Now())
+	r, err := fo.Claim(p.name, gameclock.Now())
 	if err != nil {
 		p.sendf("[FO] %s: %v", foID, err)
 		p.prompt()
@@ -9593,7 +9594,7 @@ func cmdFOContest(p *player, foID string) {
 		p.prompt()
 		return
 	}
-	r, err := fo.Contest(p.name, time.Now(), false)
+	r, err := fo.Contest(p.name, gameclock.Now(), false)
 	if err != nil {
 		p.sendf("[FO] %s: %v", foID, err)
 		p.prompt()
@@ -9618,7 +9619,7 @@ func cmdFOStatus(p *player, foID string) {
 	}
 	p.sendf("%s | Attention: %.0f/1000", fo.Summary(), attn)
 	if fo.Phase == fieldoffice.PhaseContested {
-		p.sendf("  Contest window closes in: %s", fo.ContestTimeRemaining(time.Now()))
+		p.sendf("  Contest window closes in: %s", fo.ContestTimeRemaining(gameclock.Now()))
 	}
 	p.prompt()
 }
@@ -9658,7 +9659,7 @@ func cmdK9Deploy(p *player, mode string) {
 	}
 	for _, d := range p.k9Swarm.Dogs {
 		if d.IsAlive() {
-			d.SetMode(m, time.Now())
+			d.SetMode(m, gameclock.Now())
 		}
 	}
 	p.sendf("[K9] All active dogs set to %s mode.", k9.ModeName(m))
@@ -9690,7 +9691,7 @@ func cmdK9Swarm(p *player, countStr string) {
 	}
 	p.sendf("[K9] Deployed %d dog(s). Active swarm: %d dogs.", added, p.k9Swarm.ActiveCount())
 	// Raise Tech Pressure.
-	now := time.Now()
+	now := gameclock.Now()
 	for i := 0; i < added; i++ {
 		techClock.AddDogDeploy(now)
 	}
@@ -9851,8 +9852,8 @@ func cmdBroadcast(p *player, msg string) {
 		op.prompt()
 	}
 	// Raise attention and watcher alertness in the commercial district.
-	attnReg.GetOrCreate("fo-commercial").Add(50, time.Now(), "broadcast:"+p.name)
-	watchReg.GetOrCreate("district-commercial").AddAlertness(10, time.Now(), "broadcast:"+p.name)
+	attnReg.GetOrCreate("fo-commercial").Add(50, gameclock.Now(), "broadcast:"+p.name)
+	watchReg.GetOrCreate("district-commercial").AddAlertness(10, gameclock.Now(), "broadcast:"+p.name)
 }
 
 // cmdEnforcement shows the enforcement level and effects for a district.
@@ -9884,7 +9885,7 @@ func cmdTakeControl(p *player) {
 	p.zoneID = 200
 	cmdLook(p)
 	// Jiangshi documentary crew observes your entry: alertness spike.
-	watchReg.GetOrCreate("district-residential").AddAlertness(15, time.Now(), "takecontrol:"+p.name)
+	watchReg.GetOrCreate("district-residential").AddAlertness(15, gameclock.Now(), "takecontrol:"+p.name)
 	p.send("\r\n[JIANGSHI] Documentary crew begins filming your entry. Alertness rises.")
 	p.prompt()
 }
@@ -9929,7 +9930,7 @@ const phoneBottom = "╚══════════════════�
 // Tabs: 1=FO STATUS, 2=CITY HEAT, 3=RECEIPTS, 4=CREW, 5=CAST STREAM
 func cmdPhone(p *player, tab string) {
 	// Phone contributes to Watcher alertness (documenting yourself documents yourself).
-	watchReg.GetOrCreate(districtIDForZone(p.zoneID)).AddAlertness(2, time.Now(), "phone:"+p.name)
+	watchReg.GetOrCreate(districtIDForZone(p.zoneID)).AddAlertness(2, gameclock.Now(), "phone:"+p.name)
 
 	header := func(title string) {
 		p.send(phoneBorder)
@@ -10128,7 +10129,7 @@ func cmdCAST(p *player, docID string) {
 	p.send(doc.Body)
 	p.send("─────────────────────────────────────────────────────────────")
 	// File an archive entry receipt.
-	cityLedger.Append(ledger.VerbTYLERArchiveEntry, "district-cairngorms", p.name, doc.ID, fmt.Sprintf("title=%q", doc.Title), time.Now())
+	cityLedger.Append(ledger.VerbTYLERArchiveEntry, "district-cairngorms", p.name, doc.ID, fmt.Sprintf("title=%q", doc.Title), gameclock.Now())
 	p.prompt()
 }
 
@@ -10284,7 +10285,7 @@ func main() {
 
 	gw = initWorld()
 	initTRAPXCity()
-	hnmInit(time.Now()) // spawn the 24-hour end-game mobs whose timers have run out
+	hnmInit(gameclock.Now()) // spawn the 24-hour end-game mobs whose timers have run out
 
 	go gameLoop()
 	go svPeersLoop() // svpeers.go: the other heroes, 4 times a second, to SURVIVAL clients

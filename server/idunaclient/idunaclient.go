@@ -91,7 +91,7 @@ const jwtRefreshMargin = 60 * time.Second
 func (c *Client) ensureToken() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.jwt != "" && time.Now().Before(c.jwtExpiry.Add(-jwtRefreshMargin)) {
+	if c.jwt != "" && time.Now().Before(c.jwtExpiry.Add(-jwtRefreshMargin)) { // wallclock: IDUNA's JWT expiry is real time
 		return nil
 	}
 	if c.agentName == "" || c.agentSecret == "" {
@@ -116,7 +116,7 @@ func (c *Client) ensureToken() error {
 		return fmt.Errorf("idunaclient: agent login decode: %w", err)
 	}
 	c.jwt = res.AccessToken
-	c.jwtExpiry = time.Now().Add(time.Duration(res.ExpiresIn) * time.Second)
+	c.jwtExpiry = time.Now().Add(time.Duration(res.ExpiresIn) * time.Second) // wallclock: IDUNA's JWT expiry is real time
 	return nil
 }
 

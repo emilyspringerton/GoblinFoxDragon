@@ -8,6 +8,8 @@ package duel
 import (
 	"errors"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Phase is the lifecycle state of a duel.
@@ -156,7 +158,7 @@ func (m *Manager) ReportHP(st *State, challHP, defHP int) (winner string, done b
 	finished, err := m.transition(st, transitionInput{
 		transition:   TransitionHP,
 		actor:        SystemActor,
-		now:          time.Now(),
+		now:          gameclock.Now(),
 		challengerHP: challHP,
 		defenderHP:   defHP,
 	})

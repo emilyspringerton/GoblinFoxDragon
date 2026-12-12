@@ -14,6 +14,8 @@ import (
 	"math/rand"
 	"sync"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Phase is the lifecycle state of a faction war.
@@ -60,8 +62,8 @@ func NewEngine(districtIDs []string) *Engine {
 		wars:      make(map[string]*War),
 		lastCycle: make(map[string]time.Time),
 		districts: districtIDs,
-		rng:       rand.New(rand.NewSource(time.Now().UnixNano())),
-		clock:     func() time.Time { return time.Now().UTC() },
+		rng:       rand.New(rand.NewSource(time.Now().UnixNano())), // wallclock: RNG seed entropy, not game time
+		clock:     func() time.Time { return gameclock.Now().UTC() },
 	}
 }
 

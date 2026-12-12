@@ -47,6 +47,7 @@ import (
 	"strings"
 	"time"
 
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/job"
 	"dragonsnshit/server/mob"
 	"dragonsnshit/server/status"
@@ -419,7 +420,7 @@ func castTimeForPlayer(p *player, spell string) time.Duration {
 	if !ok || e.Kind != kitSpell || !isDruidEntry(e) {
 		return t
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	if strings.HasPrefix(e.ID, "rejuvenation") && druFormOn(p, druTree, now) {
 		return 0
 	}
@@ -616,7 +617,7 @@ func druHexMirror(p *player, mobID string, dealt int, reg *mob.Registry, now tim
 
 // druGearStats adds the forms and the druid's party buffs to the gear stat map every combat formula already reads.
 func druGearStats(p *player, g map[string]int) {
-	now := time.Now()
+	now := gameclock.Now()
 	lvl := druLevel(p)
 	if p.dru.form == druTree {
 		def := 30 + lvl

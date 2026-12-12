@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"dragonsnshit/server/craft"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/lineage"
 	"dragonsnshit/server/weather"
 )
@@ -89,7 +90,7 @@ var itemAliases = map[string]string{
 }
 
 func cmdRecipes(p *player, args []string) {
-	now := time.Now()
+	now := gameclock.Now()
 	env := craftEnvAt(p.zoneID, now)
 	if len(args) == 0 {
 		p.send("\r\n=== Guilds ===")
@@ -181,7 +182,7 @@ func cmdRecipeDetail(p *player, id string) {
 		p.prompt()
 		return
 	}
-	env := craftEnvAt(p.zoneID, time.Now())
+	env := craftEnvAt(p.zoneID, gameclock.Now())
 	lvl, _ := p.craftSkill.Level(r.CraftType)
 	align, notes := craft.Alignment(r.Crystal, env)
 	p.sendf("\r\n=== %s ===", recipeLabel(r))
@@ -231,7 +232,7 @@ func cmdCraftSkills(p *player) {
 }
 
 func cmdTime(p *player) {
-	now := time.Now()
+	now := gameclock.Now()
 	env := craftEnvAt(p.zoneID, now)
 	p.sendf("\r\n=== Time & Sky ===")
 	p.sendf("  Today is %s. The day turns in %s.", weather.DayName(env.Day), weather.NextDayChange(now).Sub(now).Round(time.Minute))
@@ -314,7 +315,7 @@ func removeItems(p *player, items map[string]int) {
 }
 
 func synthesizeOnce(p *player, r craft.Recipe) {
-	now := time.Now()
+	now := gameclock.Now()
 	env := craftEnvAt(p.zoneID, now)
 	skill, _ := p.craftSkill.Level(r.CraftType)
 	cause := "craft:" + r.ID

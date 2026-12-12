@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"dragonsnshit/server/food"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/mob"
 	"dragonsnshit/server/status"
 )
@@ -101,7 +102,7 @@ func cmdEat(p *player, itemID string) {
 		p.prompt()
 		return
 	}
-	now := time.Now()
+	now := gameclock.Now()
 	effect, err := gw.foodReg.Eat(f.ID, now)
 	if err != nil {
 		p.sendf("You can't eat that (%v).", err)
@@ -121,7 +122,7 @@ func cmdEat(p *player, itemID string) {
 
 // activeFood is the food buff if it is still running.
 func activeFood(p *player) *food.Food {
-	if p.foodEffect != nil && p.foodEffect.IsActive(time.Now()) {
+	if p.foodEffect != nil && p.foodEffect.IsActive(gameclock.Now()) {
 		f := p.foodEffect.Food
 		return &f
 	}

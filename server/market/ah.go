@@ -43,6 +43,8 @@ import (
 	"fmt"
 	"sort"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Category classifies items for AH browse navigation (mirrors FFXI categories).
@@ -192,7 +194,7 @@ func (ah *AuctionHouse) List(sellerID, itemID, itemName string, cat Category, pr
 		Price:    price,
 		Qty:      qty,
 		SellerID: sellerID,
-		ListedAt: time.Now(),
+		ListedAt: gameclock.Now(),
 	}
 	ah.listings[l.ID] = &l
 	return l, nil
@@ -227,7 +229,7 @@ func (ah *AuctionHouse) Buy(buyerID, itemID string) (SaleRecord, error) {
 		Qty:       cheapest.Qty,
 		SellerID:  cheapest.SellerID,
 		BuyerID:   buyerID,
-		SoldAt:    time.Now(),
+		SoldAt:    gameclock.Now(),
 	}
 	ah.appendHistory(rec)
 	return rec, nil

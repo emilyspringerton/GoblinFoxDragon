@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/mob"
 )
 
@@ -160,7 +161,7 @@ func hnmKilled(d *hnmDef, killer string, now time.Time) {
 }
 
 func cmdHNM(p *player) {
-	now := time.Now()
+	now := gameclock.Now()
 	p.send("\r\n=== Notorious monsters (24 hour respawn) ===")
 	defs := append([]hnmDef(nil), hnmDefs...)
 	sort.Slice(defs, func(i, j int) bool { return defs[i].Level < defs[j].Level })
@@ -170,7 +171,7 @@ func cmdHNM(p *player) {
 		if !hnmAlive(d) {
 			rec := mudHNM.get(d.ID)
 			if rec.SpawnAt > now.Unix() {
-				left := time.Until(time.Unix(rec.SpawnAt, 0)).Round(time.Minute)
+				left := gameclock.Until(time.Unix(rec.SpawnAt, 0)).Round(time.Minute)
 				status = fmt.Sprintf("respawns in about %s", left)
 			} else {
 				status = "stirring..."
