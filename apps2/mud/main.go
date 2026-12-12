@@ -1312,6 +1312,12 @@ func initWorld() *world {
 		spawnInto(room.ZoneID, mob.DungeonRoomSpawns(room.ZoneID))
 	}
 
+	// Every zone the exits table names is a zone. The Tyler districts (200-207, S123-01) and the
+	// Protocol Wall's way into them (18 east) were in exits but never registered, so walking one
+	// nil-dereferenced the missing zone in cmdGo -- a panic nothing recovers, which took the whole
+	// server down. Any such zone is registered here, empty (no mobs yet), under its zoneDesc name.
+	registerExitZones(w)
+
 	w.minePoints[0] = gather.MeadowMiningPoints()
 	w.minePoints[3] = gather.SwampMiningPoints()
 
@@ -3950,6 +3956,13 @@ func cmdGo(p *player, dir string) {
 		return
 	}
 
+	destZone, ok := gw.zoneMgr.Get(dest)
+	if !ok { // initWorld registers every exit's zone; refuse rather than crash if one is ever missing
+		p.sendf("The way %s is closed.", dir)
+		p.prompt()
+		return
+	}
+
 	oldZone := p.zoneID
 	p.combat.TargetMobID = ""
 	broadcastZoneNoLock(oldZone, fmt.Sprintf("%s leaves heading %s.", p.name, dir), p.slot)
@@ -3958,7 +3971,6 @@ func cmdGo(p *player, dir string) {
 	p.zoneID = dest
 	p.atlas.Visit(dest) // cartography: mark zone discovered
 
-	destZone, _ := gw.zoneMgr.Get(dest)
 	from := p.pos
 	p.pos = mob.Pos{X: destZone.SpawnX, Y: destZone.SpawnY, Z: destZone.SpawnZ}
 	if side := svCompassSide(dir); p.svSync && side > 0 {
