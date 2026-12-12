@@ -1320,6 +1320,8 @@ func initWorld() *world {
 
 	w.foodReg = food.NewRegistry(append(food.StandardFoods(), loreFoods...))
 
+	// Duel results go to the per-character ladder (duel_ladder.go), which survives restarts and reconnects.
+	w.duelMgr.OnResult = onDuelResult
 	return w
 }
 
@@ -2065,7 +2067,15 @@ func tickAll() {
 						if winner == opp.slot {
 							winName, loseName = opp.name, p.name
 						}
-						broadcastZoneNoLock(p.zoneID, fmt.Sprintf("[Duel] %s defeats %s! (+%d rating)", winName, loseName, duel.WinRating), "")
+						res := takeDuelResult(activeDuel)
+						broadcastZoneNoLock(p.zoneID, fmt.Sprintf("[Duel] %s defeats %s! %s", winName, loseName, res.ratingNote(true)), "")
+						if res.Rated {
+							loserP := opp
+							if winner == opp.slot {
+								loserP = p
+							}
+							loserP.sendf("\r\n[Duel] You lost. %s", res.ratingNote(false))
+						}
 						// Restore both players to 1 HP (non-lethal duel).
 						if p.hp < 1 {
 							p.hp = 1
@@ -3598,29 +3608,53 @@ func cmdDuelForfeit(p *player) {
 	}
 	winner := gw.players[res.State.Winner]
 	loser := p
+	if res.State.Winner == "" { // withdrew a challenge that was never accepted
+		p.send("You withdraw your duel challenge.")
+		p.prompt()
+		return
+	}
+	result := takeDuelResult(res.State)
 	if winner != nil {
-		winner.sendf("\r\n%s forfeited. You win! (+%d rating)", loser.name, duel.WinRating)
+		winner.sendf("\r\n%s forfeited. You win! %s", loser.name, result.ratingNote(true))
 		winner.prompt()
 	}
-	p.sendf("You forfeit the duel. (-0 rating)")
+	p.sendf("You forfeit the duel. %s", result.ratingNote(false))
 	p.prompt()
 }
 
 func cmdLeaderboard(p *player) {
-	top := gw.duelMgr.TopN(10)
+	top := mudDuelLadder.top(10)
 	if len(top) == 0 {
-		p.send("No duel records yet.")
+		p.send("No rated duels yet.")
 		p.prompt()
 		return
 	}
-	p.send("\r\n=== Duel Leaderboard ===")
-	for i, slot := range top {
-		name := slot
-		if op, ok := gw.players[slot]; ok {
-			name = op.name
+	online := map[string]bool{}
+	for slot, id := range gw.charIDBySlot {
+		if _, ok := gw.players[slot]; ok {
+			online[id] = true
 		}
-		p.sendf("  %2d. %-16s  rating: %d", i+1, name, gw.duelMgr.Rating(slot))
 	}
+	p.send("\r\n=== Duel Leaderboard ===")
+	for i, id := range top {
+		r := mudDuelLadder.get(id)
+		mark := ""
+		if online[id] {
+			mark = " *"
+		}
+		p.sendf("  %2d. %-16s  rating: %4d  %3d-%-3d%s", i+1, r.Name, r.Rating, r.Wins, r.Losses, mark)
+	}
+	if id := gw.charIDBySlot[p.slot]; id != "" {
+		r := mudDuelLadder.get(id)
+		if rank := mudDuelLadder.rank(id); rank > 0 {
+			p.sendf("  You: #%d, rating %d, %d-%d.", rank, r.Rating, r.Wins, r.Losses)
+		} else {
+			p.sendf("  You: unranked (rating %d until your first rated duel).", r.Rating)
+		}
+	} else {
+		p.send("  Guests are not ranked: duels need a saved character to count.")
+	}
+	p.send("  (* online)")
 	p.prompt()
 }
 

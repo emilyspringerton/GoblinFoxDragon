@@ -15,7 +15,9 @@ func withTrainingMode(t *testing.T) string {
 	t.Helper()
 	oldChar, oldPID, oldQuest, oldHNM, oldVitals := mudCharCache, mudPlayerIDCache, mudQuestStore, mudHNM, mudVitalsStore
 	oldLedger, oldSeed, oldSSH, oldIduna, oldTraining := ledgerPath, worldSeedPath, sshHostKeyPath, newIdunaClient, trainingMode
+	oldLadder := mudDuelLadder
 	t.Cleanup(func() {
+		mudDuelLadder = oldLadder
 		mudCharCache, mudPlayerIDCache, mudQuestStore, mudHNM, mudVitalsStore = oldChar, oldPID, oldQuest, oldHNM, oldVitals
 		ledgerPath, worldSeedPath, sshHostKeyPath, newIdunaClient, trainingMode = oldLedger, oldSeed, oldSSH, oldIduna, oldTraining
 	})
@@ -46,13 +48,13 @@ func TestTrainingModeKeepsEveryStoreOutOfLiveState(t *testing.T) {
 	for name, path := range map[string]string{
 		"chars": mudCharCache.path, "player ids": mudPlayerIDCache.path, "quests": mudQuestStore.path,
 		"hnm": mudHNM.path, "vitals": mudVitalsStore.path, "ledger": ledgerPath, "world seed": worldSeedPath,
-		"ssh host key": sshHostKeyPath,
+		"ssh host key": sshHostKeyPath, "duel ladder": mudDuelLadder.path,
 	} {
 		if filepath.Dir(path) != dir {
 			t.Errorf("%s store at %s, want inside the training dir %s", name, path, dir)
 		}
 	}
-	if len(mudCharCache.data) != 0 || len(mudHNM.data) != 0 || len(mudVitalsStore.data) != 0 {
+	if len(mudCharCache.data) != 0 || len(mudHNM.data) != 0 || len(mudVitalsStore.data) != 0 || len(mudDuelLadder.data) != 0 {
 		t.Errorf("training stores are not empty")
 	}
 	if !trainingMode || !newIdunaClient().IsTraining() {

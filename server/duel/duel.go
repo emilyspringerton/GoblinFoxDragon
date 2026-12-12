@@ -61,8 +61,15 @@ type Manager struct {
 	pending map[string]*State
 	// active: slot → *State (both challenger and defender map to the same *State)
 	active map[string]*State
-	// Ratings: slot → duel rating (starts at 1000 implicitly)
+	// Ratings: slot → duel rating (starts at 1000 implicitly). Session-scoped: a
+	// reconnect gets a new slot. The persistent, per-character ladder is the
+	// host's job, fed by OnResult.
 	Ratings map[string]int
+	// OnResult, when set, is called once for every duel that ends with a winner
+	// (an HP loss or a forfeit), after Winner/Loser/EndReason are set. Cancelled
+	// and expired challenges do not call it. It runs on the caller's goroutine,
+	// under whatever lock the caller holds.
+	OnResult func(st *State)
 }
 
 // NewManager creates an empty Manager.

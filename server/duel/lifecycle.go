@@ -244,6 +244,9 @@ func (m *Manager) endLocked(st *State, winner string, reason EndReason, now time
 	}
 	delete(m.active, st.Challenger)
 	delete(m.active, st.Defender)
+	if winner != "" && m.OnResult != nil {
+		m.OnResult(st)
+	}
 }
 
 // OutcomeFor returns the terminal result for one participant. A non-participant,

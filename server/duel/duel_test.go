@@ -208,3 +208,36 @@ func TestExpirePending(t *testing.T) {
 		t.Error("alice should not be in duel after expiry")
 	}
 }
+
+// OnResult fires once per decisive duel (forfeit or HP), never for a cancelled
+// or expired challenge, and sees the finished state.
+func TestOnResultFiresOncePerDecisiveDuel(t *testing.T) {
+	m := NewManager()
+	var got []*State
+	m.OnResult = func(st *State) { got = append(got, st) }
+	now := time.Now()
+
+	_ = m.Challenge("a", "b", now)
+	_, _ = m.Accept("b", now)
+	_, _ = m.Forfeit("a", now)
+	if len(got) != 1 || got[0].Winner != "b" || got[0].Loser != "a" || got[0].Phase != PhaseDone {
+		t.Fatalf("forfeit results = %+v", got)
+	}
+
+	_ = m.Challenge("c", "d", now)
+	st, _ := m.Accept("d", now)
+	if _, done := m.ReportHP(st, 50, 0); !done {
+		t.Fatal("HP loss did not end the duel")
+	}
+	if len(got) != 2 || got[1].Winner != "c" {
+		t.Fatalf("HP result = %+v", got)
+	}
+
+	_ = m.Challenge("e", "f", now)
+	m.ExpirePending(now.Add(2 * ChallengeTimeout))
+	_ = m.Challenge("g", "h", now)
+	_, _ = m.Forfeit("g", now) // withdrawing a pending challenge
+	if len(got) != 2 {
+		t.Fatalf("cancelled/expired challenges reported results: %d", len(got))
+	}
+}
