@@ -244,7 +244,8 @@ types, and their own treasure pool — data-driven and expanding.
 duel <player>           — challenge another player to a duel (no death, no XP loss)
 duel-accept / duel-forfeit
 leaderboard / lb        — top duelists: Elo rating (start 1500, K 32) and win-loss per character, kept in var/mud-duels.json
-                          across restarts and reconnects (guest duels are unrated)
+                          across restarts and reconnects. Unrated (with the reason shown): guests, duels
+                          under 10 s, a 4th duel between the same two within 24 h, an idle fighter (2 min)
 who                     — who's online
 say <text> / tell <name> <text> / yell <text>  — chat
 sethome / home          — set/return to your Home Point when KO'd (8% XP penalty on death)

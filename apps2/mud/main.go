@@ -919,6 +919,9 @@ type player struct {
 	// Zero value (time.Time{}) means "never acted" -- time.Since of that is enormous, so a
 	// brand-new player's very first action is never blocked by it.
 	lastActionAt time.Time
+	// lastInputAt is when this session last sent any input (handle). A duel where a fighter has sent
+	// nothing for duelIdleWindow before it ends is unrated (duel_ladder.go).
+	lastInputAt time.Time
 	// pityOwnHit/pityOwnCrit/pityAvoidHit/pityAvoidCrit (JOB_SPELL_SYSTEM_NORTHSTAR.md §5, combat
 	// formula overhaul) back combat_formula.go's own pityRoll -- real per-player marble-bag+
 	// pity state (server/rng.MarbleBagPick's own [2]int pity slice), one pair per real binary
@@ -2810,6 +2813,7 @@ func guestGate(p *player, cmd, line string) bool {
 
 func handle(p *player, line string) {
 	line = strings.TrimSpace(line)
+	p.lastInputAt = gameclock.Now() // duel_ladder.go's idle rule: any input at all counts as present
 	if line == "" {
 		p.prompt()
 		return

@@ -6,9 +6,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	combatTp "dragonsnshit/server/combat"
 	"dragonsnshit/server/duel"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/mob"
 	status "dragonsnshit/server/status"
 	"dragonsnshit/server/xp"
@@ -32,9 +34,15 @@ func (lp ladderPlayer) text() string {
 	return lp.out.String()
 }
 
+// ladderClock is the game clock the ladder tests run on; installLadderWorld installs it once per test.
+var ladderClock *gameclock.Manual
+
 // installLadderWorld builds a duel world whose ladder lives in a temp file, wired the way initWorld wires it.
 func installLadderWorld(t *testing.T, path string) {
 	t.Helper()
+	if ladderClock == nil || gameclock.Get() != gameclock.Clock(ladderClock) {
+		ladderClock = useManualClock(t, time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC))
+	}
 	oldW, oldLadder := gw, mudDuelLadder
 	t.Cleanup(func() { gw, mudDuelLadder = oldW, oldLadder })
 	mudDuelLadder = newDuelLadderStore(path)
@@ -49,14 +57,23 @@ func join(lp ladderPlayer, charID string) {
 	}
 }
 
+// forfeitDuel plays a duel that counts: both fighters are present, it lasts `length`, then the challenger
+// forfeits. Afterwards the clock moves on an hour so the next duel starts fresh.
 func forfeitDuel(t *testing.T, challenger, defender ladderPlayer) {
+	playDuel(t, challenger, defender, 30*time.Second)
+}
+
+func playDuel(t *testing.T, challenger, defender ladderPlayer, length time.Duration) {
 	t.Helper()
 	cmdDuelChallenge(challenger.player, defender.name)
 	cmdDuelAccept(defender.player)
 	if gw.duelMgr.ActiveDuel(challenger.slot) == nil {
 		t.Fatalf("duel %s vs %s did not start", challenger.name, defender.name)
 	}
+	ladderClock.Advance(length)
+	challenger.lastInputAt, defender.lastInputAt = gameclock.Now(), gameclock.Now()
 	cmdDuelForfeit(challenger.player)
+	ladderClock.Advance(time.Hour)
 }
 
 // The plan's blocker: ratings must survive a restart and a reconnect, because they belong to the character,
@@ -134,5 +151,56 @@ func TestGuestDuelsAreUnratedAndWithdrawIsNotAForfeit(t *testing.T) {
 func TestInitWorldWiresTheDuelLadder(t *testing.T) {
 	if w := initWorld(); w.duelMgr.OnResult == nil {
 		t.Fatal("initWorld does not connect duel results to the per-character ladder")
+	}
+}
+
+func TestDuelAntiAbuseRules(t *testing.T) {
+	installLadderWorld(t, filepath.Join(t.TempDir(), "mud-duels.json"))
+	alice, bob := ladderTestPlayer("s1", "Alice"), ladderTestPlayer("s2", "Bob")
+	join(alice, "char-alice")
+	join(bob, "char-bob")
+
+	// An instant forfeit is unrated.
+	playDuel(t, alice, bob, 3*time.Second)
+	if !strings.Contains(bob.text(), "unrated: the duel lasted under 10 seconds") || len(mudDuelLadder.data) != 0 {
+		t.Fatalf("short duel: %q %+v", bob.text(), mudDuelLadder.data)
+	}
+
+	// An idle fighter: nothing typed for over two minutes before the end.
+	cmdDuelChallenge(alice.player, "Bob")
+	cmdDuelAccept(bob.player)
+	alice.lastInputAt = gameclock.Now()
+	bob.lastInputAt = gameclock.Now().Add(-5 * time.Minute)
+	ladderClock.Advance(time.Minute)
+	alice.lastInputAt = gameclock.Now()
+	cmdDuelForfeit(alice.player)
+	if !strings.Contains(alice.text(), "unrated: Bob was idle") || len(mudDuelLadder.data) != 0 {
+		t.Fatalf("idle duel: %q", alice.text())
+	}
+	ladderClock.Advance(time.Hour)
+
+	// The pair limit: three rated duels a day between the same two, the fourth is unrated.
+	for i := 0; i < 3; i++ {
+		forfeitDuel(t, alice, bob)
+	}
+	if r := mudDuelLadder.get("char-bob"); r.Wins != 3 {
+		t.Fatalf("bob after 3 rated duels = %+v", r)
+	}
+	forfeitDuel(t, alice, bob)
+	if r := mudDuelLadder.get("char-bob"); r.Wins != 3 || !strings.Contains(bob.text(), "already had 3 rated duels") {
+		t.Fatalf("4th duel was rated: %+v", r)
+	}
+	// The limit survives a restart, and expires after the window.
+	installLadderWorld(t, mudDuelLadder.path)
+	join(alice, "char-alice")
+	join(bob, "char-bob")
+	forfeitDuel(t, alice, bob)
+	if r := mudDuelLadder.get("char-bob"); r.Wins != 3 {
+		t.Fatalf("pair limit forgotten across a restart: %+v", r)
+	}
+	ladderClock.Advance(24 * time.Hour)
+	forfeitDuel(t, alice, bob)
+	if r := mudDuelLadder.get("char-bob"); r.Wins != 4 {
+		t.Fatalf("pair limit did not expire: %+v", r)
 	}
 }

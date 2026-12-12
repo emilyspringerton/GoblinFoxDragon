@@ -10,7 +10,12 @@ package main
 // directory.
 //
 // A duel where either side has no character_id (a guest) is unrated: there is nothing durable to hang a rating
-// on. Ratings are Elo (duel.EloWin: K 32, start 1500), the bot training league's formula and scale, so beating
+// on. Anti-abuse (plan 14b step 6) leaves a duel unrated, and says why, when it lasted under duelMinLength from
+// accept to end (an instant forfeit), when the same two characters already had duelPairLimit rated duels within
+// duelPairWindow (farming each other), or when a fighter sent no input at all for duelIdleWindow before the end
+// (an AFK punching bag; auto-attack would otherwise win or lose for them). "Headless" is not a rule by itself:
+// the browser Town GUI is a headless session, so it would unrate most web players; registered league bots get
+// their own flag with the bot ladder (plan section 14). Ratings are Elo (duel.EloWin: K 32, start 1500), the bot training league's formula and scale, so beating
 // a stronger player pays more and trained bots can later sit on the same ladder.
 
 import (
@@ -29,6 +34,14 @@ import (
 // duelStartRating is every character's rating before its first rated duel.
 const duelStartRating = duel.EloStart
 
+// Anti-abuse limits.
+const (
+	duelMinLength  = 10 * time.Second
+	duelPairLimit  = 3
+	duelPairWindow = 24 * time.Hour
+	duelIdleWindow = 2 * time.Minute
+)
+
 // duelRecord is one character's ladder entry.
 type duelRecord struct {
 	Name     string    `json:"name"` // last name seen, for the leaderboard while the character is offline
@@ -41,6 +54,7 @@ type duelRecord struct {
 // duelResult is what one finished duel did to the ladder.
 type duelResult struct {
 	Rated                     bool
+	Unrated                   string // why not, when !Rated
 	WinnerDelta, LoserDelta   int
 	WinnerRating, LoserRating int
 	WinnerCharID, LoserCharID string
@@ -50,21 +64,61 @@ type duelLadderStore struct {
 	path string
 	mu   sync.Mutex
 	data map[string]duelRecord
+	// pairs: pairKey -> when each rated duel between those two characters ended (pruned to duelPairWindow).
+	pairs map[string][]time.Time
 	// results remembers the outcome of each recently finished duel for the messages that announce it.
 	results map[*duel.State]duelResult
 }
 
 var mudDuelLadder = newDuelLadderStore("var/mud-duels.json")
 
+// duelLadderFile is the on-disk shape.
+type duelLadderFile struct {
+	Players map[string]duelRecord  `json:"players"`
+	Pairs   map[string][]time.Time `json:"pairs"`
+}
+
 func newDuelLadderStore(path string) *duelLadderStore {
-	s := &duelLadderStore{path: path, data: map[string]duelRecord{}, results: map[*duel.State]duelResult{}}
+	s := &duelLadderStore{path: path, results: map[*duel.State]duelResult{}}
 	if raw, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(raw, &s.data)
+		var f duelLadderFile
+		if json.Unmarshal(raw, &f) == nil && f.Players != nil {
+			s.data, s.pairs = f.Players, f.Pairs
+		} else {
+			_ = json.Unmarshal(raw, &s.data) // the first format: a bare players map
+		}
 	}
 	if s.data == nil {
 		s.data = map[string]duelRecord{}
 	}
+	if s.pairs == nil {
+		s.pairs = map[string][]time.Time{}
+	}
 	return s
+}
+
+func pairKey(a, b string) string {
+	if a > b {
+		a, b = b, a
+	}
+	return a + "|" + b
+}
+
+// recentPairDuels prunes and counts the rated duels between a and b within duelPairWindow of now. Caller holds mu.
+func (s *duelLadderStore) recentPairDuels(a, b string, now time.Time) int {
+	k := pairKey(a, b)
+	kept := s.pairs[k][:0]
+	for _, t := range s.pairs[k] {
+		if now.Sub(t) < duelPairWindow {
+			kept = append(kept, t)
+		}
+	}
+	if len(kept) == 0 {
+		delete(s.pairs, k)
+	} else {
+		s.pairs[k] = kept
+	}
+	return len(kept)
 }
 
 // get returns a character's record; one that never dueled is at the start rating.
@@ -77,13 +131,20 @@ func (s *duelLadderStore) get(charID string) duelRecord {
 	return duelRecord{Rating: duelStartRating}
 }
 
-// record applies one decisive duel between two characters and saves the file. An empty id on either side
-// leaves the ladder alone and returns an unrated result.
+// record applies one decisive duel between two characters and saves the file. An empty id on either side,
+// or a pair already at its limit, leaves the ladder alone and returns an unrated result.
 func (s *duelLadderStore) record(winnerID, winnerName, loserID, loserName string, now time.Time) duelResult {
 	if winnerID == "" || loserID == "" || winnerID == loserID {
-		return duelResult{WinnerCharID: winnerID, LoserCharID: loserID}
+		return duelResult{Unrated: "both fighters need a saved character", WinnerCharID: winnerID, LoserCharID: loserID}
 	}
 	s.mu.Lock()
+	if s.recentPairDuels(winnerID, loserID, now) >= duelPairLimit {
+		s.mu.Unlock()
+		return duelResult{Unrated: fmt.Sprintf("you two already had %d rated duels in the last %d hours", duelPairLimit, int(duelPairWindow/time.Hour)),
+			WinnerCharID: winnerID, LoserCharID: loserID}
+	}
+	k := pairKey(winnerID, loserID)
+	s.pairs[k] = append(s.pairs[k], now)
 	w, ok := s.data[winnerID]
 	if !ok {
 		w.Rating = duelStartRating
@@ -110,7 +171,7 @@ func (s *duelLadderStore) record(winnerID, winnerName, loserID, loserName string
 
 func (s *duelLadderStore) save() error {
 	s.mu.Lock()
-	raw, err := json.MarshalIndent(s.data, "", "  ")
+	raw, err := json.MarshalIndent(duelLadderFile{Players: s.data, Pairs: s.pairs}, "", "  ")
 	s.mu.Unlock()
 	if err != nil {
 		return err
@@ -168,13 +229,35 @@ func onDuelResult(st *duel.State) {
 		}
 		return slot
 	}
-	res := mudDuelLadder.record(gw.charIDBySlot[st.Winner], name(st.Winner), gw.charIDBySlot[st.Loser], name(st.Loser), gameclock.Now())
+	var res duelResult
+	if why := duelUnratedReason(st); why != "" {
+		res = duelResult{Unrated: why, WinnerCharID: gw.charIDBySlot[st.Winner], LoserCharID: gw.charIDBySlot[st.Loser]}
+	} else {
+		res = mudDuelLadder.record(gw.charIDBySlot[st.Winner], name(st.Winner), gw.charIDBySlot[st.Loser], name(st.Loser), gameclock.Now())
+	}
 	mudDuelLadder.mu.Lock()
 	if len(mudDuelLadder.results) > 256 { // results nobody announced (e.g. a duel ended through the Actor API)
 		mudDuelLadder.results = map[*duel.State]duelResult{}
 	}
 	mudDuelLadder.results[st] = res
 	mudDuelLadder.mu.Unlock()
+}
+
+// duelUnratedReason applies the per-duel anti-abuse rules (the pair limit lives in record, which owns the history).
+func duelUnratedReason(st *duel.State) string {
+	if st.StartedAt.IsZero() || st.EndedAt.Sub(st.StartedAt) < duelMinLength {
+		return fmt.Sprintf("the duel lasted under %d seconds", int(duelMinLength/time.Second))
+	}
+	for _, slot := range []string{st.Winner, st.Loser} {
+		p, ok := gw.players[slot]
+		if !ok {
+			continue
+		}
+		if p.lastInputAt.IsZero() || st.EndedAt.Sub(p.lastInputAt) > duelIdleWindow {
+			return fmt.Sprintf("%s was idle", p.name)
+		}
+	}
+	return ""
 }
 
 // takeDuelResult returns (and forgets) the ladder outcome of a finished duel.
@@ -189,7 +272,7 @@ func takeDuelResult(st *duel.State) duelResult {
 // ratingNote is the "(+25 rating, now 1025)" suffix for one side of a finished duel.
 func (r duelResult) ratingNote(winner bool) string {
 	if !r.Rated {
-		return "(unrated: both fighters need a saved character)"
+		return "(unrated: " + r.Unrated + ")"
 	}
 	if winner {
 		return fmt.Sprintf("(%+d rating, now %d)", r.WinnerDelta, r.WinnerRating)
