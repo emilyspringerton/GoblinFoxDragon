@@ -79,5 +79,55 @@ class GfdEnvTest(unittest.TestCase):
         self.assertEqual(gfd_env.race_result(v, dict(v), both_done=True), 2)
 
 
+def _state(**kv):
+    obs = [0.0] * gfd_env.OBS_DIM
+    obs[gfd_env.O["hp"]] = 1.0
+    for k, v in kv.items():
+        obs[gfd_env.O[k]] = v
+    return obs
+
+
+def _mask(*legal):
+    m = [False] * gfd_env.N_ACTIONS
+    for a in legal:
+        m[a] = True
+    return m
+
+
+class PolicyTest(unittest.TestCase):
+    """The scripted opponents, on hand-built observations (no server)."""
+
+    def test_heuristic_only_fights_the_duel_it_is_in(self):
+        h = gfd_env.HeuristicPolicy()
+        legal = _mask(gfd_env.WAIT, gfd_env.ATTACK_NEAREST, gfd_env.REST)
+        self.assertEqual(h(_state(in_duel=1, mobs_in_zone=1), legal), gfd_env.WAIT)
+        self.assertEqual(h(_state(in_duel=1), _mask(gfd_env.WAIT, gfd_env.WEAPON_SKILL)), gfd_env.WEAPON_SKILL)
+        self.assertEqual(h(_state(mobs_in_zone=1), legal), gfd_env.ATTACK_NEAREST)
+
+    def test_heuristic_never_challenges(self):
+        legal = _mask(gfd_env.WAIT, gfd_env.CHALLENGE)
+        self.assertNotEqual(gfd_env.HeuristicPolicy()(_state(other_player_hp=1.0), legal), gfd_env.CHALLENGE)
+
+    def test_duelist_challenges_only_when_both_are_healthy_and_free(self):
+        d = gfd_env.DuelistPolicy()
+        legal = _mask(gfd_env.WAIT, gfd_env.CHALLENGE, gfd_env.ATTACK_NEAREST)
+        self.assertEqual(d(_state(other_player_hp=1.0), legal), gfd_env.CHALLENGE)
+        self.assertNotEqual(d(_state(hp=0.5, other_player_hp=1.0), legal), gfd_env.CHALLENGE)
+        self.assertNotEqual(d(_state(other_player_hp=0.3), legal), gfd_env.CHALLENGE)
+        self.assertNotEqual(d(_state(other_player_hp=1.0, has_target=1), legal), gfd_env.CHALLENGE)
+
+    def test_mixed_heuristic_is_seeded_and_uses_both(self):
+        picks = []
+        for seed in (1, 1):
+            m = gfd_env.MixedHeuristic(seed=seed)
+            run = []
+            for _ in range(40):
+                m.reset()
+                run.append(type(m.current).__name__)
+            picks.append(run)
+        self.assertEqual(picks[0], picks[1])
+        self.assertEqual(set(picks[0]), {"HeuristicPolicy", "DuelistPolicy"})
+
+
 if __name__ == "__main__":
     unittest.main()

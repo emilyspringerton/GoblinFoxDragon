@@ -87,7 +87,7 @@ class GfdRaceEnv(_Base):
 
     def __init__(self, host="127.0.0.1", api_port=7171, opp_policy=None, name="trainee", max_steps=MAX_STEPS, ticks=TICKS):
         self.client = StepClient(host, api_port)
-        self.opp_policy = opp_policy or HeuristicPolicy()
+        self.opp_policy = opp_policy or MixedHeuristic()
         self.name, self.max_steps, self.ticks = name, max_steps, ticks
         self.me = self.opp = None
         self.view = self.opp_view = None
@@ -173,7 +173,8 @@ class RandomPolicy:
 
 class HeuristicPolicy:
     """The league's heuristic slot and the baseline MAIN is scored against: farm the nearest mob, weapon-skill when the TP is there,
-    rest when hurt, go home when KO'd, take a duel when one is offered and HP is high (it never challenges), and when there is
+    rest when hurt, go home when KO'd, take a duel when one is offered and HP is high (it never challenges) and, in a duel, only
+    fight the duel; when there is
     nothing to fight, wander through a random exit."""
 
     def __init__(self, seed=0):
@@ -185,6 +186,8 @@ class HeuristicPolicy:
             return HOME
         if mask[ACCEPT] and hp > 0.7:
             return ACCEPT
+        if obs[O["in_duel"]] == 1:  # the duel swings on its own; a mob fight now would only hand the other player free hits
+            return WEAPON_SKILL if mask[WEAPON_SKILL] else WAIT
         if mask[WEAPON_SKILL]:
             return WEAPON_SKILL
         if hp < 0.4 and mask[STOP]:
@@ -204,6 +207,32 @@ class HeuristicPolicy:
         if mask[REST]:
             return REST
         return WAIT
+
+
+class DuelistPolicy(HeuristicPolicy):
+    """The farmer, but it also challenges the other player whenever both are healthy and nothing is in a fight: the opponent the
+    learner needs to meet duels at all (the plain heuristic never challenges, so a league of farmers never duels)."""
+
+    def __call__(self, obs, mask):
+        if mask[CHALLENGE] and obs[O["hp"]] > 0.8 and obs[O["other_player_hp"]] > 0.5 and obs[O["has_target"]] == 0:
+            return CHALLENGE
+        return super().__call__(obs, mask)
+
+
+class MixedHeuristic:
+    """The league's heuristic slot: each episode it is the farmer or the duelist, at random (seeded)."""
+
+    def __init__(self, seed=0, duel_share=0.5):
+        self.rng = random.Random(seed)
+        self.duel_share = duel_share
+        self.farmer, self.duelist = HeuristicPolicy(seed), DuelistPolicy(seed + 1)
+        self.current = self.farmer
+
+    def reset(self):
+        self.current = self.duelist if self.rng.random() < self.duel_share else self.farmer
+
+    def __call__(self, obs, mask):
+        return self.current(obs, mask)
 
 
 def play_episodes(env, n, policy):

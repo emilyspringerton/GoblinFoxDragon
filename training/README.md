@@ -7,7 +7,7 @@ server"). The design is D2's (`DEADWEIGHT_2/training`), carried over to a differ
 |---|---|
 | `../apps2/mud/training_step.go` | `POST /api/training/step` on a `--training --fast-forward --lockstep` server: actions in, observations, masks and counters out |
 | `build.sh` | builds `../build/gfd-mud`, the same binary as the live server |
-| `gfd_env.py` | gymnasium env over the training step; `HeuristicPolicy` (the baseline) and `RandomPolicy` |
+| `gfd_env.py` | gymnasium env over the training step; `HeuristicPolicy` (the farmer, and the eval baseline), `DuelistPolicy` (the farmer that also challenges), `MixedHeuristic` (one or the other each episode: the league's heuristic slot) and `RandomPolicy` |
 | `gfd_train.py` | 3-role PFSP league (MAIN / MAIN_EXPLOITER / LEAGUE_EXPLOITER), MaskablePPO, one server per role, `--dry-run` |
 | `rl_league.py` | copied unchanged from DEADWEIGHT_2 (PFSP, Elo, snapshots) |
 | `rl_registry.py` | IDUNA checkpoint registry client, `GAME="gfd"`, agent `GFD-RL`; `LocalRegistry` when no IDUNA is given |
@@ -46,11 +46,14 @@ The servers' output goes to `<league-dir>/server_<api port>.log`.
 - The heuristic beats a random policy in nearly every race.
 - 3 generations of 4,096 PPO steps per role (about 3 minutes): MAIN went from 2/6 to 6/6 races won against the heuristic, reaching
   level 10 every time.
+- IDUNA takes `gfd` checkpoints (`/api/v1/game-checkpoints/gfd`, agent `GFD-RL`, IDUNA@fff38b3), and the Colab worker has a `gfd`
+  adapter (IDUNA@d746bdb): request a `gfd` run in NOCK's Training tab and a Colab worker builds this repo and runs the league.
 
 ## Not yet
 
-- The learned bots do not duel: the heuristic never challenges, so duels are rare in training. A challenging opponent in the pool, or
-  a duel-only task, is the next step.
-- `gfd` in IDUNA's training games and checkpoint registry, and a `gfd` adapter in the Colab worker (`IDUNA/scripts/colab_worker.py`).
+- Whether the bots learn to duel well. The league's heuristic slot is now half farmers, half duelists (who challenge whenever both
+  players are healthy and free), and in a duel the scripted bots only fight the duel. Duelist vs farmer: 20 to 60 duels a race, won
+  and lost on both sides, and the duelist usually loses the race (duels cost time). That gives the learner the trade-off, but no long
+  run has been done yet.
 - Live use: duel opponents and PvP bots loading the active checkpoint, and bots on the duel ladder (plan 14b step 7).
 - The mods rule (plan section 10): the observation, mask and reward are Go and Python, not PARENA mods.

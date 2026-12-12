@@ -87,7 +87,7 @@ def load_policy(path, deterministic=False):
     """policy(obs, mask)->action for a saved checkpoint; the heuristic when there is none (the league's heuristic slot / dry run)."""
     if path and MaskablePPO is not None and os.path.exists(path) and not path.endswith(".json"):
         return model_policy(MaskablePPO.load(path, device="cpu"), deterministic)
-    return gfd_env.HeuristicPolicy()
+    return gfd_env.MixedHeuristic(seed=random.randrange(1 << 30))
 
 
 def pick_opponent(role, league, local_wl, recent_vs_main, rng=None):
