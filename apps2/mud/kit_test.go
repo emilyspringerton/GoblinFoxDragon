@@ -120,6 +120,11 @@ func kitWorld(t *testing.T, jobID string, level int) (*player, *mob.Registry, *b
 	t.Helper()
 	mob.Roll = func() float64 { return 0 }
 	t.Cleanup(func() { mob.Roll = func() float64 { return rand.Float64() } })
+	// kitRand is wall-clock seeded and drives the +-10% damage variance; pin it so damage
+	// ratios (e.g. Solar Flare's +50% vs a DoT target) don't depend on time or test order.
+	oldKitRand := kitRand
+	kitRand = rand.New(rand.NewSource(1))
+	t.Cleanup(func() { kitRand = oldKitRand })
 	reg := mob.New()
 	for i, id := range []string{"a", "b", "c"} {
 		_ = reg.Spawn(mob.Mob{ID: id, Kind: "bog-vole", HP: 5000, MaxHP: 5000, SceneID: 1, Pos: mob.Pos{X: float64(i)}, HomePos: mob.Pos{X: float64(i)},

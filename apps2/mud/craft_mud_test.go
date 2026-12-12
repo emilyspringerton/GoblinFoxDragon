@@ -13,6 +13,7 @@ import (
 	"dragonsnshit/server/food"
 	"dragonsnshit/server/homepoint"
 	"dragonsnshit/server/idunaclient"
+	"dragonsnshit/server/itemdef"
 	"dragonsnshit/server/mob"
 	"dragonsnshit/server/status"
 )
@@ -22,6 +23,11 @@ func craftWorld(t *testing.T) (*player, *bytes.Buffer) {
 	if _, err := craft.LoadRecipesFile("../../data/recipes.json"); err != nil {
 		t.Fatal(err)
 	}
+	// A fresh registry, restored on cleanup: loading data/items.json into the shared global
+	// leaked real item names and weapon stats into every later test (SVBAG names, DRU damage).
+	oldReg := itemdefReg
+	itemdefReg = itemdef.NewRegistry()
+	t.Cleanup(func() { itemdefReg = oldReg })
 	if err := itemdefReg.LoadFile("../../data/items.json"); err != nil {
 		t.Fatal(err)
 	}

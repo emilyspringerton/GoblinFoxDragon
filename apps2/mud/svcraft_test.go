@@ -233,6 +233,10 @@ func TestCraftStats(t *testing.T) {
 // TestCraftElementLegacy: iron-ingot's crystal is an ingredient, not Recipe.Crystal, and it still maps
 // to Earth (3 in craftCrystalElems) instead of "none".
 func TestCraftElementLegacy(t *testing.T) {
+	// copper-ingot lives in data/recipes.json; load it here instead of relying on an earlier test.
+	if _, err := craft.LoadRecipesFile("../../data/recipes.json"); err != nil {
+		t.Fatal(err)
+	}
 	if e := craftElement(craft.IronIngotRecipe()); e != 3 {
 		t.Errorf("iron-ingot element: got %d, want 3 (earth)", e)
 	}
@@ -343,7 +347,9 @@ func mustRecipe(t *testing.T, id string) craft.Recipe {
 func loadCapRecipes(t *testing.T) {
 	t.Helper()
 	rows := make([]string, 0, 70)
+	ids := make([]string, 0, 70)
 	for i := 0; i < 70; i++ {
+		ids = append(ids, fmt.Sprintf("cap-test-%02d", i))
 		rows = append(rows, fmt.Sprintf(
 			`{"id":"cap-test-%02d","name":"Cap Test %02d","craft":"alchemy","difficulty":1,"crystal":"water-crystal","ingredients":{"cap-test-dust":1},"result":"cap-test-%02d"}`,
 			i, i, i))
@@ -351,4 +357,6 @@ func loadCapRecipes(t *testing.T) {
 	if _, err := craft.LoadRecipesJSON([]byte("[" + strings.Join(rows, ",") + "]")); err != nil {
 		t.Fatalf("load cap recipes: %v", err)
 	}
+	// The registry is process-wide: leaving these behind broke the recipe-book test under -shuffle.
+	t.Cleanup(func() { craft.UnregisterRecipes(ids...) })
 }

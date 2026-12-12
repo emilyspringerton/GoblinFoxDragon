@@ -74,6 +74,16 @@ func LoadRecipesJSON(raw []byte) (int, error) {
 	return len(recipes), nil
 }
 
+// UnregisterRecipes removes the given recipe IDs from the registry; unknown IDs are ignored.
+// The registry is process-wide, so tests that register throwaway recipes use this to clean up.
+func UnregisterRecipes(ids ...string) {
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	for _, id := range ids {
+		delete(registry, id)
+	}
+}
+
 // AllRecipes returns every registered recipe sorted by craft, then difficulty, then ID.
 func AllRecipes() []Recipe {
 	registryMu.RLock()
