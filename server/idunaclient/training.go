@@ -62,6 +62,25 @@ func (b *trainingBackend) RoundTrip(req *http.Request) (*http.Response, error) {
 	num := func(k string) float64 { f, _ := in[k].(float64); return f }
 	str := func(k string) string { s, _ := in[k].(string); return s }
 
+	// POST /api/v1/characters and GET /api/v1/characters/by-name/<name>: named characters (the live server's league bots,
+	// apps2/mud/league_bots.go, are made and found by name). The id is derived from the name, so making one twice is one character.
+	if req.Method == http.MethodPost && strings.TrimSuffix(req.URL.Path, "/") == "/api/v1/characters" && str("name") != "" {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		id := "named:" + strings.ToLower(str("name"))
+		ch := b.char(id)
+		ch.Name, ch.PlayerID, ch.JobMain = str("name"), str("player_id"), str("job_main")
+		return reply(req, http.StatusCreated, map[string]any{"character_id": id})
+	}
+	if name, ok := strings.CutPrefix(req.URL.Path, "/api/v1/characters/by-name/"); ok && req.Method == http.MethodGet {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		if ch, found := b.chars["named:"+strings.ToLower(name)]; found {
+			return reply(req, http.StatusOK, ch)
+		}
+		return reply(req, http.StatusNotFound, nil)
+	}
+
 	path := strings.TrimPrefix(req.URL.Path, "/api/v1/characters/")
 	if path == req.URL.Path || path == "" || strings.HasPrefix(path, "by-") {
 		return b.fallback(req)
