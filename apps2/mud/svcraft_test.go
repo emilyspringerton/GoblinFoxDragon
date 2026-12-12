@@ -360,3 +360,36 @@ func loadCapRecipes(t *testing.T) {
 	// The registry is process-wide: leaving these behind broke the recipe-book test under -shuffle.
 	t.Cleanup(func() { craft.UnregisterRecipes(ids...) })
 }
+
+// TestCraftWindowRowCrafts: the id the window sends back (a row of craftRows) is one `craft` accepts, an
+// attempt spends the crystal, and the next tick owes the window a fresh snapshot (founder 2026-12-12: "can
+// we make the craft menu actually craft items").
+func TestCraftWindowRowCrafts(t *testing.T) {
+	p, buf := craftWorld(t)
+	p.inventory["fire-crystal"] = 5
+	p.inventory["copper-ore"] = 8
+	p.svCraftOpen = true
+	rows, _ := craftRows(p)
+	id := ""
+	for _, r := range rows {
+		if r.ID == "copper-ingot" {
+			id = r.ID
+		}
+	}
+	if id == "" {
+		t.Fatal("copper-ingot is not a row")
+	}
+	p.svCraftForce = false
+	cmdCraft(p, id, 1)
+	p.w.Flush()
+	if p.inventory["fire-crystal"] != 4 {
+		t.Errorf("fire crystals after one attempt: got %d, want 4 (the crystal is always spent)\n%s", p.inventory["fire-crystal"], buf.String())
+	}
+	out := buf.String()
+	if !strings.Contains(out, "synthesi") && !strings.Contains(out, "BREAK") {
+		t.Errorf("no synthesis outcome reported:\n%s", out)
+	}
+	if !p.svCraftForce {
+		t.Error("a craft does not force a fresh SVCRAFT snapshot")
+	}
+}
