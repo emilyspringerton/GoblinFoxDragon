@@ -68,7 +68,7 @@ func playDuel(t *testing.T, challenger, defender ladderPlayer, length time.Durat
 	cmdDuelChallenge(challenger.player, defender.name)
 	cmdDuelAccept(defender.player)
 	if gw.duelMgr.ActiveDuel(challenger.slot) == nil {
-		t.Fatalf("duel %s vs %s did not start", challenger.name, defender.name)
+		t.Fatalf("duel %s vs %s did not start:\n%s\n%s", challenger.name, defender.name, challenger.text(), defender.text())
 	}
 	ladderClock.Advance(length)
 	challenger.lastInputAt, defender.lastInputAt = gameclock.Now(), gameclock.Now()
@@ -246,7 +246,11 @@ func TestDuelSeasonsResetAndArchive(t *testing.T) {
 		}
 	}
 
-	// A January duel starts from 1500 again: an even match, +16.
+	// A January duel starts from 1500 again: an even match, +16. The viewer session (a second "Bob") leaves first: with two
+	// players named Bob online, `duel Bob` picks one in map order, and half the time the challenge went to the viewer, so Bob
+	// had nothing to accept (this test flaked the GFD deploy gate).
+	delete(gw.players, viewer.slot)
+	delete(gw.charIDBySlot, viewer.slot)
 	forfeitDuel(t, alice, bob)
 	if r := mudDuelLadder.getSeason("char-bob"); r.Rating != 1516 || r.Wins != 1 {
 		t.Fatalf("january season record = %+v, want 1516 1-0", r)
