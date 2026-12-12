@@ -48,6 +48,11 @@ The servers' output goes to `<league-dir>/server_<api port>.log`.
   level 10 every time.
 - IDUNA takes `gfd` checkpoints (`/api/v1/game-checkpoints/gfd`, agent `GFD-RL`, IDUNA@fff38b3), and the Colab worker has a `gfd`
   adapter (IDUNA@d746bdb): request a `gfd` run in NOCK's Training tab and a Colab worker builds this repo and runs the league.
+- End to end on 2026-12-12, against a local IDUNA built from IDUNA@2011299 (scratch database, the real Back Office login, a real
+  training token minted through NOCK's API): a queued `gfd` run was claimed by `colab_worker.py`, which fetched this repo at 237fc13,
+  built it and ran 3 generations. IDUNA recorded the run as succeeded and holds 9 checkpoints (3 roles × 3 generations, each a real
+  PPO model zip with Elo, generation and `colab-job-1`), all logged against the token. A second run, with no local league data,
+  resumed all three roles from the registry at generation 3 and finished generation 4. Not yet done on Colab itself or the live IDUNA.
 
 ## Not yet
 
