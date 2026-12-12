@@ -1921,6 +1921,9 @@ func knockOut(p *player) {
 // ── game loop (1 Hz) ─────────────────────────────────────────────────────────
 
 func gameLoop() {
+	if lockstep {
+		return // training_step.go: the game advances only on POST /api/training/step
+	}
 	if ffClock != nil {
 		fastForwardLoop() // training.go: one tick per loop, as fast as allowed
 		return
@@ -9879,6 +9882,7 @@ func startWorldEventAPI(port int) {
 	// than fixed here -- building real JWT verification into apps2/mud would be a separate,
 	// larger piece of work (this process has never verified an incoming token, only ever issued
 	// outbound agent calls to IDUNA).
+	mux.HandleFunc("/api/training/step", trainingStepHandler) // training_step.go; 404 unless --training
 	mux.HandleFunc("/api/town/command", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -9933,7 +9937,15 @@ func main() {
 	training := flag.Bool("training", false, "training server: empty world, in-memory IDUNA, var/ stores in a scratch dir, no chat bridge/SSH/browser listener (training.go)")
 	fastForward := flag.Bool("fast-forward", false, "run the game loop one tick per loop as fast as the CPU allows, on its own game clock (training.go)")
 	ffTPS := flag.Int("ff-tps", 0, "with --fast-forward: at most this many ticks per real second (0 = unlimited)")
+	lockstepFlag := flag.Bool("lockstep", false, "with --training --fast-forward: no free-running loop; the game advances only on POST /api/training/step (training_step.go)")
 	flag.Parse()
+	if *lockstepFlag {
+		if !*training || !*fastForward {
+			fmt.Println("--lockstep needs --training and --fast-forward")
+			os.Exit(2)
+		}
+		lockstep = true
+	}
 
 	if *training {
 		dir, err := enterTrainingMode("")
