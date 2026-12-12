@@ -69,19 +69,19 @@ func TestDuelRatingsSurviveRestartAndReconnect(t *testing.T) {
 	join(bob, "char-bob")
 
 	forfeitDuel(t, alice, bob)
-	if !strings.Contains(bob.text(), "You win! (+25 rating, now 1025)") {
+	if !strings.Contains(bob.text(), "You win! (+16 rating, now 1516)") {
 		t.Fatalf("winner message: %q", bob.text())
 	}
-	if !strings.Contains(alice.text(), "(-10 rating, now 990)") {
+	if !strings.Contains(alice.text(), "(-16 rating, now 1484)") {
 		t.Fatalf("loser message: %q", alice.text())
 	}
 
 	// Restart: a fresh world and a fresh store read from the same file.
 	installLadderWorld(t, path)
-	if r := mudDuelLadder.get("char-bob"); r.Rating != 1025 || r.Wins != 1 || r.Name != "Bob" {
+	if r := mudDuelLadder.get("char-bob"); r.Rating != 1516 || r.Wins != 1 || r.Name != "Bob" {
 		t.Fatalf("bob after restart = %+v", r)
 	}
-	if r := mudDuelLadder.get("char-alice"); r.Rating != 990 || r.Losses != 1 {
+	if r := mudDuelLadder.get("char-alice"); r.Rating != 1484 || r.Losses != 1 {
 		t.Fatalf("alice after restart = %+v", r)
 	}
 
@@ -90,15 +90,15 @@ func TestDuelRatingsSurviveRestartAndReconnect(t *testing.T) {
 	join(alice2, "char-alice")
 	join(bob2, "char-bob")
 	forfeitDuel(t, alice2, bob2)
-	if r := mudDuelLadder.get("char-bob"); r.Rating != 1050 || r.Wins != 2 {
-		t.Fatalf("bob after reconnect = %+v, want 1050 and 2 wins", r)
+	if r := mudDuelLadder.get("char-bob"); r.Rating != 1531 || r.Wins != 2 {
+		t.Fatalf("bob after reconnect = %+v, want 1531 (1516 + 15 for beating a 1484) and 2 wins", r)
 	}
 
 	viewer := ladderTestPlayer("s3", "Carol")
 	join(viewer, "char-carol")
 	cmdLeaderboard(viewer.player)
 	board := viewer.text()
-	for _, want := range []string{"Bob", "1050", "2-0", "Alice", "980", "0-2", "You: unranked (rating 1000"} {
+	for _, want := range []string{"Bob", "1531", "2-0", "Alice", "1469", "0-2", "You: unranked (rating 1500"} {
 		if !strings.Contains(board, want) {
 			t.Fatalf("leaderboard missing %q:\n%s", want, board)
 		}

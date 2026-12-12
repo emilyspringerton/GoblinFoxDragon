@@ -2,7 +2,9 @@
 //
 // A player challenges another. If the defender accepts within 60s, both enter
 // Active duel state. The first player to reach 0 HP (or forfeit) loses.
-// Ratings update on completion: winner +25, loser -10.
+// Manager.Ratings is a session-scoped tally (winner +25, loser -10) kept for the
+// PARENA duel protocol's parity; the persistent ladder is the host's, fed by
+// OnResult and rated with Elo (elo.go).
 package duel
 
 import (

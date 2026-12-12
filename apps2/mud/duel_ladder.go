@@ -10,7 +10,8 @@ package main
 // directory.
 //
 // A duel where either side has no character_id (a guest) is unrated: there is nothing durable to hang a rating
-// on. The rating change is still the flat +25 / -10 of duel.WinRating / duel.LossRating; Elo is the next step.
+// on. Ratings are Elo (duel.EloWin: K 32, start 1500), the bot training league's formula and scale, so beating
+// a stronger player pays more and trained bots can later sit on the same ladder.
 
 import (
 	"encoding/json"
@@ -26,7 +27,7 @@ import (
 )
 
 // duelStartRating is every character's rating before its first rated duel.
-const duelStartRating = 1000
+const duelStartRating = duel.EloStart
 
 // duelRecord is one character's ladder entry.
 type duelRecord struct {
@@ -92,8 +93,9 @@ func (s *duelLadderStore) record(winnerID, winnerName, loserID, loserName string
 		l.Rating = duelStartRating
 	}
 	w.Name, l.Name = winnerName, loserName
-	w.Rating += duel.WinRating
-	l.Rating += duel.LossRating
+	delta := duel.EloWin(w.Rating, l.Rating)
+	w.Rating += delta
+	l.Rating -= delta
 	w.Wins++
 	l.Losses++
 	w.LastDuel, l.LastDuel = now, now
@@ -102,7 +104,7 @@ func (s *duelLadderStore) record(winnerID, winnerName, loserID, loserName string
 	if err := s.save(); err != nil {
 		fmt.Fprintf(os.Stderr, "duel ladder: save %s: %v\n", s.path, err)
 	}
-	return duelResult{Rated: true, WinnerDelta: duel.WinRating, LoserDelta: duel.LossRating,
+	return duelResult{Rated: true, WinnerDelta: delta, LoserDelta: -delta,
 		WinnerRating: w.Rating, LoserRating: l.Rating, WinnerCharID: winnerID, LoserCharID: loserID}
 }
 

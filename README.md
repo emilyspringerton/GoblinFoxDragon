@@ -243,7 +243,7 @@ types, and their own treasure pool — data-driven and expanding.
 ```
 duel <player>           — challenge another player to a duel (no death, no XP loss)
 duel-accept / duel-forfeit
-leaderboard / lb        — top duelists: rating and win-loss per character, kept in var/mud-duels.json
+leaderboard / lb        — top duelists: Elo rating (start 1500, K 32) and win-loss per character, kept in var/mud-duels.json
                           across restarts and reconnects (guest duels are unrated)
 who                     — who's online
 say <text> / tell <name> <text> / yell <text>  — chat
