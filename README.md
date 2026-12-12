@@ -430,9 +430,39 @@ curl -s -X POST localhost:17171/api/town/command -d '{"character_id":"bot-1","co
   most `--ff-tps` loops per real second so bots can keep up. Spell casts, combat travel and
   fishing bites wait on game time in this mode.
 
-Status: verified by tests and by running the binary with one bot. No bot has trained against it
-yet. In fast-forward, casts and travel resolve on the first tick at or after they are due (1 s
-steps).
+In fast-forward, casts and travel resolve on the first tick at or after they are due (1 s steps).
+
+### The bot league: training bots on the real game (`training/`)
+
+A third flag, `--lockstep` (with `--training --fast-forward`), hands the clock to a trainer: the
+game advances only on `POST /api/training/step` (`apps2/mud/training_step.go`, 404 unless
+`--training`). One step moves every bot. Each bot's action, one of 16 (attack the nearest or the
+weakest mob, weapon skill, rest, cure, stop, home, challenge or accept a duel, the six exits),
+becomes an ordinary MUD command, then N game ticks run. The reply has each bot's 29-number
+observation, its legal-action mask, its level and XP, and its duel and KO counts. Bots play the
+real game; training only reads game state and issues player commands, and never writes balance
+data.
+
+`training/` is the league on top (SHANKPIT Dec 9 plan, section 14). It is D2's three-role PFSP
+league (Main, Main Exploiter, League Exploiter; `rl_league.py` copied unchanged) with
+MaskablePPO. The task is the race to level 10: two fresh characters in the same zone, and the
+first to reach level 10 wins. Reward is levels and XP gained, duels won and lost, KOs, and the
+race result. Each role gets its own server; checkpoints go to IDUNA's
+`/api/v1/game-checkpoints/gfd` registry, or to a local one.
+
+```bash
+bash training/build.sh                                     # builds build/gfd-mud
+cd training && python3 -m unittest discover -p 'test_*.py' # 53 tests, stdlib only, against a real server
+python3 gfd_train.py --dry-run --generations 2              # random policy, real servers, league wiring
+pip install sb3-contrib                                     # MaskablePPO (pulls torch + gymnasium)
+python3 gfd_train.py --generations 50 --timesteps 8192 --registry-url https://okemily.com --resume-from-registry
+```
+
+Status (2026-12-12): working locally. A 3-generation run (4,096 PPO steps a role per
+generation, about 3 minutes on 2 CPUs) took Main from 2 of 6 races won against the heuristic
+farmer to 6 of 6, reaching level 10 every time. Limits: the learned bots do not duel yet (the
+heuristic never challenges, so they rarely meet a duel); the Colab worker adapter and IDUNA's
+`gfd` training game are separate pieces; no trained bot plays on the live server yet.
 
 ---
 

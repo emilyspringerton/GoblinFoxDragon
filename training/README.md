@@ -1,0 +1,56 @@
+# GFD training league
+
+Bots trained on the real GoblinFoxDragon server, for the race to level 10 (SHANKPIT Dec 9 plan, section 14, "train on a real GFD
+server"). The design is D2's (`DEADWEIGHT_2/training`), carried over to a different game.
+
+| File | What |
+|---|---|
+| `../apps2/mud/training_step.go` | `POST /api/training/step` on a `--training --fast-forward --lockstep` server: actions in, observations, masks and counters out |
+| `build.sh` | builds `../build/gfd-mud`, the same binary as the live server |
+| `gfd_env.py` | gymnasium env over the training step; `HeuristicPolicy` (the baseline) and `RandomPolicy` |
+| `gfd_train.py` | 3-role PFSP league (MAIN / MAIN_EXPLOITER / LEAGUE_EXPLOITER), MaskablePPO, one server per role, `--dry-run` |
+| `rl_league.py` | copied unchanged from DEADWEIGHT_2 (PFSP, Elo, snapshots) |
+| `rl_registry.py` | IDUNA checkpoint registry client, `GAME="gfd"`, agent `GFD-RL`; `LocalRegistry` when no IDUNA is given |
+
+## The race
+
+Each episode starts two fresh level-1 characters in the same zone: the trainee and an opponent driven by a league member's policy (or
+the heuristic). One env step is one training step that moves both and then runs 4 game ticks (4 game seconds). The first to reach level
+10 wins; after `--max-steps` (1500) the one with more total XP wins. Characters are never reused: the training IDUNA keeps a level
+after a character leaves, so each episode's ids carry a per-process nonce.
+
+**Observation (`gfd-v1`, 29 numbers):** level and progress, HP, MP, TP, KO, resting; the current target; the zone's mobs (count, the
+nearest, the weakest); duel state; the other player; the zone's exits; whether this is the town.
+
+**Actions (16, masked by the server):** wait, attack nearest, attack weakest, weapon skill, rest, cure, stop, home, duel challenge,
+duel accept, and the six exits. Targets are picked by rule, so the action space stays fixed whatever is in the zone.
+
+**Reward:** +1 per level, XP / 500, +1 a duel won, -1 a duel lost, -0.5 a KO, and +5 / -5 / 0 for the race.
+
+## Run
+
+```bash
+bash build.sh
+python3 -m unittest discover -p "test_*.py"                    # stdlib only; the env tests start a real server
+python3 gfd_train.py --dry-run --generations 2 --episodes 4    # random policy, real servers, league + registry wiring
+pip install sb3-contrib                                        # MaskablePPO (pulls torch + gymnasium)
+python3 -u gfd_train.py --generations 50 --timesteps 8192 --save-freq 5 \
+    --registry-url https://okemily.com --resume-from-registry --source-location <where>
+```
+
+The servers' output goes to `<league-dir>/server_<api port>.log`.
+
+## Measured (2026-12-12, 2 CPUs)
+
+- About 750 env steps a second with two bots (about 3,000 game seconds a real second).
+- The heuristic beats a random policy in nearly every race.
+- 3 generations of 4,096 PPO steps per role (about 3 minutes): MAIN went from 2/6 to 6/6 races won against the heuristic, reaching
+  level 10 every time.
+
+## Not yet
+
+- The learned bots do not duel: the heuristic never challenges, so duels are rare in training. A challenging opponent in the pool, or
+  a duel-only task, is the next step.
+- `gfd` in IDUNA's training games and checkpoint registry, and a `gfd` adapter in the Colab worker (`IDUNA/scripts/colab_worker.py`).
+- Live use: duel opponents and PvP bots loading the active checkpoint, and bots on the duel ladder (plan 14b step 7).
+- The mods rule (plan section 10): the observation, mask and reward are Go and Python, not PARENA mods.

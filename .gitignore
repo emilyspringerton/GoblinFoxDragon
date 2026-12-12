@@ -24,3 +24,7 @@ var/
 # Local pre-rollout backup tarballs of var/ (SSH_TRANSPORT_IDENTITY spec Stage 3) -- contains
 # var/moltbook-credentials.json verbatim (real credentials), never committed.
 var-backups/
+# training (training/build.sh, training/gfd_train.py)
+/build/
+training/league_data/
+training/__pycache__/
