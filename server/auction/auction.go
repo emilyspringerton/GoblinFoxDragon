@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/loot"
 )
 
@@ -65,7 +66,7 @@ type House struct {
 func New() *House {
 	return &House{
 		listings: make(map[string]*Listing),
-		clock:    time.Now,
+		clock:    gameclock.Now,
 	}
 }
 

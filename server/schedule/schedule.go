@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // NPCSchedule maps hours 0-23 to zone IDs for one NPC.
@@ -40,7 +42,7 @@ func NewRegistry() *Registry {
 	return &Registry{
 		schedules: make(map[string]*NPCSchedule),
 		current:   make(map[string]int),
-		clock:     time.Now,
+		clock:     gameclock.Now,
 	}
 }
 

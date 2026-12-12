@@ -210,15 +210,14 @@ func castPreflight(p *player, spell, targetName string) (ok bool, failMsg string
 // lockout's own p.lastActionAt was already stamped by cmdCast's own checkUniversalLockout call
 // before this runs, matching every other failed-cast-attempt's own existing behavior, not a new
 // exemption), then defers the EXACT existing castNow effect logic (unchanged, still doing its own
-// real job-gate/MP-deduction/target-refetch at completion time) via time.AfterFunc.
+// real job-gate/MP-deduction/target-refetch at completion time) via gameAfter (training.go):
+// time.AfterFunc on the live server, the game clock under --fast-forward.
 //
-// The completion callback runs on its own goroutine (time.AfterFunc's own real contract) and so
-// does NOT hold gw.mu the way cmdCast's own caller (handle()) does -- it must acquire it itself,
-// matching runHeadlessCommand's own established pattern for a background goroutine touching
-// player/world state outside handle()'s own call chain. Re-looks-up the player by slot (rather
-// than closing over the *player pointer directly) and checks it's still THIS cast still pending
-// before doing anything -- a disconnected player is simply never in gw.players anymore, and this
-// silently no-ops rather than writing to a dead connection or a struct nothing else references.
+// The completion callback runs with gw.mu held (gameAfter takes it on the live path; the
+// fast-forward loop already holds it). Re-looks-up the player by slot (rather than closing over
+// the *player pointer directly) and checks it's still THIS cast still pending before doing
+// anything -- a disconnected player is simply never in gw.players anymore, and this silently
+// no-ops rather than writing to a dead connection or a struct nothing else references.
 func beginCast(p *player, spell, targetName string, castTime time.Duration) {
 	if ok, failMsg := castPreflight(p, spell, targetName); !ok {
 		p.send(failMsg)

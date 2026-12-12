@@ -23,6 +23,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"dragonsnshit/server/gameclock"
 )
 
 // Source is how a lot came into the world.
@@ -95,7 +97,7 @@ type Ledger struct {
 
 // New returns an in-memory ledger (tests, or when the log can't be opened).
 func New() *Ledger {
-	return &Ledger{events: map[string]*Event{}, lots: map[string]*Lot{}, held: map[string][]*Lot{}, now: time.Now}
+	return &Ledger{events: map[string]*Event{}, lots: map[string]*Lot{}, held: map[string][]*Lot{}, now: gameclock.Now}
 }
 
 // Open replays the log at path (creating it if absent) and appends to it from then on.

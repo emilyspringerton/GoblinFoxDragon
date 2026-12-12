@@ -12,7 +12,7 @@ import (
 // guardedDirs are the game server's sources: the mud binary and every server package it builds on.
 var guardedDirs = []string{"../../apps2/mud", "../../server"}
 
-var directRead = regexp.MustCompile(`\btime\.(Now\(\)|Since\(|Until\()`)
+var directRead = regexp.MustCompile(`\btime\.(Now|Since|Until)\b`) // calls and func values (clock: time.Now)
 
 // TestNoUnmarkedWallClockReads fails on any direct time.Now/Since/Until in non-test game-server
 // code that is not marked "wallclock:" on the same line. Game time goes through gameclock, so the

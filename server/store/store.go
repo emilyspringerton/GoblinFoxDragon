@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"dragonsnshit/packages2/common"
+	"dragonsnshit/server/gameclock"
 )
 
 type ClientState struct {
@@ -29,7 +30,7 @@ type MemoryClientStore struct {
 func NewMemoryClientStore() *MemoryClientStore {
 	return &MemoryClientStore{
 		clients: make(map[string]ClientState),
-		clock:   time.Now,
+		clock:   gameclock.Now,
 	}
 }
 
