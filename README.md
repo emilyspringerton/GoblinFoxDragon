@@ -396,6 +396,35 @@ This repo is standalone (`GOWORK=off` — not part of the monorepo's root `go.wo
 GOWORK=off go build -o mud ./apps2/mud
 ```
 
+### Game clock, fast-forward and the training server
+
+All game time is read through one clock, `server/gameclock`. It is real time by default, so the
+live server behaves as it always has. A test (`server/gameclock/guard_test.go`) fails on any new
+direct `time.Now`/`Since`/`Until` in `apps2/mud` or `server/`. The exceptions are reads that really
+are wall-clock, such as socket deadlines or token expiry, and each one carries a
+`// wallclock: why` comment.
+
+Two flags turn the mud into a training server for bots (`apps2/mud/training.go`):
+
+```bash
+# run from the repo root (it reads data/)
+GOWORK=off go build -o mud ./apps2/mud
+./mud --training --fast-forward --ff-tps 500 --port 14000 --api-port 17171
+curl -s -X POST localhost:17171/api/town/command -d '{"character_id":"bot-1","command":"look"}'
+```
+
+- `--training` starts an empty world. IDUNA is replaced by an in-memory stand-in that hands out a
+  fresh level-1 character for any id. Every `var/` store goes to a new scratch dir, and the IDUNA
+  chat bridge, SSH listener and browser listener are off, so a run cannot read or write a live
+  character. Bots are headless players driven through `/api/town/command`.
+- `--fast-forward` moves the game clock one tick (1 s) per loop, as fast as the CPU allows, or at
+  most `--ff-tps` loops per real second so bots can keep up. Spell casts, combat travel and
+  fishing bites wait on game time in this mode.
+
+Status: verified by tests and by running the binary with one bot. No bot has trained against it
+yet. In fast-forward, casts and travel resolve on the first tick at or after they are due (1 s
+steps).
+
 ---
 
 ## Development Philosophy (current)

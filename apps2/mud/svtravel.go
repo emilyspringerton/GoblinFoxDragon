@@ -102,10 +102,7 @@ func cmdSVTravel(p *player, args []string) {
 	}
 	// travel from combat: the contract's wait, then its d20
 	p.svPending = true
-	go func() {
-		time.Sleep(combatTravelDelay)
-		gw.mu.Lock()
-		defer gw.mu.Unlock()
+	gameAfter(combatTravelDelay, func() { // training.go: real time live, game time under --fast-forward; gw.mu held
 		p.svPending = false
 		p.svLastCast = gameclock.Now()
 		if p.homePoint.IsKO {
@@ -118,5 +115,5 @@ func cmdSVTravel(p *player, args []string) {
 		}
 		p.flow -= c.Cost
 		p.send(svOK(c))
-	}()
+	})
 }

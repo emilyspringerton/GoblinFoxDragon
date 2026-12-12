@@ -42,15 +42,16 @@ import (
 	"dragonsnshit/server/job"
 )
 
-const (
-	// sshHostKeyPath (§2.2: "Generated once, persisted outside the repo, included in deploy
-	// secrets and backups. Regenerating it triggers MITM warnings for every returning client.
-	// Treat as permanent.") -- var/ is this process's one real ReadWritePaths data path
-	// (ops/systemd/gfd-mud.service, Stage 3) and already git-ignored, so a host key generated
-	// here is never committed and is already covered by the new `gfd` emily-backup target
-	// (Stage 3) without any extra wiring.
-	sshHostKeyPath = "var/ssh_host_ed25519_key"
+// sshHostKeyPath (§2.2: "Generated once, persisted outside the repo, included in deploy
+// secrets and backups. Regenerating it triggers MITM warnings for every returning client.
+// Treat as permanent.") -- var/ is this process's one real ReadWritePaths data path
+// (ops/systemd/gfd-mud.service, Stage 3) and already git-ignored, so a host key generated
+// here is never committed and is already covered by the new `gfd` emily-backup target
+// (Stage 3) without any extra wiring.
+// A var, not a const, so --training can point it at a scratch dir (training.go).
+var sshHostKeyPath = "var/ssh_host_ed25519_key"
 
+const (
 	// sshIdleTimeout / sshMaxSessionDuration (§2.4 resource limits): telnet's own handleConn has
 	// no equivalent today (grepped: zero deadline calls anywhere in this file, sessions only end
 	// on a real TCP close) -- SSH gets real enforcement here since the spec asks for it

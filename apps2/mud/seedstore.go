@@ -31,9 +31,12 @@ type worldSeedStore struct {
 	}
 }
 
+// worldSeedPath is where the world seed is kept; a var so --training can point it at a scratch dir.
+var worldSeedPath = "var/world-seed.json"
+
 // loadWorldSeed returns the persisted world seed, or 0 when no seed has been saved yet.
 func loadWorldSeed() int64 {
-	c := &worldSeedStore{path: "var/world-seed.json"}
+	c := &worldSeedStore{path: worldSeedPath}
 	if raw, err := os.ReadFile(c.path); err == nil {
 		if dec := json.NewDecoder(bytes.NewReader(raw)); dec.More() {
 			if err := dec.Decode(&c.data); err == nil && c.data.Seed != 0 {
@@ -46,7 +49,7 @@ func loadWorldSeed() int64 {
 
 // saveWorldSeed persists the current world seed. Safe to call multiple times.
 func saveWorldSeed(seed int64) {
-	c := &worldSeedStore{path: "var/world-seed.json"}
+	c := &worldSeedStore{path: worldSeedPath}
 	c.data.Seed = seed
 	if raw, err := json.Marshal(c.data); err == nil {
 		_ = os.WriteFile(c.path, raw, 0644)

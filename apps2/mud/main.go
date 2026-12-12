@@ -1094,7 +1094,7 @@ func initWorld() *world {
 		chatRouter:       chat.New(),
 		guildReg:         guild.New(),
 		wcrisis:          worldcrisis.New(),
-		iduna:            idunaclient.New(),
+		iduna:            newIdunaClient(), // training.go: the in-memory stand-in under --training
 		charIDBySlot:     make(map[string]string),
 		npcAttnScenes:    make(map[int]*npcattention.Scene),
 		// GFD-NM-123: real, found-live bug fixed in this same pass -- nm.HillsNMs()/CavesNMs()
@@ -1918,16 +1918,14 @@ func knockOut(p *player) {
 // ── game loop (1 Hz) ─────────────────────────────────────────────────────────
 
 func gameLoop() {
+	if ffClock != nil {
+		fastForwardLoop() // training.go: one tick per loop, as fast as allowed
+		return
+	}
 	ticker := time.NewTicker(tickRate)
 	defer ticker.Stop()
 	for range ticker.C {
-		gw.mu.Lock()
-		tickAll()
-		svBroadcastMobs()
-		svBroadcastRosters()
-		groundDropsExpire(gameclock.Now())
-		fishTick(gameclock.Now())
-		gw.mu.Unlock()
+		gameStep()
 	}
 }
 
@@ -6751,10 +6749,7 @@ func cmdTravel(p *player, crystalID string) {
 		p.travelPending = true
 		p.send("You try to break away from combat and reach the crystal...")
 		p.prompt()
-		go func() {
-			time.Sleep(combatTravelDelay)
-			gw.mu.Lock() // handle() is not on this goroutine's stack, so taking the lock here is correct
-			defer gw.mu.Unlock()
+		gameAfter(combatTravelDelay, func() { // training.go: real time live, game time under --fast-forward; gw.mu held
 			p.travelPending = false
 			if p.homePoint.IsKO || p.zoneID != c.SourceScene {
 				return
@@ -6765,7 +6760,7 @@ func cmdTravel(p *player, crystalID string) {
 				return
 			}
 			finishTravel(p, c)
-		}()
+		})
 		return
 	}
 	finishTravel(p, c)
@@ -10238,7 +10233,23 @@ func main() {
 	webTrustXFF := flag.Bool("web-trust-xff", false, "trust the load balancer's X-Forwarded-For (second-to-last entry) as the client IP for the browser listener; only set behind Google's external LB")
 	webPort := flag.Int("web-port", 8480, "browser WebSocket listener port (IDUNA-token auth; wotan.okemily.com/GFD; 0 = disabled)")
 	sshPort := flag.Int("ssh-port", 2222, "SSH listener port, public-key/TOFU only, no identity binding yet (SSH_TRANSPORT_IDENTITY_SPEC.md Stage 4; 0 = disabled)")
+	training := flag.Bool("training", false, "training server: empty world, in-memory IDUNA, var/ stores in a scratch dir, no chat bridge/SSH/browser listener (training.go)")
+	fastForward := flag.Bool("fast-forward", false, "run the game loop one tick per loop as fast as the CPU allows, on its own game clock (training.go)")
+	ffTPS := flag.Int("ff-tps", 0, "with --fast-forward: at most this many ticks per real second (0 = unlimited)")
 	flag.Parse()
+
+	if *training {
+		dir, err := enterTrainingMode("")
+		if err != nil {
+			panic(err)
+		}
+		*sshPort, *webPort = 0, 0
+		fmt.Printf("TRAINING server: empty world, in-memory IDUNA, scratch state in %s\n", dir)
+	}
+	if *fastForward {
+		enterFastForward(time.Now(), *ffTPS) // wallclock: the game clock starts at real time, then runs on its own
+		fmt.Printf("FAST-FORWARD: one %s tick per loop (max %d/s, 0 = unlimited)\n", tickRate, *ffTPS)
+	}
 
 	// VS13: replay the material ledger before anyone can gain or spend material.
 	openMaterialLedger()
@@ -10289,7 +10300,9 @@ func main() {
 
 	go gameLoop()
 	go svPeersLoop() // svpeers.go: the other heroes, 4 times a second, to SURVIVAL clients
-	go globalChatPoller()
+	if !trainingMode {
+		go globalChatPoller() // IDUNA chat bridge: never in training
+	}
 
 	// Start world-event HTTP API if enabled.
 	if *apiPort > 0 {

@@ -32,11 +32,7 @@ var fishSkillRoll = func() float64 { return rand.Float64() } // tests replace it
 
 // fishSchedule wakes the server when a cast's bite is due (tests replace it and drive fishTick themselves).
 var fishSchedule = func(d time.Duration) {
-	time.AfterFunc(d, func() {
-		gw.mu.Lock()
-		defer gw.mu.Unlock()
-		fishTick(gameclock.Now())
-	})
+	gameAfter(d, func() { fishTick(gameclock.Now()) }) // training.go; gw.mu held
 }
 
 func fishOpenPoint(p *player) *gather.FishingPoint {

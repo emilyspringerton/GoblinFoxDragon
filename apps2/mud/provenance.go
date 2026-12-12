@@ -27,7 +27,7 @@ import (
 )
 
 // ledgerPath is relative to the release dir (/srv/games/gfd), next to the other var/ caches.
-const ledgerPath = "var/material-ledger.jsonl"
+var ledgerPath = "var/material-ledger.jsonl" // a var so --training can point it at a scratch dir
 
 // ahOwner holds lots while they sit on the auction house.
 const ahOwner = "@ah"

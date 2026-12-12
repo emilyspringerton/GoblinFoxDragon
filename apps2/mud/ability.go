@@ -232,9 +232,7 @@ func beginCast(p *player, spell, targetName string, castTime time.Duration) {
 	p.prompt()
 
 	slot := p.slot
-	time.AfterFunc(castTime, func() {
-		gw.mu.Lock()
-		defer gw.mu.Unlock()
+	gameAfter(castTime, func() { // training.go: real time live, game time under --fast-forward; gw.mu held
 		pp, ok := gw.players[slot]
 		if !ok || pp.castingSpell != spell {
 			return // disconnected, or this cast was already cleared/superseded
