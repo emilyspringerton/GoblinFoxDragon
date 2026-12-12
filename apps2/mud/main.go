@@ -718,7 +718,6 @@ type world struct {
 	ah               *market.AuctionHouse
 	playerNation     map[string]conquest.Nation // slot → declared nation
 	lastConquestTick time.Time
-	bazaars          map[string]map[string]int // slot → { itemID: price }
 	bankBySlot       map[string]int            // slot → bank balance (flow)
 	weatherByZone    map[int]string            // zoneID → current weather (legacy, replaced below)
 	lastWeatherTick  time.Time
@@ -1087,7 +1086,6 @@ func initWorld() *world {
 		lootPools:        make(map[string]*activeLootPool),
 		playerNation:     make(map[string]conquest.Nation),
 		lastConquestTick: gameclock.Now(),
-		bazaars:          make(map[string]map[string]int),
 		bankBySlot:       make(map[string]int),
 		weatherByZone:    map[int]string{0: "Clear", 1: "Clear", 2: "Clear", 3: "Clear", 4: "Clear"},
 		lastWeatherTick:  gameclock.Now(),
@@ -1153,7 +1151,7 @@ func initWorld() *world {
 		w.campaignBattle.AddNode(cn)
 	}
 
-	w.ah = market.New()
+	w.ah = mudMarket.house() // market_store.go: the house as it was saved (listings, buy orders, history)
 
 	for _, zoneID := range []int{0, 1, 2, 3, 4} {
 		w.mobRegs[zoneID] = mob.New()
@@ -1953,6 +1951,7 @@ func tickAll() {
 	if len(duelQueue.entries) > 0 {
 		tryDuelQueue(now) // duel_queue.go: windows widen as people wait
 	}
+	marketTick(now) // market_store.go: expire old orders, hand the delivery box to whoever is online
 
 	playerPosByZone := map[int][]mob.PlayerPositions{}
 	for _, p := range gw.players {
@@ -3049,7 +3048,7 @@ func handle(p *player, line string) {
 		cmdSVItem(p, args)
 	case "svcraft":
 		cmdSVCraft(p, args) // svcraft.go: the Hamr World crafting window's transport request
-	case "svjobs", "svshop", "svah", "svahbook":
+	case "svjobs", "svshop", "svah", "svahbook", "svahmine":
 		cmdSVTown(p, cmd, args) // svtown.go: New Handington's panels in Hamr World
 	case "travel":
 		if len(args) < 1 {
@@ -3090,10 +3089,6 @@ func handle(p *player, line string) {
 		p.send("You stand up.")
 		p.prompt()
 	case "bazaar":
-		if len(args) == 0 {
-			p.send("Usage: bazaar set <item> <price> | bazaar list | bazaar list <player> | bazaar buy <player> <item>")
-			return
-		}
 		cmdBazaar(p, args)
 	case "bank":
 		cmdBank(p, args)
@@ -6100,201 +6095,6 @@ func cmdEnmity(p *player) {
 	p.prompt()
 }
 
-func cmdAH(p *player, args []string) {
-	if len(args) == 0 {
-		p.send("\r\nAuction House — subcommands: browse [category], sell <item-id> <price>, buy <listing-id>, history <item-id>, status, cancel <listing-id>")
-		p.prompt()
-		return
-	}
-	sub := strings.ToLower(args[0])
-	switch sub {
-	case "browse":
-		ahBrowse(p, args[1:])
-	case "sell":
-		if len(args) < 3 {
-			p.send("Usage: ah sell <item-id> <price>")
-			p.prompt()
-			return
-		}
-		price := int64(0)
-		fmt.Sscanf(args[2], "%d", &price)
-		ahSell(p, args[1], price)
-	case "buy":
-		if len(args) < 2 {
-			p.send("Usage: ah buy <listing-id>")
-			p.prompt()
-			return
-		}
-		ahBuy(p, args[1])
-	case "history":
-		if len(args) < 2 {
-			p.send("Usage: ah history <item-id>")
-			p.prompt()
-			return
-		}
-		ahHistory(p, args[1])
-	case "status":
-		ahStatus(p)
-	case "cancel":
-		if len(args) < 2 {
-			p.send("Usage: ah cancel <listing-id>")
-			p.prompt()
-			return
-		}
-		ahCancel(p, args[1])
-	default:
-		p.sendf("Unknown ah subcommand %q. Try: browse, sell, buy, history, status, cancel.", sub)
-		p.prompt()
-	}
-}
-
-func ahBrowse(p *player, args []string) {
-	if len(args) == 0 {
-		p.send("\r\n=== Auction House — Categories ===")
-		for _, cat := range market.AllCategories() {
-			items := gw.ah.BrowseCategory(cat)
-			p.sendf("  [%d] %-16s  %d listing(s)", int(cat), market.CategoryName(cat), len(items))
-		}
-		p.send("  Use: ah browse <number>")
-		p.prompt()
-		return
-	}
-	catNum := 0
-	fmt.Sscanf(args[0], "%d", &catNum)
-	cat := market.Category(catNum)
-	items := gw.ah.BrowseCategory(cat)
-	p.sendf("\r\n=== AH: %s ===", market.CategoryName(cat))
-	if len(items) == 0 {
-		p.send("  (no listings)")
-	}
-	for _, it := range items {
-		p.sendf("  %-24s  x%d listing(s)  lowest: %d flow  last: %d flow",
-			it.ItemName, it.ListingCount, it.LowestPrice, it.LastPrice)
-	}
-	p.prompt()
-}
-
-func ahSell(p *player, itemID string, price int64) {
-	if p.inventory[itemID] == 0 {
-		p.sendf("You don't have any %s.", itemName(itemID))
-		p.prompt()
-		return
-	}
-	cat, ok := itemCategory[itemID]
-	if !ok {
-		cat = market.CatMisc
-	}
-	l, err := gw.ah.List(p.slot, itemID, itemName(itemID), cat, price, 1)
-	if err != nil {
-		p.sendf("AH error: %v", err)
-		p.prompt()
-		return
-	}
-	p.inventory[itemID]--
-	if p.inventory[itemID] == 0 {
-		delete(p.inventory, itemID)
-	}
-	noteMove(p.name, ahOwner+":"+l.ID, itemID, 1, "ah-list:"+l.ID)
-	p.sendf("Listed %s for %d flow. (ID: %s)", itemName(itemID), price, l.ID)
-	p.prompt()
-}
-
-func ahBuy(p *player, listingID string) {
-	// We need to find which itemID this listing belongs to — scan active listings.
-	// Instead, expose via ItemPage indirectly: iterate categories to find it.
-	var targetItemID string
-	for _, cat := range market.AllCategories() {
-		for _, summary := range gw.ah.BrowseCategory(cat) {
-			pg := gw.ah.ItemPage(summary.ItemID)
-			for _, l := range pg.Listings {
-				if l.ID == listingID {
-					targetItemID = l.ItemID
-					break
-				}
-			}
-			if targetItemID != "" {
-				break
-			}
-		}
-		if targetItemID != "" {
-			break
-		}
-	}
-	if targetItemID == "" {
-		p.send("Listing not found.")
-		p.prompt()
-		return
-	}
-	pg := gw.ah.ItemPage(targetItemID)
-	var listing *market.Listing
-	for i := range pg.Listings {
-		if pg.Listings[i].ID == listingID {
-			listing = &pg.Listings[i]
-			break
-		}
-	}
-	if listing == nil {
-		p.send("Listing not found.")
-		p.prompt()
-		return
-	}
-	if int64(p.flow) < listing.Price {
-		p.sendf("Not enough flow. Need %d, have %d.", listing.Price, p.flow)
-		p.prompt()
-		return
-	}
-	rec, err := gw.ah.Buy(p.slot, targetItemID)
-	if err != nil {
-		p.sendf("Purchase failed: %v", err)
-		p.prompt()
-		return
-	}
-	p.flow -= int(rec.Price)
-	p.inventory[rec.ItemID] += rec.Qty
-	noteMove(ahOwner+":"+rec.ListingID, p.name, rec.ItemID, rec.Qty, "ah-buy:"+rec.ListingID)
-	p.sendf("You purchase %dx %s for %d flow. (flow remaining: %d)", rec.Qty, rec.ItemName, rec.Price, p.flow)
-	p.prompt()
-}
-
-func ahHistory(p *player, itemID string) {
-	history := gw.ah.HistoryFor(itemID)
-	p.sendf("\r\n=== AH History: %s ===", itemName(itemID))
-	if len(history) == 0 {
-		p.send("  (no sales recorded)")
-		p.prompt()
-		return
-	}
-	for _, r := range history {
-		p.sendf("  %s  %dx %s  %d flow", r.SoldAt.Format("01/02 15:04"), r.Qty, r.ItemName, r.Price)
-	}
-	p.prompt()
-}
-
-func ahStatus(p *player) {
-	listings := gw.ah.SellerListings(p.slot)
-	p.sendf("\r\n=== Your AH Listings (flow: %d) ===", p.flow)
-	if len(listings) == 0 {
-		p.send("  (none)")
-	}
-	for _, l := range listings {
-		p.sendf("  [%s]  %-24s  %d flow  (listed %s)", l.ID, l.ItemName, l.Price, l.ListedAt.Format("01/02 15:04"))
-	}
-	p.prompt()
-}
-
-func ahCancel(p *player, listingID string) {
-	l, err := gw.ah.CancelListing(p.slot, listingID)
-	if err != nil {
-		p.sendf("Cannot cancel: %v", err)
-		p.prompt()
-		return
-	}
-	p.inventory[l.ItemID] += l.Qty
-	noteMove(ahOwner+":"+listingID, p.name, l.ItemID, l.Qty, "ah-cancel:"+listingID)
-	p.sendf("Listing cancelled. %dx %s returned to your inventory.", l.Qty, l.ItemName)
-	p.prompt()
-}
-
 // cmdCampaign handles /campaign [join|status] (S126-14).
 func cmdCampaign(p *player, args []string) {
 	sub := ""
@@ -8393,129 +8193,6 @@ func cmdSurvey(p *player) {
 	p.prompt()
 }
 
-func cmdBazaar(p *player, args []string) {
-	switch args[0] {
-	case "set":
-		if len(args) < 3 {
-			p.send("Usage: bazaar set <item-id> <price>")
-			p.prompt()
-			return
-		}
-		itemID := args[1]
-		price := 0
-		fmt.Sscanf(args[2], "%d", &price)
-		if price <= 0 {
-			p.send("Price must be > 0.")
-			p.prompt()
-			return
-		}
-		if p.inventory[itemID] <= 0 {
-			p.sendf("You don't have any %s.", itemName(itemID))
-			p.prompt()
-			return
-		}
-		if gw.bazaars[p.slot] == nil {
-			gw.bazaars[p.slot] = make(map[string]int)
-		}
-		gw.bazaars[p.slot][itemID] = price
-		p.sendf("Bazaar: %s listed at %d flow.", itemName(itemID), price)
-
-	case "list":
-		if len(args) >= 2 {
-			// List another player's bazaar.
-			target := args[1]
-			var targetSlot string
-			for slot, op := range gw.players {
-				if strings.EqualFold(op.name, target) {
-					targetSlot = slot
-					break
-				}
-			}
-			if targetSlot == "" {
-				p.sendf("Player %q not found.", target)
-				p.prompt()
-				return
-			}
-			baz := gw.bazaars[targetSlot]
-			if len(baz) == 0 {
-				p.sendf("%s has no bazaar listings.", target)
-				p.prompt()
-				return
-			}
-			p.sendf("\r\n=== %s's Bazaar ===", gw.players[targetSlot].name)
-			for itemID, price := range baz {
-				p.sendf("  %-20s %d flow", itemName(itemID), price)
-			}
-		} else {
-			// Your own bazaar.
-			baz := gw.bazaars[p.slot]
-			if len(baz) == 0 {
-				p.send("Your bazaar is empty. Use: bazaar set <item> <price>")
-				p.prompt()
-				return
-			}
-			p.send("\r\n=== Your Bazaar ===")
-			for itemID, price := range baz {
-				p.sendf("  %-20s %d flow", itemName(itemID), price)
-			}
-		}
-
-	case "buy":
-		if len(args) < 3 {
-			p.send("Usage: bazaar buy <player> <item-id>")
-			p.prompt()
-			return
-		}
-		sellerName := args[1]
-		itemID := args[2]
-		var seller *player
-		for _, op := range gw.players {
-			if strings.EqualFold(op.name, sellerName) {
-				seller = op
-				break
-			}
-		}
-		if seller == nil {
-			p.sendf("Player %q not found.", sellerName)
-			p.prompt()
-			return
-		}
-		baz := gw.bazaars[seller.slot]
-		price, listed := baz[itemID]
-		if !listed {
-			p.sendf("%s is not selling %s.", seller.name, itemName(itemID))
-			p.prompt()
-			return
-		}
-		if seller.inventory[itemID] <= 0 {
-			p.sendf("%s no longer has %s.", seller.name, itemName(itemID))
-			delete(baz, itemID)
-			p.prompt()
-			return
-		}
-		if p.flow < price {
-			p.sendf("Not enough flow. (need %d, have %d)", price, p.flow)
-			p.prompt()
-			return
-		}
-		p.flow -= price
-		seller.flow += price
-		p.inventory[itemID]++
-		seller.inventory[itemID]--
-		noteMove(seller.name, p.name, itemID, 1, "bazaar")
-		if seller.inventory[itemID] == 0 {
-			delete(baz, itemID)
-		}
-		p.sendf("Bought %s from %s for %d flow. (flow: %d)", itemName(itemID), seller.name, price, p.flow)
-		seller.sendf("\r\n[Bazaar] %s bought your %s for %d flow. (flow: %d)", p.name, itemName(itemID), price, seller.flow)
-		seller.prompt()
-
-	default:
-		p.send("Usage: bazaar set <item> <price> | bazaar list | bazaar list <player> | bazaar buy <player> <item>")
-	}
-	p.prompt()
-}
-
 func cmdCrisis(p *player) {
 	st := gw.wcrisis.Status()
 	if st.Phase == worldcrisis.PhaseIdle {
@@ -8748,8 +8425,8 @@ Economy & items:
   shop buy <item-id>  — buy an item (see 'shop' for IDs and prices)
   shop sell <item-id> — sell an item back at 50% of its price
   bank                — show flow in bank vs. wallet
-  bazaar list         — browse your own bazaar listing
-  bazaar buy <player> <item> — buy from another player's bazaar
+  ah                  — the auction house: browse, item <item> (order book), sell, buy, status, cancel
+  bazaar              — your bazaar; bazaar set <item> <price>, browse, list <player>, buy <player> <item>
   inv / inventory / i — show your inventory and flow
   equip <slot> <item> — equip an item; unequip <slot> to remove
   gear                — show equipped items + stat totals

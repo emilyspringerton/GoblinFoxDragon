@@ -185,10 +185,13 @@ shop                  — this zone's vendor stock + prices
 shop buy <item-id>     — buy
 shop sell <item-id>    — sell back at 50%
 bank                   — Flow in bank vs. wallet
-bazaar list            — your own player-run bazaar listing
-bazaar buy <player> <item> — buy from another player's bazaar
-ah                      — Auction House: browse [category], sell <item> <price>, buy <listing-id>,
-                          history <item>, status, cancel <listing-id>
+bazaar                  — your bazaar (items in your bag marked for sale; open while you are online):
+                          set <item> <price>, remove <item>, browse, list <player>, buy <player> <item> [qty]
+ah                      — Auction House with a two-sided order book (listings and buy orders): browse [category],
+                          item <item> (the book), sell <item> <price> [qty], buy <item> | buy <item> <price> [qty]
+                          (a buy order; flow held) | buy <listing-id>, status, cancel <L…|B…>, history <item>.
+                          4% fee per sale; orders last 7 days; saved in var/mud-ah.json, so they survive restarts;
+                          anyone offline when an order fills gets the flow/items on their next login
 inv / i                 — your inventory + Flow
 equip <slot> <item>     — equip; unequip <slot> to remove
 gear                    — equipped items + stat totals

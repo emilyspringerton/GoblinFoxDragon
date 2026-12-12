@@ -20,25 +20,25 @@ func TestSVTown_JobsListsEveryJobWithTheCurrentOne(t *testing.T) {
 }
 
 func TestSVTown_TheOrderBookGroupsAsksByPrice(t *testing.T) {
-	_, _, _ = svWorld(t)
+	p, _, _ := svWorld(t)
 	gw.ah = market.New()
 	for _, pr := range []int64{120, 100, 120, 150} {
 		if _, err := gw.ah.List("s1", "earth-crystal", "Earth Crystal", market.CatCrystals, pr, 1); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got := svAHBookLine("earth-crystal")
+	got := svAHBookLine(p, "earth-crystal")
 	if !strings.HasPrefix(got, "SVAHBOOK earth-crystal|Earth Crystal|100:1,120:2,150:1||") || strings.HasSuffix(got, "|") {
 		t.Fatalf("%q", got)
 	}
 	parts := svAHParts()
-	if len(parts) != 1 || parts[0] != "earth-crystal,Earth Crystal,100,4,4,0" {
+	if len(parts) != 1 || parts[0] != "earth-crystal,Earth Crystal,100,4,4,0,0,0" {
 		t.Fatalf("the market overview: %q", parts)
 	}
 	if _, err := gw.ah.Buy("s2", "earth-crystal"); err != nil {
 		t.Fatal(err)
 	}
-	if got := svAHBookLine("earth-crystal"); !strings.HasPrefix(got, "SVAHBOOK earth-crystal|Earth Crystal|120:2,150:1|100|") {
+	if got := svAHBookLine(p, "earth-crystal"); !strings.HasPrefix(got, "SVAHBOOK earth-crystal|Earth Crystal|120:2,150:1|100|") {
 		t.Fatalf("after a trade: %q", got)
 	}
 }

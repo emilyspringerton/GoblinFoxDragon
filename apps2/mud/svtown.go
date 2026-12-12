@@ -6,12 +6,17 @@ package main
 //
 //   svjobs          SVJOBS <current> JOB:level:enabled;...           the Guild House (every job, its own level, whether setjob takes it)
 //   svshop          SVSHOP i/n =<vendor name>;id,name,price;...       this zone's vendor (prices with the zone's surcharge); "=" alone: none
-//   svah            SVAH i/n id,name,best,listings,qty,last;...       the Auction House: every item on the market, cheapest first
-//   svahbook <id>   SVAHBOOK <id>|<name>|price:qty,...|price,...|<l>  one item's order book: the asks grouped by price (cheapest first,
-//                                                                     qty summed per price level), then the last trades, newest first,
-//                                                                     then the cheapest listing's id (for `ah buy <l>`; "" if none).
-//                                                                     The GFD auction house is FFXI's: sellers post asks, a buyer takes the
-//                                                                     cheapest; there are no resting bids, so the book has one side.
+//   svah            SVAH i/n id,name,best,listings,qty,last,bid,bidqty;...
+//                                                                     the Auction House: every item listed or wanted, by name. best/last
+//                                                                     are 0 when there are none; bid/bidqty are the buy side (2026-12-12,
+//                                                                     appended, so a client reading six fields still works)
+//   svahbook <id>   SVAHBOOK <id>|<name>|price:qty,...|price,...|<l>|price:qty,...|<have>
+//                                                                     one item's order book: the asks by price level (cheapest first), the
+//                                                                     last trades (newest first), the cheapest listing's id (for `ah buy
+//                                                                     <l>`), then -- appended 2026-12-12 -- the buy orders by price level
+//                                                                     (highest first) and how many the asker has in their bag. Since
+//                                                                     market/book.go the book has both sides (market_store.go).
+//   svahmine        SVAHMINE <orders>|<bag>                           the asker's own orders and what they could sell (market_store.go)
 
 import (
 	"fmt"
@@ -56,6 +61,9 @@ func svAHParts() []string {
 	if gw.ah != nil {
 		for _, c := range market.AllCategories() {
 			rows = append(rows, gw.ah.BrowseCategory(c)...)
+			for _, id := range gw.ah.BiddedItems(c) { // wanted but not listed
+				rows = append(rows, market.ItemSummary{ItemID: id, ItemName: itemName(id), Category: c})
+			}
 		}
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
@@ -70,14 +78,27 @@ func svAHParts() []string {
 		for _, l := range gw.ah.ItemPage(r.ItemID).Listings {
 			qty += l.Qty
 		}
-		parts = append(parts, fmt.Sprintf("%s,%s,%d,%d,%d,%d", r.ItemID, svWireName(r.ItemName), r.LowestPrice, r.ListingCount, qty, r.LastPrice))
+		bk := gw.ah.BookFor(r.ItemID)
+		var bid int64
+		bidQty := 0
+		if len(bk.Bids) > 0 {
+			bid = bk.Bids[0].Price
+		}
+		for _, lv := range bk.Bids {
+			bidQty += lv.Qty
+		}
+		var last int64
+		if len(bk.History) > 0 {
+			last = bk.History[0].Price / int64(bk.History[0].Qty)
+		}
+		parts = append(parts, fmt.Sprintf("%s,%s,%d,%d,%d,%d,%d,%d", r.ItemID, svWireName(r.ItemName), r.LowestPrice, r.ListingCount, qty, last, bid, bidQty))
 	}
 	return parts
 }
 
-func svAHBookLine(itemID string) string {
+func svAHBookLine(p *player, itemID string) string {
 	name := itemName(itemID)
-	var asks, trades []string
+	var asks, trades, bids []string
 	cheapest := ""
 	if gw.ah != nil {
 		page := gw.ah.ItemPage(itemID)
@@ -102,9 +123,21 @@ func svAHBookLine(itemID string) string {
 		for _, h := range page.History {
 			trades = append(trades, fmt.Sprintf("%d", h.Price))
 		}
+		for _, lv := range gw.ah.BookFor(itemID).Bids {
+			bids = append(bids, fmt.Sprintf("%d:%d", lv.Price, lv.Qty))
+		}
+		// The cheapest listing someone ELSE posted: the panel's Buy button must not offer your own.
+		cheapest = ""
+		for _, l := range page.Listings {
+			if l.SellerID != marketCharID(p) {
+				cheapest = l.ID
+				break
+			}
+		}
 	}
 	clean := strings.NewReplacer("|", "/", "\r", " ", "\n", " ")
-	return fmt.Sprintf("SVAHBOOK %s|%s|%s|%s|%s", itemID, clean.Replace(name), strings.Join(asks, ","), strings.Join(trades, ","), cheapest)
+	return fmt.Sprintf("SVAHBOOK %s|%s|%s|%s|%s|%s|%d", itemID, clean.Replace(name), strings.Join(asks, ","), strings.Join(trades, ","), cheapest,
+		strings.Join(bids, ","), p.inventory[itemID])
 }
 
 func cmdSVTown(p *player, cmd string, args []string) {
@@ -121,7 +154,9 @@ func cmdSVTown(p *player, cmd string, args []string) {
 		}
 	case "svahbook":
 		if len(args) > 0 {
-			p.send(svAHBookLine(args[0]))
+			p.send(svAHBookLine(p, args[0]))
 		}
+	case "svahmine":
+		p.send(svAHMineLine(p))
 	}
 }

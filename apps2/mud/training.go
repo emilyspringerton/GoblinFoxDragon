@@ -48,6 +48,7 @@ func enterTrainingMode(root string) (string, error) {
 	mudHNM = newHNMStore(filepath.Join(dir, "mud-hnm.json"))
 	mudVitalsStore = newVitalsStore(filepath.Join(dir, "mud-vitals.json"))
 	mudDuelLadder = newDuelLadderStore(filepath.Join(dir, "mud-duels.json"))
+	mudMarket = newMarketStore(filepath.Join(dir, "mud-ah.json"))
 	ledgerPath = filepath.Join(dir, "material-ledger.jsonl")
 	worldSeedPath = filepath.Join(dir, "world-seed.json")
 	sshHostKeyPath = filepath.Join(dir, "ssh_host_ed25519_key")

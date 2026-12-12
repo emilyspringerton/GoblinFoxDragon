@@ -51,25 +51,25 @@ import (
 type Category int
 
 const (
-	CatWeapons   Category = 1
-	CatArmor     Category = 2
-	CatAmmo      Category = 3
-	CatFood      Category = 4
-	CatCrystals  Category = 5
-	CatMaterials Category = 6 // raw crafting materials
+	CatWeapons    Category = 1
+	CatArmor      Category = 2
+	CatAmmo       Category = 3
+	CatFood       Category = 4
+	CatCrystals   Category = 5
+	CatMaterials  Category = 6 // raw crafting materials
 	CatCraftItems Category = 7 // craft-produced goods
-	CatMisc      Category = 8
+	CatMisc       Category = 8
 )
 
 var categoryNames = map[Category]string{
-	CatWeapons:   "Weapons",
-	CatArmor:     "Armor",
-	CatAmmo:      "Ammo / Ranged",
-	CatFood:      "Food & Drinks",
-	CatCrystals:  "Crystals",
-	CatMaterials: "Materials",
+	CatWeapons:    "Weapons",
+	CatArmor:      "Armor",
+	CatAmmo:       "Ammo / Ranged",
+	CatFood:       "Food & Drinks",
+	CatCrystals:   "Crystals",
+	CatMaterials:  "Materials",
 	CatCraftItems: "Craft Items",
-	CatMisc:      "Miscellaneous",
+	CatMisc:       "Miscellaneous",
 }
 
 // CategoryName returns the display name for a category.
@@ -97,27 +97,28 @@ const HistoryCap = 12
 
 // Listing is a single item currently posted for sale on the AH.
 type Listing struct {
-	ID       string
-	ItemID   string
-	ItemName string
-	Category Category
-	Price    int64     // flow (must be > 0)
-	Qty      int       // units in this listing (1 = single; > 1 = stack)
-	SellerID string
-	ListedAt time.Time
+	ID         string    `json:"id"`
+	ItemID     string    `json:"item_id"`
+	ItemName   string    `json:"item_name"`
+	Category   Category  `json:"category"`
+	Price      int64     `json:"price"` // flow for the whole listing (must be > 0)
+	Qty        int       `json:"qty"`   // units in this listing (1 = single; > 1 = stack)
+	SellerID   string    `json:"seller_id"`
+	SellerName string    `json:"seller_name,omitempty"`
+	ListedAt   time.Time `json:"listed_at"`
 }
 
 // SaleRecord captures a completed transaction (written when Buy succeeds).
 type SaleRecord struct {
-	ListingID string
-	ItemID    string
-	ItemName  string
-	Category  Category
-	Price     int64
-	Qty       int
-	SellerID  string
-	BuyerID   string
-	SoldAt    time.Time
+	ListingID string    `json:"listing_id"`
+	ItemID    string    `json:"item_id"`
+	ItemName  string    `json:"item_name"`
+	Category  Category  `json:"category"`
+	Price     int64     `json:"price"`
+	Qty       int       `json:"qty"`
+	SellerID  string    `json:"seller_id"`
+	BuyerID   string    `json:"buyer_id"`
+	SoldAt    time.Time `json:"sold_at"`
 }
 
 // ItemSummary is the per-item row shown on the AH browse / category screen.
@@ -125,8 +126,8 @@ type ItemSummary struct {
 	ItemID       string
 	ItemName     string
 	Category     Category
-	LowestPrice  int64 // lowest active listing price
-	ListingCount int   // number of active listings
+	LowestPrice  int64     // lowest active listing price
+	ListingCount int       // number of active listings
 	LastSoldAt   time.Time // zero if never sold
 	LastPrice    int64     // most recent sale price; 0 if never sold
 }
@@ -144,28 +145,33 @@ type ItemPage struct {
 
 // Errors
 var (
-	ErrNoListings       = errors.New("no listings for item")
-	ErrListingNotFound  = errors.New("listing not found")
-	ErrNotSeller        = errors.New("not the listing's seller")
-	ErrInvalidPrice     = errors.New("price must be > 0")
-	ErrInvalidQty       = errors.New("qty must be > 0")
-	ErrUnknownCategory  = errors.New("unknown category")
-	ErrSelfPurchase     = errors.New("cannot buy your own listing")
+	ErrNoListings      = errors.New("no listings for item")
+	ErrListingNotFound = errors.New("listing not found")
+	ErrNotSeller       = errors.New("not the listing's seller")
+	ErrInvalidPrice    = errors.New("price must be > 0")
+	ErrInvalidQty      = errors.New("qty must be > 0")
+	ErrUnknownCategory = errors.New("unknown category")
+	ErrSelfPurchase    = errors.New("cannot buy your own listing")
 )
 
 // AuctionHouse is the server-authoritative AH state.
 // Not goroutine-safe; callers synchronise via the server tick loop.
 type AuctionHouse struct {
-	listings map[string]*Listing        // listingID → listing
-	history  map[string][]SaleRecord    // itemID → recent sales (newest first, capped at HistoryCap)
-	nextID   uint64
+	listings map[string]*Listing     // listingID → listing
+	history  map[string][]SaleRecord // itemID → recent sales (newest first, capped at HistoryCap)
+	bids     map[string]*Bid         // bidID → standing buy order (book.go)
+	nextID   uint64                  // shared by listings (L...) and bids (B...)
 }
+
+// nowFn is the house's clock: the game clock, so expiry follows fast-forward in training.
+var nowFn = gameclock.Now
 
 // New returns an empty AuctionHouse.
 func New() *AuctionHouse {
 	return &AuctionHouse{
 		listings: make(map[string]*Listing),
 		history:  make(map[string][]SaleRecord),
+		bids:     make(map[string]*Bid),
 	}
 }
 
@@ -194,7 +200,7 @@ func (ah *AuctionHouse) List(sellerID, itemID, itemName string, cat Category, pr
 		Price:    price,
 		Qty:      qty,
 		SellerID: sellerID,
-		ListedAt: gameclock.Now(),
+		ListedAt: nowFn(),
 	}
 	ah.listings[l.ID] = &l
 	return l, nil
@@ -229,7 +235,7 @@ func (ah *AuctionHouse) Buy(buyerID, itemID string) (SaleRecord, error) {
 		Qty:       cheapest.Qty,
 		SellerID:  cheapest.SellerID,
 		BuyerID:   buyerID,
-		SoldAt:    gameclock.Now(),
+		SoldAt:    nowFn(),
 	}
 	ah.appendHistory(rec)
 	return rec, nil
@@ -260,9 +266,9 @@ func (ah *AuctionHouse) BrowseCategory(cat Category) []ItemSummary {
 		s, ok := byItem[l.ItemID]
 		if !ok {
 			s = &ItemSummary{
-				ItemID:   l.ItemID,
-				ItemName: l.ItemName,
-				Category: cat,
+				ItemID:      l.ItemID,
+				ItemName:    l.ItemName,
+				Category:    cat,
 				LowestPrice: l.Price,
 			}
 			byItem[l.ItemID] = s
