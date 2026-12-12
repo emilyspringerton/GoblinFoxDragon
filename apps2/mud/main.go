@@ -3374,7 +3374,7 @@ func handle(p *player, line string) {
 	case "duel-forfeit", "df":
 		cmdDuelForfeit(p)
 	case "leaderboard", "lb":
-		cmdLeaderboard(p)
+		cmdLeaderboard(p, args)
 	case "explore", "atlas":
 		p.send(p.atlas.ExitMap(exits, zoneNamesMap(), p.zoneID))
 		p.prompt()
@@ -3623,42 +3623,6 @@ func cmdDuelForfeit(p *player) {
 		winner.prompt()
 	}
 	p.sendf("You forfeit the duel. %s", result.ratingNote(false))
-	p.prompt()
-}
-
-func cmdLeaderboard(p *player) {
-	top := mudDuelLadder.top(10)
-	if len(top) == 0 {
-		p.send("No rated duels yet.")
-		p.prompt()
-		return
-	}
-	online := map[string]bool{}
-	for slot, id := range gw.charIDBySlot {
-		if _, ok := gw.players[slot]; ok {
-			online[id] = true
-		}
-	}
-	p.send("\r\n=== Duel Leaderboard ===")
-	for i, id := range top {
-		r := mudDuelLadder.get(id)
-		mark := ""
-		if online[id] {
-			mark = " *"
-		}
-		p.sendf("  %2d. %-16s  rating: %4d  %3d-%-3d%s", i+1, r.Name, r.Rating, r.Wins, r.Losses, mark)
-	}
-	if id := gw.charIDBySlot[p.slot]; id != "" {
-		r := mudDuelLadder.get(id)
-		if rank := mudDuelLadder.rank(id); rank > 0 {
-			p.sendf("  You: #%d, rating %d, %d-%d.", rank, r.Rating, r.Wins, r.Losses)
-		} else {
-			p.sendf("  You: unranked (rating %d until your first rated duel).", r.Rating)
-		}
-	} else {
-		p.send("  Guests are not ranked: duels need a saved character to count.")
-	}
-	p.send("  (* online)")
 	p.prompt()
 }
 

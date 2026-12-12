@@ -113,7 +113,7 @@ func TestDuelRatingsSurviveRestartAndReconnect(t *testing.T) {
 
 	viewer := ladderTestPlayer("s3", "Carol")
 	join(viewer, "char-carol")
-	cmdLeaderboard(viewer.player)
+	cmdLeaderboard(viewer.player, nil)
 	board := viewer.text()
 	for _, want := range []string{"Bob", "1531", "2-0", "Alice", "1469", "0-2", "You: unranked (rating 1500"} {
 		if !strings.Contains(board, want) {
@@ -141,7 +141,7 @@ func TestGuestDuelsAreUnratedAndWithdrawIsNotAForfeit(t *testing.T) {
 	if !strings.Contains(bob.text(), "You withdraw your duel challenge.") {
 		t.Fatalf("withdraw message: %q", bob.text())
 	}
-	cmdLeaderboard(guest.player)
+	cmdLeaderboard(guest.player, nil)
 	if !strings.Contains(guest.text(), "No rated duels yet.") {
 		t.Fatalf("leaderboard: %q", guest.text())
 	}
@@ -202,5 +202,56 @@ func TestDuelAntiAbuseRules(t *testing.T) {
 	forfeitDuel(t, alice, bob)
 	if r := mudDuelLadder.get("char-bob"); r.Wins != 4 {
 		t.Fatalf("pair limit did not expire: %+v", r)
+	}
+}
+
+// Seasons: a calendar month. When it ends its final table is archived, the season ratings reset to 1500 and the
+// all-time ladder carries on.
+func TestDuelSeasonsResetAndArchive(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mud-duels.json")
+	installLadderWorld(t, path) // clock: 2026-12-12
+	alice, bob := ladderTestPlayer("s1", "Alice"), ladderTestPlayer("s2", "Bob")
+	join(alice, "char-alice")
+	join(bob, "char-bob")
+	forfeitDuel(t, alice, bob)
+	forfeitDuel(t, alice, bob)
+	cmdLeaderboard(bob.player, nil)
+	if out := bob.text(); !strings.Contains(out, "December 2026 season (ends Jan 1)") || !strings.Contains(out, "You: #1, rating 1531, 2-0.") {
+		t.Fatalf("december board:\n%s", out)
+	}
+
+	// Into January, across a restart: the season rolls over on first use.
+	ladderClock.Advance(25 * 24 * time.Hour)
+	installLadderWorld(t, path)
+	join(alice, "char-alice")
+	join(bob, "char-bob")
+	viewer := ladderTestPlayer("s3", "Bob")
+	join(viewer, "char-bob")
+	cmdLeaderboard(viewer.player, nil)
+	out := viewer.text()
+	if !strings.Contains(out, "January 2027 season") || !strings.Contains(out, "No rated duels yet.") || !strings.Contains(out, "You: unranked (rating 1500") {
+		t.Fatalf("january board:\n%s", out)
+	}
+	if r := mudDuelLadder.get("char-bob"); r.Rating != 1531 || r.Wins != 2 {
+		t.Fatalf("all-time record lost at the season change: %+v", r)
+	}
+	cmdLeaderboard(viewer.player, []string{"all"})
+	cmdLeaderboard(viewer.player, []string{"seasons"})
+	cmdLeaderboard(viewer.player, []string{"2026-12"})
+	out = viewer.text()
+	for _, want := range []string{"all time", "You: #1, rating 1531, 2-0.", "2026-12  December 2026   champion Bob (1531, 2-0)",
+		"December 2026 season, final", "You finished #1, rating 1531, 2-0."} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in:\n%s", want, out)
+		}
+	}
+
+	// A January duel starts from 1500 again: an even match, +16.
+	forfeitDuel(t, alice, bob)
+	if r := mudDuelLadder.getSeason("char-bob"); r.Rating != 1516 || r.Wins != 1 {
+		t.Fatalf("january season record = %+v, want 1516 1-0", r)
+	}
+	if r := mudDuelLadder.get("char-bob"); r.Wins != 3 {
+		t.Fatalf("all-time wins = %d, want 3", r.Wins)
 	}
 }

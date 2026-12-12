@@ -243,7 +243,9 @@ types, and their own treasure pool — data-driven and expanding.
 ```
 duel <player>           — challenge another player to a duel (no death, no XP loss)
 duel-accept / duel-forfeit
-leaderboard / lb        — top duelists: Elo rating (start 1500, K 32) and win-loss per character, kept in var/mud-duels.json
+leaderboard / lb        — this month's duel season: Elo rating (start 1500, K 32) and win-loss per character;
+                          lb all = all time, lb seasons = past champions, lb 2026-12 = a past final table.
+                          Kept in var/mud-duels.json
                           across restarts and reconnects. Unrated (with the reason shown): guests, duels
                           under 10 s, a 4th duel between the same two within 24 h, an idle fighter (2 min)
 who                     — who's online
