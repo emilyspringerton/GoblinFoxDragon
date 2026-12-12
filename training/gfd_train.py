@@ -29,6 +29,7 @@ import time
 import urllib.request
 
 import gfd_env
+import gfd_export
 from rl_league import (ALL_ROLES, register_generation_snapshot, HEURISTIC_ID, LeagueManager, LeagueRole, sample_for_league_exploiter,
                        sample_for_main, sample_for_main_exploiter, should_reset_main_exploiter, DEFAULT_STRUGGLE_WINDOW)
 import rl_registry
@@ -246,7 +247,7 @@ def main(argv=None):
             print(f"gen {gen} MAIN vs heuristic {h:.2f} (mean level {lv:.1f}, duels {history[-1]['duel_wins']}-{history[-1]['duel_losses']})",
                   flush=True)
             if (gen - start_gen + 1) % a.save_freq == 0:
-                paths = {}
+                paths, weights = {}, {}
                 for role in ALL_ROLES:
                     p = os.path.join(ckpt_dir, f"{role.value}_g{gen}." + ("json" if a.dry_run else "zip"))
                     if a.dry_run:
@@ -254,11 +255,19 @@ def main(argv=None):
                             json.dump({"dry_run": True, "role": role.value, "generation": gen}, f)
                     else:
                         models[role].save(p)
+                        # the live server's league bots act with this (apps2/mud/league_bots.go); a failed export only loses the bots' copy
+                        try:
+                            weights[role] = p[:-4] + ".bin"
+                            gfd_export.export_weights(models[role], weights[role])
+                        except Exception as e:
+                            weights.pop(role, None)
+                            print(f"gen {gen}: weights export FAILED for {role.value} ({e})", flush=True)
                     paths[role] = p
                 members = register_generation_snapshot(league, gen, paths, reset_roles=reset_roles)
                 for role, m in members.items():
                     try:
-                        registry.push(role.value, gen, league.get_elo(m.id), a.source_location, paths[role])
+                        registry.push(role.value, gen, league.get_elo(m.id), a.source_location, paths[role],
+                                      weights_path=weights.get(role))
                     except Exception as e:  # never lose a training run to a registry hiccup: the checkpoint is safe on disk
                         print(f"gen {gen}: registry push FAILED for {role.value} ({e}); checkpoint kept at {paths[role]}", flush=True)
                 print(f"gen {gen}: registered snapshot ({', '.join(f'{r.value}={league.get_elo(m.id):.0f}' for r, m in members.items())})",
