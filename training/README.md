@@ -54,11 +54,19 @@ The servers' output goes to `<league-dir>/server_<api port>.log`.
   PPO model zip with Elo, generation and `colab-job-1`), all logged against the token. A second run, with no local league data,
   resumed all three roles from the registry at generation 3 and finished generation 4. Not yet done on Colab itself or the live IDUNA.
 
+## On the live server
+
+`apps2/mud/league_bots.go`: `data/league_bots.json` puts 3 league bots (MossBot, KestrelBot, BrindleBot) on the live server. They play
+the registry's **active** checkpoint (NOCK -> GFD -> AI Opponents -> Set as opponent), re-checked every minute, using the weights
+blob every checkpoint now carries (`gfd_export.py`); with none active they play the heuristic farmer. Checkpoints pushed before this
+change have no weights, so the first run after it is the first one the bots can play. They never challenge people; people can
+challenge them.
+
 ## Not yet
 
 - Whether the bots learn to duel well. The league's heuristic slot is now half farmers, half duelists (who challenge whenever both
   players are healthy and free), and in a duel the scripted bots only fight the duel. Duelist vs farmer: 20 to 60 duels a race, won
   and lost on both sides, and the duelist usually loses the race (duels cost time). That gives the learner the trade-off, but no long
   run has been done yet.
-- Live use: duel opponents and PvP bots loading the active checkpoint, and bots on the duel ladder (plan 14b step 7).
+- Bots on the duel ladder (plan 14b step 7): a duel with a league bot is unrated, because it is a headless session.
 - The mods rule (plan section 10): the observation, mask and reward are Go and Python, not PARENA mods.

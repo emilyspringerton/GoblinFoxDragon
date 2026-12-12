@@ -9949,6 +9949,8 @@ func main() {
 	training := flag.Bool("training", false, "training server: empty world, in-memory IDUNA, var/ stores in a scratch dir, no chat bridge/SSH/browser listener (training.go)")
 	fastForward := flag.Bool("fast-forward", false, "run the game loop one tick per loop as fast as the CPU allows, on its own game clock (training.go)")
 	ffTPS := flag.Int("ff-tps", 0, "with --fast-forward: at most this many ticks per real second (0 = unlimited)")
+	leagueBotsN := flag.Int("league-bots", envInt("GFD_LEAGUE_BOTS", -1), "AI heroes on this server, played by the GFD league's active checkpoint (league_bots.go; env GFD_LEAGUE_BOTS; 0 = none; unset = data/league_bots.json)")
+	leagueBotsRegistry := flag.String("league-bots-registry", envOr("GFD_LEAGUE_BOTS_REGISTRY", ""), "the IDUNA whose active GFD checkpoint the league bots play (env GFD_LEAGUE_BOTS_REGISTRY; unset = data/league_bots.json, else https://okemily.com)")
 	lockstepFlag := flag.Bool("lockstep", false, "with --training --fast-forward: no free-running loop; the game advances only on POST /api/training/step (training_step.go)")
 	flag.Parse()
 	if *lockstepFlag {
@@ -10021,6 +10023,8 @@ func main() {
 
 	go gameLoop()
 	go svPeersLoop() // svpeers.go: the other heroes, 4 times a second, to SURVIVAL clients
+	// league_bots.go: AI heroes played by the GFD league's policy; a no-op at 0 and in training mode
+	startLeagueBots(leagueBotsConfig("data/league_bots.json", *leagueBotsN, *leagueBotsRegistry))
 	if !trainingMode {
 		go globalChatPoller() // IDUNA chat bridge: never in training
 	}
