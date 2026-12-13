@@ -33,7 +33,7 @@ func TestOwlZoneExitsAreBidirectional(t *testing.T) {
 	}
 }
 
-// hasNPC reports whether any NPC stands in the zone (interior dungeon rooms, the docks and the
+// hasNPC reports whether any NPC stands in the zone (interior dungeon rooms and the
 // ship deck have none by design).
 func hasNPC(zid int) bool {
 	for i := range npcs {

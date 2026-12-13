@@ -650,6 +650,7 @@ var questBank = func() *quest.Bank {
 	all := append(quest.StarterQuests, quest.TRAPXChainQuests()...)
 	all = append(all, quest.OwlZoneQuests...)
 	all = append(all, quest.ExtraQuests...)
+	all = append(all, quest.ShipQuests...)
 	return quest.NewBank(all)
 }()
 

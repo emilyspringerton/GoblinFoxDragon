@@ -17899,5 +17899,13 @@
     "model_id": "bow_simple",
     "delay": 400,
     "description": "No flash, no report. (High quality.)"
+  },
+  {
+    "id": 2556,
+    "name": "Skiff Deed",
+    "category": "key_item",
+    "stack_size": 1,
+    "model_id": "item_key_deed",
+    "description": "Signed by the Harbourmaster and the Shipwright. A skiff of your own waits at Handington Docks."
   }
 ]

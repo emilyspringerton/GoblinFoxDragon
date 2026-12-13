@@ -16,7 +16,7 @@ func TestAllAddedQuestsAreWellFormed(t *testing.T) {
 	for _, it := range loadRawItems(t) {
 		slugs[slugOf(it.Name)] = true
 	}
-	prefixes := []string{"owl-", "reach-", "start-", "bounty-"}
+	prefixes := []string{"owl-", "reach-", "start-", "bounty-", "ship-"}
 	n := 0
 	for _, q := range questBank.All() {
 		ours := false
@@ -30,7 +30,7 @@ func TestAllAddedQuestsAreWellFormed(t *testing.T) {
 		if npcByID(q.GiverNPCID) == nil {
 			t.Errorf("%s: giver %q does not exist", q.ID, q.GiverNPCID)
 		}
-		if !slugs[q.RewardItem] {
+		if q.RewardItem != "" && !slugs[q.RewardItem] { // a flow-only reward is fine (the ship chain's first two steps)
 			t.Errorf("%s: reward %q is not in the item database", q.ID, q.RewardItem)
 		}
 		if len(q.RequireItems) == 0 && len(q.RequireKills) == 0 {
@@ -49,7 +49,7 @@ func TestAllAddedQuestsAreWellFormed(t *testing.T) {
 		t.Errorf("expected a rich quest list, found %d added quests", n)
 	}
 	// every zone with an NPC gives at least one quest
-	for _, z := range []int{0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 200, 201, 202, 203, 204, 205, 206, 207} {
+	for _, z := range []int{0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 200, 201, 202, 203, 204, 205, 206, 207} {
 		found := false
 		for i := range npcs {
 			if npcs[i].ZoneID != z {
