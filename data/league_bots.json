@@ -1,5 +1,5 @@
 {
   "_doc": "AI heroes on the live GFD server (apps2/mud/league_bots.go). count: how many (0 = off, at most 8). registry: the IDUNA whose active GFD checkpoint they play; with none active (or one without weights) they play the league's heuristic. The --league-bots / GFD_LEAGUE_BOTS flag or env overrides count.",
-  "count": 3,
+  "count": 8,
   "registry": "https://okemily.com"
 }
