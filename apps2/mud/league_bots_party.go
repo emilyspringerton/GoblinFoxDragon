@@ -9,6 +9,8 @@ package main
 //   - a pending invite, from a person or a bot, is accepted;
 //   - a bot on its own, or leading a small all-bot party, now and then invites a bot on its own in the same zone (that bot
 //     accepts on its own next decision). Bot groups stop at leagueBotGroupMax, leaving room for people;
+//   - a treasure pool it is in gets its answer at once (a pool waits for every member): in a party with a person the bot
+//     passes, so the person gets the drops; in an all-bot party it lots everything;
 //   - an all-bot party now and then breaks up, so groups change over time. A bot never leaves a party a person is in: the
 //     person invited it, and can kick it.
 
@@ -32,6 +34,9 @@ func leagueBotParty(p *player, rng *rand.Rand, now time.Time) string {
 	self := p.ActorID()
 	req := func(a actor.Action, target actor.ID) bool {
 		return applyActor(p, actor.Request{Actor: self, By: self, Action: a, Target: target}, now).Accepted
+	}
+	if alp := findActivePool(p); alp != nil {
+		return leagueBotLoot(p, alp, req2(p, now))
 	}
 	partyID, inParty := gw.playerParty[p.slot]
 	if _, invited := gw.pendingInvites[p.slot]; invited && !inParty {
@@ -96,4 +101,31 @@ func leagueBotInvite(p *player, rng *rand.Rand, req func(actor.Action, actor.ID)
 		return "invite " + o.name
 	}
 	return ""
+}
+
+// req2 is a party/loot request for p, through the actor API.
+func req2(p *player, now time.Time) func(actor.Request) actor.Result {
+	return func(r actor.Request) actor.Result {
+		r.Actor, r.By = p.ActorID(), p.ActorID()
+		return applyActor(p, r, now)
+	}
+}
+
+// leagueBotLoot answers the pool p is in: pass all when a person is eligible for it, otherwise lot every item. Caller holds
+// gw.mu.
+func leagueBotLoot(p *player, alp *activeLootPool, do func(actor.Request) actor.Result) string {
+	for _, slot := range alp.pool.Eligible {
+		if !isLeagueBot(gw.players[slot]) {
+			do(actor.Request{Action: actor.ActionPass, Item: 0}) // a person's loot: theirs
+			return "pass"
+		}
+	}
+	n := len(alp.pool.Items)
+	for i := 1; i <= n; i++ {
+		do(actor.Request{Action: actor.ActionLoot, Item: i}) // already acted / resolved: refused, harmless
+		if findActivePool(p) != alp {
+			break // the last lot resolved the pool
+		}
+	}
+	return "lot"
 }
