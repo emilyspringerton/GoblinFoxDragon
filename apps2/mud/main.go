@@ -854,6 +854,9 @@ type player struct {
 	svCraftForce  bool      // svcraft.go: send the next SVCRAFT snapshot even if the rows did not change
 	svCraftLast   string    // svcraft.go: the last SVCRAFT snapshot sent ("" = send the next one whatever it says)
 	svCraftSig    uint64    // svcraft.go: signature of the (recipe, affordable count) rows last sent
+	svBagLast     string    // svkit.go svSendBagIfChanged: the SVBAG entries last sent (svBagSent false = none sent yet)
+	svGearLast    string    // svkit.go svSendBagIfChanged: the SVGEAR entries last sent
+	svBagSent     bool      // svkit.go: an SVBAG / SVGEAR has gone out on this connection
 	rollAt        time.Time // roll.go: the last roll
 	rollStreak    int       // roll.go: rolls in a row (the Fibonacci backoff's index)
 	fishBiteAt    time.Time // fishing.go: a MUD cast's line is in the water until then (zero = not fishing)

@@ -256,6 +256,30 @@ func svBagParts(p *player) []string {
 	return parts
 }
 
+// svSendBagIfChanged pushes the bag (and the gear page, whose second half is the wearable bag items) to a SURVIVAL client
+// whenever it differs from what that client was last sent, whatever changed it: an `ah sell` from the Auction House panel or
+// the chat, a shop, a trade, a loot drop, a quest reward. Founder 2026-12-13: "listing something on the AH doesnt take it out of
+// my inventory it should" -- the server always took it; the page only re-asked (`svkit`) after its own menu actions, so its bag
+// kept the listed item. Once per tick from svBroadcastMobs, gw.mu held.
+func svSendBagIfChanged(p *player) {
+	bag, gear := svBagParts(p), svGearParts(p)
+	b, g := strings.Join(bag, ";"), strings.Join(gear, ";")
+	if p.svBagSent && b == p.svBagLast && g == p.svGearLast {
+		return
+	}
+	if !p.svBagSent || b != p.svBagLast {
+		for _, l := range svChunks("SVBAG", bag, ";") {
+			p.send(l)
+		}
+	}
+	if !p.svBagSent || g != p.svGearLast {
+		for _, l := range svChunks("SVGEAR", gear, ";") {
+			p.send(l)
+		}
+	}
+	p.svBagLast, p.svGearLast, p.svBagSent = b, g, true
+}
+
 func svSheetLine(p *player) string { return "SVSHEET " + strings.Join(svSheetParts(p), "|") }
 
 func svSheetParts(p *player) []string {
@@ -332,15 +356,17 @@ func cmdSVKit(p *player, now time.Time) {
 	for _, l := range svChunks("SVKIT", svKitParts(p, now), ";") {
 		p.send(l)
 	}
-	for _, l := range svChunks("SVBAG", svBagParts(p), ";") {
+	bag, gear := svBagParts(p), svGearParts(p)
+	for _, l := range svChunks("SVBAG", bag, ";") {
 		p.send(l)
 	}
 	for _, l := range svChunks("SVSHEET", svSheetParts(p), "|") {
 		p.send(l)
 	}
-	for _, l := range svChunks("SVGEAR", svGearParts(p), ";") {
+	for _, l := range svChunks("SVGEAR", gear, ";") {
 		p.send(l)
 	}
+	p.svBagLast, p.svGearLast, p.svBagSent = strings.Join(bag, ";"), strings.Join(gear, ";"), true
 	p.send(svStatsLine(p))
 	p.send(svStatLine(p))
 	p.send(svBuffsLine(p, gameclock.Now()))

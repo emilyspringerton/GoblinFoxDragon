@@ -215,6 +215,7 @@ func svBroadcastMobs() {
 		}
 		svSendActors(p, now, false) // actor_view.go: this zone's read-only actor snapshot when it changed
 		svSendCraft(p, now, false)  // svcraft.go: the crafting window's rows, only while it is open and only when they changed
+		svSendBagIfChanged(p)       // svkit.go: the bag and gear page, only when they changed (an AH listing, a shop, loot ...)
 		p.send(svStatLine(p))       // svkit.go: the unit frame and the in-combat flag
 		p.send(svBuffsLine(p, now)) // svkit.go: the buff bar
 		if line := svWeatherLine(p, now); line != p.svWeatherLast || now.Sub(p.svWeatherAt) > svWeatherHeartbeat {
