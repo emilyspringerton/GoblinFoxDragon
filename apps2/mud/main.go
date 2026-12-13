@@ -1478,8 +1478,9 @@ func resolveKill(p *player, killedMob *mob.Mob, reg *mob.Registry, now time.Time
 		awardXP(p, baseXP, now)
 	}
 
-	// Queue mob respawn (HNMs come back on their own 24 hour timer instead).
-	if !isHNM(killedMob.ID) {
+	// Queue mob respawn (HNMs come back on their own 24 hour timer instead, NMs on theirs:
+	// nm_respawn.go).
+	if !isHNM(killedMob.ID) && !isScheduledNM(killedMob.ID) {
 		gw.deadQueue = append(gw.deadQueue, deadMob{
 			m:         *killedMob,
 			respawnAt: now.Add(respawnDelay),
@@ -2521,29 +2522,7 @@ func tickAll() {
 	hnmTick(now)
 	voyageTick(now)
 
-	// NM spawn checks.
-	for zoneID, spawns := range gw.nmSpawns {
-		for _, spawn := range spawns {
-			if spawn.WindowExpired(now) {
-				spawn.Reset()
-				continue
-			}
-			if spawn.InWindow(now) && spawn.TrySpawn(now, gw.rng) {
-				nmMob := nmMobFor(zoneID, spawn.ID)
-				nmPlace(&nmMob, gw.mobRegs[zoneID], zoneID, spawn.PlaceholderID)
-				_ = gw.mobRegs[zoneID].Spawn(nmMob)
-				announceNMPop(zoneID, nmMob.Kind)
-			}
-		}
-	}
-
-	// S126-13: NM respawn scheduler tick — pop NMs whose timers have expired.
-	for _, pop := range gw.nmSched.Tick(now) {
-		nmMob := nmMobFor(pop.ZoneID, pop.NMID)
-		nmPlace(&nmMob, gw.mobRegs[pop.ZoneID], pop.ZoneID, nmPlaceholderOf(pop.ZoneID, pop.NMID))
-		_ = gw.mobRegs[pop.ZoneID].Spawn(nmMob)
-		announceNMPop(pop.ZoneID, nmMob.Kind)
-	}
+	nmTick(now) // nm_respawn.go: placeholder windows and respawn timers
 
 	// ── TRAPX city simulation tick ────────────────────────────────────────────
 

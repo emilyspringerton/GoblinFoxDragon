@@ -87,6 +87,12 @@ func (s *NMSpawn) WindowExpired(now time.Time) bool {
 	return !s.spawned && !now.Before(s.windowCloseAt)
 }
 
+// WindowOnly reports whether the NM has no placeholder: nothing has to die to open its window.
+func (s *NMSpawn) WindowOnly() bool { return s.PlaceholderID == "" }
+
+// Armed reports whether a window is set (open now or opening later) and has not spawned the NM yet.
+func (s *NMSpawn) Armed() bool { return !s.windowOpenAt.IsZero() && !s.spawned }
+
 // Reset clears the window state (e.g. after NM is killed and will re-pop).
 func (s *NMSpawn) Reset() {
 	s.windowOpenAt = time.Time{}
@@ -295,6 +301,15 @@ func (s *NMRespawnScheduler) Tick(now time.Time) []PopEvent {
 		}
 	}
 	return pops
+}
+
+// Pending reports whether nmID is dead and waiting on its respawn timer. While it is, the NM is
+// on cooldown: its placeholder's window must not pop it early.
+func (s *NMRespawnScheduler) Pending(nmID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.timers[nmID]
+	return ok
 }
 
 // PendingCount returns the number of NMs currently awaiting respawn.

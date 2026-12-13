@@ -133,3 +133,23 @@ func TestCancelRemovesTimer(t *testing.T) {
 		t.Errorf("tick after cancel: want 0 pops, got %d", len(pops))
 	}
 }
+
+func TestScheduler_PendingWhileTheTimerRuns(t *testing.T) {
+	reg := nm.NewRegistry()
+	for _, s := range nm.CavesNMs() {
+		reg.Register(s)
+	}
+	sched := nm.NewNMRespawnScheduler(reg)
+	t0 := time.Now()
+	if sched.Pending("nm-bone-knight") {
+		t.Fatal("pending before it was ever killed")
+	}
+	sched.OnKill("nm-bone-knight", 2, t0)
+	if !sched.Pending("nm-bone-knight") {
+		t.Fatal("a killed NM with a respawn timer should be pending")
+	}
+	sched.Tick(t0.Add(75 * time.Minute))
+	if sched.Pending("nm-bone-knight") {
+		t.Fatal("still pending after its timer fired")
+	}
+}

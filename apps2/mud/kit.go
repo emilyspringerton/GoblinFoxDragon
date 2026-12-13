@@ -913,7 +913,10 @@ func resolveDotKill(zoneID int, reg *mob.Registry, ev mob.Event, now time.Time) 
 		killer.prompt()
 		return
 	}
-	if !isHNM(m.ID) {
+	switch {
+	case isScheduledNM(m.ID):
+		gw.nmSched.OnKill(m.ID, zoneID, now) // nm_respawn.go: its own timer, never the corpse queue
+	case !isHNM(m.ID):
 		gw.deadQueue = append(gw.deadQueue, deadMob{m: *m, respawnAt: now.Add(respawnDelay), zoneID: zoneID})
 	}
 }
