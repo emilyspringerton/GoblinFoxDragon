@@ -311,9 +311,13 @@ func leagueBotAct(charID string, rng *rand.Rand) {
 	}
 	leagueBotParty(p, rng, gameclock.Now()) // league_bots_party.go: accept invites, sometimes group up with other bots
 	_, cmd := leagueBotDecide(p, pol, rng)
+	mcmd := leagueBotMarket(p, rng) // league_bots_market.go: now and then one `ah` command
 	gw.mu.Unlock()
 	if cmd != "" {
 		_, _ = runHeadlessCommand(charID, cmd)
+	}
+	if mcmd != "" {
+		_, _ = runHeadlessCommand(charID, mcmd)
 	}
 }
 
