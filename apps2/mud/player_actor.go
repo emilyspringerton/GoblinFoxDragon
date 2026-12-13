@@ -137,6 +137,8 @@ func applyActor(p *player, req actor.Request, now time.Time) actor.Result {
 		return applyMobActor(p, req, now)
 	case strings.HasPrefix(s, "player:"):
 		return applyPlayerActor(p, req, now)
+	case strings.HasPrefix(s, "npc:"):
+		return applyNPCActor(p, req, now)
 	}
 	return actor.Reject(actor.ReasonUnknownActor)
 }

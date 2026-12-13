@@ -40,7 +40,7 @@ func TestActorHTTP_ServesTheLiveZoneView(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
 		t.Fatalf("Content-Type = %q", ct)
 	}
-	if v.Zone != p.zoneID || len(v.Actors) != 2+len(gw.mobRegs[p.zoneID].All()) {
+	if v.Zone != p.zoneID || len(v.Actors) != 2+len(gw.mobRegs[p.zoneID].All())+len(zoneNPCFacts(p.zoneID)) {
 		t.Fatalf("view = zone %d with %d actors", v.Zone, len(v.Actors))
 	}
 	for _, want := range []actor.ID{p.ActorID(), peer.ActorID(), actor.MobID(m.ID)} {

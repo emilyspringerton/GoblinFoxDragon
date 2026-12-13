@@ -41,6 +41,7 @@ func zoneActorFacts(zone int, now time.Time) []actor.Facts {
 			facts = append(facts, m.ActorFacts())
 		}
 	}
+	facts = append(facts, zoneNPCFacts(zone)...) // npc_actor.go: the zone's townspeople
 	return facts
 }
 

@@ -3,7 +3,7 @@ package main
 // actor_view.go -- the server-owned view Hamr World draws.
 //
 // server/actor.BuildView shapes facts into a read-only scene view; this file
-// gathers the facts for one hero's zone: every mob in the zone from its
+// gathers the facts for one hero's zone (and every NPC standing in it, npc_actor.go): every mob in the zone from its
 // mob.Registry and every hero in it from gw.players. Each fact is read through
 // that authority's own adapter (server/mob/actor.go, player_actor.go) and the
 // view is rebuilt from live state every time, so Hamr World sees the server's
