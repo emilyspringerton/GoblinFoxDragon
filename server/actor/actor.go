@@ -23,6 +23,10 @@ type Kind string
 const (
 	KindMob    Kind = "mob"
 	KindPlayer Kind = "player"
+	// KindNPC is a townsperson: a quest giver, a vendor, a trainer. It is
+	// observe-only. Nobody attacks, moves or parties with an NPC through this
+	// contract; talking to one stays the MUD's own commands.
+	KindNPC Kind = "npc"
 )
 
 // MobID returns the actor identity of the server mob with the given mob ID.
@@ -30,6 +34,9 @@ func MobID(mobID string) ID { return ID("mob:" + mobID) }
 
 // PlayerID returns the actor identity of the player in the given slot.
 func PlayerID(slot string) ID { return ID("player:" + slot) }
+
+// NPCID returns the actor identity of the NPC with the given NPC ID.
+func NPCID(npcID string) ID { return ID("npc:" + npcID) }
 
 // Action is one typed actor-facing request.
 type Action string
@@ -101,7 +108,7 @@ type Vec3 struct{ X, Y, Z float64 }
 // cached second copy.
 type Facts struct {
 	ID      ID     // stable actor identity, e.g. "mob:worm-3" or "player:hero"
-	Kind    Kind   // actor kind: mob or player
+	Kind    Kind   // actor kind: mob, player or npc
 	Name    string // player-facing label
 	MobKind string // the mob's own kind ("worm", "skeleton", …), empty for non-mobs
 

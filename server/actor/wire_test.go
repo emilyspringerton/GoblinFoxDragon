@@ -85,3 +85,16 @@ func TestViewWire_UsesTheZoneFromTheLine(t *testing.T) {
 		t.Fatalf("decoded fact zone = %d, want the line's 9", v.Actors[0].Zone)
 	}
 }
+
+func TestViewWire_RoundTripsAnNPC(t *testing.T) {
+	f := Facts{ID: NPCID("shipwright-garrow"), Kind: KindNPC, Name: "Shipwright Garrow", Zone: 19,
+		Pos: Vec3{X: 4, Z: -6}, State: "idle", Actions: []Action{ActionObserve}}
+	v, err := DecodeView(EncodeView(View{Zone: 19, Actors: []Facts{f}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := v.Actor("npc:shipwright-garrow")
+	if !ok || got.Kind != KindNPC || got.Name != "Shipwright Garrow" || got.Pos != f.Pos {
+		t.Fatalf("npc did not survive the wire: %+v", v.Actors)
+	}
+}
