@@ -1,5 +1,6 @@
 {
-  "_doc": "AI heroes on the live GFD server (apps2/mud/league_bots.go). count: how many (0 = off, at most 8). registry: the IDUNA whose active GFD checkpoint they play; with none active (or one without weights) they play the league's heuristic. The --league-bots / GFD_LEAGUE_BOTS flag or env overrides count.",
+  "_doc": "AI heroes on the live GFD server (apps2/mud/league_bots.go). count: how many of the first generation (0 = off, at most 8): they play the registry's ACTIVE GFD checkpoint, or the league's heuristic when none is active (or it has no weights). next: how many of the second generation (0 = off, at most 8; FlintBot, WrenBot, ...): they play the registry's newest main checkpoint that has weights, or the heuristic. registry: the IDUNA both read. The --league-bots / GFD_LEAGUE_BOTS flag or env overrides count; GFD_LEAGUE_BOTS_NEXT overrides next.",
   "count": 8,
+  "next": 8,
   "registry": "https://okemily.com"
 }

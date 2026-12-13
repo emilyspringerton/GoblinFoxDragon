@@ -65,7 +65,7 @@ func isLeagueBotName(name string) bool {
 			return true
 		}
 	}
-	return false
+	return isNextGenBotName(name)
 }
 
 // leagueBotCharIDs are the market identities of the bots online now. Caller holds gw.mu.

@@ -10045,7 +10045,8 @@ func main() {
 	go gameLoop()
 	go svPeersLoop() // svpeers.go: the other heroes, 4 times a second, to SURVIVAL clients
 	// league_bots.go: AI heroes played by the GFD league's policy; a no-op at 0 and in training mode
-	startLeagueBots(leagueBotsConfig("data/league_bots.json", *leagueBotsN, *leagueBotsRegistry))
+	nBots, botRegistry := leagueBotsConfig("data/league_bots.json", *leagueBotsN, *leagueBotsRegistry)
+	startLeagueBots(nBots, leagueBotsNextConfig("data/league_bots.json"), botRegistry)
 	if !trainingMode {
 		go globalChatPoller() // IDUNA chat bridge: never in training
 	}

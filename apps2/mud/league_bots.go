@@ -43,6 +43,23 @@ import (
 
 var leagueBotNames = []string{"MossBot", "KestrelBot", "BrindleBot", "SableBot", "QuillBot", "EmberBot", "TallowBot", "RookBot"}
 
+// leagueBotNamesNext is the second generation (founder 2026-12-13: "can we handle adding in 8 new generation bots letting the old
+// bots still paly?"). They play beside the first eight, who are unchanged. Where the first generation plays whatever checkpoint
+// someone set active, these play the league's newest `main` checkpoint that has weights, highest generation then Elo, picked by
+// themselves (leagueBotsSyncNext). With none, they play the heuristic as well. Count: data/league_bots.json "next" / env
+// GFD_LEAGUE_BOTS_NEXT.
+var leagueBotNamesNext = []string{"FlintBot", "WrenBot", "CinderBot", "MarlBot", "JuniperBot", "OsierBot", "PumiceBot", "TansyBot"}
+
+// isNextGenBotName: name is one of the second generation's.
+func isNextGenBotName(name string) bool {
+	for _, n := range leagueBotNamesNext {
+		if n == name {
+			return true
+		}
+	}
+	return false
+}
+
 const (
 	leagueBotActEvery  = 4 * time.Second  // one decision per bot, the same 4 game seconds a training step covers
 	leagueBotSyncEvery = time.Minute      // the registry's active checkpoint
@@ -214,6 +231,10 @@ type leagueBotsState struct {
 	ckptID   int        // the active checkpoint the policy came from (0: none)
 	ckptName string
 	charIDs  map[string]string // bot name -> character id
+	// the second generation's policy (leagueBotNamesNext): the newest main checkpoint with weights
+	nextPolicy *mlpPolicy
+	nextID     int
+	nextName   string
 }
 
 var leagueBots = &leagueBotsState{charIDs: map[string]string{}}
@@ -228,23 +249,30 @@ func isLeagueBot(p *player) bool {
 			return true
 		}
 	}
-	return false
+	return isNextGenBotName(p.name)
 }
 
 // startLeagueBots runs n bots against registry until the process exits. Never in training mode (training has its own bots).
-func startLeagueBots(n int, registry string) {
-	if n <= 0 || trainingMode {
+func startLeagueBots(n, next int, registry string) {
+	if trainingMode {
 		return
 	}
-	if n > len(leagueBotNames) {
-		n = len(leagueBotNames)
+	n = max(0, min(n, len(leagueBotNames)))
+	next = max(0, min(next, len(leagueBotNamesNext)))
+	if n+next == 0 {
+		return
 	}
-	names := leagueBotNames[:n]
-	fmt.Printf("league bots: %d (%s), policy from %s\n", n, strings.Join(names, ", "), registry)
+	names := append(append([]string{}, leagueBotNames[:n]...), leagueBotNamesNext[:next]...)
+	fmt.Printf("league bots: %d + %d next generation (%s), policy from %s\n", n, next, strings.Join(names, ", "), registry)
 	client := &http.Client{Timeout: leagueBotHTTP}
 	go func() {
 		for {
-			leagueBotsSync(client, registry)
+			if n > 0 {
+				leagueBotsSync(client, registry)
+			}
+			if next > 0 {
+				leagueBotsSyncNext(client, registry)
+			}
 			time.Sleep(leagueBotSyncEvery)
 		}
 	}()
@@ -300,16 +328,18 @@ func leagueBotAct(charID string, rng *rand.Rand) {
 	if _, err := runHeadlessCommand(charID, ""); err != nil { // logs the bot in (and home-respawns a KO'd one) if it is not in
 		return
 	}
-	leagueBots.mu.Lock()
-	pol := leagueBots.policy
-	leagueBots.mu.Unlock()
-
 	gw.mu.Lock()
 	p := gw.players["headless:"+charID]
 	if p == nil {
 		gw.mu.Unlock()
 		return
 	}
+	leagueBots.mu.Lock()
+	pol := leagueBots.policy
+	if isNextGenBotName(p.name) {
+		pol = leagueBots.nextPolicy
+	}
+	leagueBots.mu.Unlock()
 	now := gameclock.Now()
 	leagueBotParty(p, rng, now) // league_bots_party.go: accept invites, sometimes group up with other bots
 	cmd := ""
@@ -347,6 +377,74 @@ type leagueCheckpoint struct {
 	Name       string  `json:"name"`
 	Elo        float64 `json:"elo"`
 	HasWeights bool    `json:"has_weights"`
+	Role       string  `json:"role"`
+	Generation int     `json:"generation"`
+	Disabled   bool    `json:"is_disabled"`
+}
+
+// leagueNewestMain is the newest usable `main` checkpoint in a registry list: has weights, not disabled, highest generation, then
+// Elo, then id. nil for none.
+func leagueNewestMain(list []leagueCheckpoint) *leagueCheckpoint {
+	var best *leagueCheckpoint
+	for i := range list {
+		c := &list[i]
+		if c.Role != "main" || !c.HasWeights || c.Disabled {
+			continue
+		}
+		if best == nil || c.Generation > best.Generation || (c.Generation == best.Generation && (c.Elo > best.Elo ||
+			(c.Elo == best.Elo && c.ID > best.ID))) {
+			best = c
+		}
+	}
+	return best
+}
+
+// leagueBotsSyncNext keeps the second generation on the registry's newest main checkpoint. An unreachable registry leaves the
+// current policy alone; none usable puts them on the heuristic.
+func leagueBotsSyncNext(client *http.Client, registry string) {
+	base := strings.TrimRight(registry, "/") + "/api/v1/game-checkpoints/gfd"
+	body, err := leagueGet(client, base)
+	if err != nil {
+		fmt.Printf("league bots (next): registry: %v\n", err)
+		return
+	}
+	var list []leagueCheckpoint
+	if err := json.Unmarshal(body, &list); err != nil {
+		fmt.Printf("league bots (next): registry: %v\n", err)
+		return
+	}
+	leagueBots.mu.Lock()
+	cur := leagueBots.nextID
+	leagueBots.mu.Unlock()
+	c := leagueNewestMain(list)
+	if c == nil {
+		if cur != 0 {
+			fmt.Println("league bots (next): no main checkpoint with weights; back to the heuristic")
+			leagueBotsSetNextPolicy(nil, 0, "")
+		}
+		return
+	}
+	if c.ID == cur {
+		return
+	}
+	blob, err := leagueGet(client, fmt.Sprintf("%s/%d/weights?compress=none", base, c.ID))
+	if err != nil {
+		fmt.Printf("league bots (next): weights of #%d: %v\n", c.ID, err)
+		return
+	}
+	pol, err := parseBPMW(blob)
+	if err != nil {
+		fmt.Printf("league bots (next): weights of #%d: %v\n", c.ID, err)
+		return
+	}
+	fmt.Printf("league bots (next): now playing checkpoint #%d %s (generation %d, Elo %.0f)\n", c.ID, c.Name, c.Generation, c.Elo)
+	leagueBotsSetNextPolicy(pol, c.ID, c.Name)
+}
+
+func leagueBotsSetNextPolicy(p *mlpPolicy, id int, name string) {
+	leagueBots.mu.Lock()
+	leagueBots.nextPolicy, leagueBots.nextID, leagueBots.nextName = p, id, name
+	leagueBots.mu.Unlock()
 }
 
 // leagueBotsSync follows the registry's active checkpoint. A registry it cannot reach leaves the current policy alone; an active
@@ -415,6 +513,20 @@ func leagueGet(client *http.Client, url string) ([]byte, error) {
 }
 
 // leagueBotsConfig resolves the bot count and registry: a flag/env value wins (count >= 0, registry != ""), then the data file.
+// leagueBotsNextConfig is the second generation's count: env GFD_LEAGUE_BOTS_NEXT, else the file's "next", else 0.
+func leagueBotsNextConfig(path string) int {
+	if v := envInt("GFD_LEAGUE_BOTS_NEXT", -1); v >= 0 {
+		return v
+	}
+	var f struct {
+		Next int `json:"next"`
+	}
+	if raw, err := os.ReadFile(path); err == nil {
+		_ = json.Unmarshal(raw, &f)
+	}
+	return max(0, f.Next)
+}
+
 func leagueBotsConfig(path string, count int, registry string) (int, string) {
 	var f struct {
 		Count    *int   `json:"count"`

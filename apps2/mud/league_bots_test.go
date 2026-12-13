@@ -238,3 +238,75 @@ func TestLeagueBotsConfig(t *testing.T) {
 		t.Errorf("the shipped data/league_bots.json asks for %d bots", n)
 	}
 }
+
+// TestLeagueBotsNextGeneration: a second generation of eight plays beside the first. They are league bots everywhere a bot is
+// recognised, they follow the registry's newest main checkpoint with weights (not the active one), and the shipped config runs
+// both generations.
+func TestLeagueBotsNextGeneration(t *testing.T) {
+	withLeagueBots(t)
+	for _, n := range leagueBotNamesNext {
+		if !strings.HasSuffix(n, "Bot") || !isLeagueBotName(n) || !isNextGenBotName(n) {
+			t.Errorf("%s: a next-generation name must end in Bot and be recognised as a bot", n)
+		}
+		for _, old := range leagueBotNames {
+			if n == old {
+				t.Errorf("%s is in both generations", n)
+			}
+		}
+	}
+	if isNextGenBotName(leagueBotNames[0]) {
+		t.Error("a first-generation bot counted as next generation")
+	}
+
+	list := []leagueCheckpoint{
+		{ID: 43, Role: "main", Generation: 45, Elo: 2345, HasWeights: false},
+		{ID: 37, Role: "main", Generation: 35, Elo: 2461, HasWeights: true},
+		{ID: 40, Role: "main", Generation: 40, Elo: 1949, HasWeights: true},
+		{ID: 42, Role: "league_exploiter", Generation: 40, Elo: 2309, HasWeights: true},
+		{ID: 46, Role: "main", Generation: 50, Elo: 2600, HasWeights: true, Disabled: true},
+	}
+	if c := leagueNewestMain(list); c == nil || c.ID != 40 {
+		t.Fatalf("newest usable main: %+v, want #40 (gen 40: #43 has no weights, #46 is disabled, #42 is not main)", c)
+	}
+	if leagueNewestMain(list[:1]) != nil {
+		t.Fatal("no weights anywhere: no checkpoint")
+	}
+
+	blob, _ := os.ReadFile(leagueTestBlob)
+	body := `[{"id":22,"name":"main_g12","role":"main","generation":12,"elo":1025,"has_weights":true},
+	          {"id":9,"name":"main_g8","role":"main","generation":8,"elo":1400,"has_weights":true}]`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/game-checkpoints/gfd":
+			fmt.Fprint(w, body)
+		case "/api/v1/game-checkpoints/gfd/22/weights":
+			w.Write(blob)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	leagueBotsSyncNext(srv.Client(), srv.URL)
+	if leagueBots.nextPolicy == nil || leagueBots.nextID != 22 || leagueBots.policy != nil {
+		t.Fatalf("next generation on #%d (policy %v); first generation's policy must be untouched (%v)", leagueBots.nextID,
+			leagueBots.nextPolicy != nil, leagueBots.policy != nil)
+	}
+	lv := leagueBotsRun(t, leagueBotNamesNext[:2], 300)
+	t.Logf("next-generation bots (checkpoint #22): level %d after 300 decisions", lv)
+	if lv < 3 {
+		t.Fatalf("next-generation bots reached level %d", lv)
+	}
+	body = `[]`
+	leagueBotsSyncNext(srv.Client(), srv.URL)
+	if leagueBots.nextPolicy != nil {
+		t.Fatal("with no main checkpoint left the next generation goes back to the heuristic")
+	}
+
+	if n := leagueBotsNextConfig("../../data/league_bots.json"); n != len(leagueBotNamesNext) {
+		t.Errorf("the shipped config runs %d next-generation bots, want %d", n, len(leagueBotNamesNext))
+	}
+	t.Setenv("GFD_LEAGUE_BOTS_NEXT", "2")
+	if n := leagueBotsNextConfig("../../data/league_bots.json"); n != 2 {
+		t.Errorf("the env overrides: %d", n)
+	}
+}
