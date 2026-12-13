@@ -308,7 +308,7 @@ func init() {
 		{ID: "protocol-boots", Price: 2580},
 		{ID: "protocol-hood", Price: 2580},
 	}
-	npcs = append(npcs, npcDef{ID: "harbourmaster-tsuru", Name: "Harbourmaster Tsuru", ZoneID: 20, Greeting: "I count ships in and ships out. The numbers have never once matched, and the Parliament calls that a healthy balance.", FameNation: fame.Neutral})
+	npcs = append(npcs, npcDef{ID: "harbourmaster-tsuru", Name: "Berthmaster Tsuru", ZoneID: 20, Greeting: "I count ships in and ships out. The numbers have never once matched, and the Parliament calls that a healthy balance.", FameNation: fame.Neutral})
 	npcs = append(npcs, npcDef{ID: "customs-clerk-obe", Name: "Customs Clerk Obe", ZoneID: 20, Greeting: "Name, purpose of visit, quantity of debt carried. Don't tell me you have none; everyone has some. Gear is on the left, forms on the right.", FameNation: fame.Neutral})
 	npcVendorCatalog["customs-clerk-obe"] = []VendorItem{
 		{ID: "echo-drop", Price: 50},

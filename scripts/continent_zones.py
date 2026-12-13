@@ -62,13 +62,13 @@ def build(M, N, X):
       desc="[REACH: OPEN BALANCE QUAY / Heikegani Customs / Landfall] A bustling customs quay where the Heikegani stamp every arrival in triplicate. Cranes unload crates of sealed shell-marks; gulls patrol the stacks like clerks. A signpost offers the Salt Flats east, the Pilgrim's Terraces north and the Tidepool Fields west. The ship home -- type 'sail' -- waits at the berth.",
       smell="Tar, brine and wet rope; underneath, the sharp stationery smell of a customs stamp coming down on your name.",
       npc=("customs-clerk-obe", "Customs Clerk Obe", "Name, purpose of visit, quantity of debt carried. Don't tell me you have none; everyone has some. Gear is on the left, forms on the right."),
-      npcs2=[("harbourmaster-tsuru", "Harbourmaster Tsuru", "I count ships in and ships out. The numbers have never once matched, and the Parliament calls that a healthy balance.")],
+      npcs2=[("harbourmaster-tsuru", "Berthmaster Tsuru", "I count ships in and ships out. The numbers have never once matched, and the Parliament calls that a healthy balance.")],
       mobs=[mob("quay-rat", 40, 0, 6, 15, [("Tarred Rope", .55), ("Rat Tail", .35)], speed=4.0),
             mob("dock-crab", 42, 14, 5, 25, [("Crab Claw", .55), ("Shell Fragment", .35)], hpmul=1.2),
             mob("customs-gull", 44, 18, 3, 33, [("Gull Feather", .55), ("Stale Ledger Page", .30)], speed=5.4)],
       variants=[("quay-rat", "Stowaway Rat", 1.8), ("dock-crab", "Impounded Crab", 1.5)],
       quests=[("reach-20-ropes", "Rope for the Rigging", "Customs Clerk Obe needs 6 lengths of Tarred Rope to re-moor the quay.", {"tarred-rope": 6}, {}, 900, "pilgrim-hood"),
-              ("reach-20-gulls", "Gull Audit", "Harbourmaster Tsuru wants 6 Stale Ledger Pages the gulls have stolen back.", {"stale-ledger-page": 6}, {}, 1100, "pilgrim-boots", "harbourmaster-tsuru")])
+              ("reach-20-gulls", "Gull Audit", "Berthmaster Tsuru wants 6 Stale Ledger Pages the gulls have stolen back.", {"stale-ledger-page": 6}, {}, 1100, "pilgrim-boots", "harbourmaster-tsuru")])
     Z(id=21, name="Salt Flats", lv=(42, 48), tier=5, spawn=(0, 3), bounds=(45, 45), exits={"west": 20, "east": 24, "down": 27},
       desc="[REACH: SALT FLATS / Free Reach / Desert] A white plain of cracked brine under a pale sun, shimmering so hard the horizon doubles. Salt-crusted ribs of old wrecks lie half-sunk in the glaze. A mine shaft yawns in the ground to the south.",
       smell="Hot salt, dry kelp and a faint, metallic note of the sea retreating.",
