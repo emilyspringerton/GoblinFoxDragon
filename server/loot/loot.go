@@ -124,6 +124,23 @@ func (p *Pool) Pass(slot, itemID string) error {
 	return nil
 }
 
+// PassRemaining passes for every eligible player who has not yet acted on an
+// item, the way an expired pool timer does: a lot already cast still counts,
+// and an item nobody lotted goes unclaimed. Afterwards the pool is Ready.
+func (p *Pool) PassRemaining() {
+	if p.resolved {
+		return
+	}
+	for _, it := range p.Items {
+		itemLots := p.lots[it.ID]
+		for _, slot := range p.Eligible {
+			if _, acted := itemLots[slot]; !acted {
+				itemLots[slot] = LotResult{Slot: slot, Roll: 0}
+			}
+		}
+	}
+}
+
 // Ready reports whether every eligible player has acted on every item.
 func (p *Pool) Ready() bool {
 	for _, it := range p.Items {

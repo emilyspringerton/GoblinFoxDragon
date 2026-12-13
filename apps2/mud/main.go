@@ -689,7 +689,8 @@ type activeLootPool struct {
 	pool    *loot.Pool
 	poolID  string
 	zoneID  int
-	mobKind string // VS13: the emitter every award's lot names
+	mobKind string    // VS13: the emitter every award's lot names
+	opened  time.Time // when the pool opened; expireLootPools closes it lootPoolTimeout later
 }
 
 type world struct {
@@ -1817,7 +1818,7 @@ func openLootPool(killer *player, m *mob.Mob, now time.Time) {
 	// Party: open a pool.
 	poolID := fmt.Sprintf("%s-%d", m.ID, now.UnixNano())
 	pool := loot.NewPool(m.ID, eligible, drops, now.UnixNano())
-	gw.lootPools[poolID] = &activeLootPool{pool: pool, poolID: poolID, zoneID: killer.zoneID, mobKind: m.Kind}
+	gw.lootPools[poolID] = &activeLootPool{pool: pool, poolID: poolID, zoneID: killer.zoneID, mobKind: m.Kind, opened: now}
 
 	// Announce to eligible players.
 	for _, slot := range eligible {
@@ -1962,6 +1963,7 @@ func tickAll() {
 		tryDuelQueue(now) // duel_queue.go: windows widen as people wait
 	}
 	marketTick(now) // market_store.go: expire old orders, hand the delivery box to whoever is online
+	expireLootPools(now) // loot_timeout.go: a pool nobody finishes closes after lootPoolTimeout
 
 	playerPosByZone := map[int][]mob.PlayerPositions{}
 	for _, p := range gw.players {

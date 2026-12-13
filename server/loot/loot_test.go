@@ -207,3 +207,29 @@ func TestLotStatus_UnknownItemFalse(t *testing.T) {
 		t.Error("unknown item should return false")
 	}
 }
+
+func TestPassRemaining_KeepsLotsAndReadiesThePool(t *testing.T) {
+	p := NewPool("worm-1", []string{"a", "b"}, []Item{{ID: "x", Name: "X"}, {ID: "y", Name: "Y"}}, 7)
+	if _, err := p.Lot("a", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if p.Ready() {
+		t.Fatal("ready before anyone else acted")
+	}
+	p.PassRemaining()
+	if !p.Ready() {
+		t.Fatal("PassRemaining left the pool waiting")
+	}
+	awards, err := p.Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	won := map[string]string{}
+	for _, a := range awards {
+		won[a.ItemID] = a.Slot
+	}
+	if won["x"] != "a" || won["y"] != "" {
+		t.Fatalf("awards = %+v, want x to the one who lotted it and y unclaimed", awards)
+	}
+	p.PassRemaining() // resolved: a no-op, no panic
+}
