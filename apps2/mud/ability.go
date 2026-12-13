@@ -230,6 +230,7 @@ func beginCast(p *player, spell, targetName string, castTime time.Duration) {
 	p.castSeq++
 	seq := p.castSeq
 	p.castX, p.castZ, p.castZone = p.pos.X, p.pos.Z, p.zoneID
+	p.castAt = gameclock.Now()
 	p.sendf("You begin casting %s... (%s)", spellDisplayName(spell), castTime.Round(100*time.Millisecond))
 	p.prompt()
 	svCast(p, "b", spell, int(castTime/time.Millisecond)) // svcast.go: the client channels for exactly this long

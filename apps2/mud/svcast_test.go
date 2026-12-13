@@ -150,3 +150,42 @@ func TestSVCast_LeavingTheZoneInterruptsATextClientsCast(t *testing.T) {
 		t.Fatalf("a text client was sent %v", l)
 	}
 }
+
+// A report already in flight when the key was pressed (the hero coming to a stop) moves the cast's spot; it does not break it.
+func TestSVCast_AReportInTheFirstMomentSettlesTheSpot(t *testing.T) {
+	p, buf := castWorld(t)
+	start := gameclock.Now()
+	p.svPosAt = start.Add(-time.Second)
+	x, z := gfdToSV(p.pos.X), gfdToSV(p.pos.Z)
+	gw.mu.Lock()
+	cmdCast(p, "cure", "")
+	cmdSVPos(p, []string{fmt.Sprintf("%.2f", x+1.5), fmt.Sprintf("%.2f", z)}, start.Add(200*time.Millisecond))
+	cmdSVPos(p, []string{fmt.Sprintf("%.2f", x+1.7), fmt.Sprintf("%.2f", z)}, start.Add(time.Second)) // a nudge from the new spot
+	gw.mu.Unlock()
+	if got := castOut(p, buf); p.castingSpell != "cure" || len(svCastLines(got)) != 1 {
+		t.Fatalf("a report 0.2 s into the cast broke it (casting %q):\n%s", p.castingSpell, got)
+	}
+}
+
+// The client knows its own hero moved before any report arrives: `svcast stop` ends the cast at once, unpaid.
+func TestSVCast_TheClientsStopInterrupts(t *testing.T) {
+	p, buf := castWorld(t)
+	p.hp = 1
+	handle(p, "cast cure")
+	castOut(p, buf)
+	handle(p, "svcast stop")
+	got := castOut(p, buf)
+	if l := svCastLines(got); fmt.Sprint(l) != "[SVCAST x cure]" || p.castingSpell != "" {
+		t.Fatalf("svcast stop sent %v (casting %q):\n%s", l, p.castingSpell, got)
+	}
+	gameStep()
+	gameStep()
+	gameStep()
+	if p.hp != 1 || p.mp != 200 {
+		t.Fatalf("the stopped cast still went off: hp %d, mp %d", p.hp, p.mp)
+	}
+	handle(p, "svcast stop") // nothing to stop: nothing said
+	if l := svCastLines(castOut(p, buf)); len(l) != 0 {
+		t.Fatalf("stopping no cast sent %v", l)
+	}
+}

@@ -966,6 +966,7 @@ type player struct {
 	castSeq            int            // svcast.go: which cast this is; an interrupted cast's timer must not complete a newer one
 	castX, castZ       float64        // where the cast began: moving off this spot interrupts it
 	castZone           int            // and in which zone: leaving it interrupts it too
+	castAt             time.Time      // when it began: reports in its first castSettle only move the spot (svcast.go)
 	inventory          map[string]int // itemID → quantity
 	craftSkill         *craft.CraftSkill
 	flow               int
@@ -3063,6 +3064,10 @@ func handle(p *player, line string) {
 		cmdSVTravel(p, args)
 	case "svpos":
 		cmdSVPos(p, args, gameclock.Now())
+	case "svcast": // svcast.go: `svcast stop`, the SURVIVAL client's hero stepped off a channelled cast
+		if len(args) >= 1 && args[0] == "stop" {
+			interruptCast(p, "move")
+		}
 	case "svkit":
 		cmdSVKit(p, gameclock.Now())
 	case "svnear":

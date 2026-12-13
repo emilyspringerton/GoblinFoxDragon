@@ -81,7 +81,7 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 			corrected = true
 		}
 	}
-	if !arrived && castMoved(p, x, z) {
+	if !arrived && castMoved(p, x, z, now) {
 		interruptCast(p, "move") // svcast.go: a cast needs the caster standing still
 	}
 	p.pos.X, p.pos.Z = x, z

@@ -90,7 +90,19 @@ func interruptCast(p *player, why string) bool {
 	return true
 }
 
+// castSettle: a position report this soon after the cast began was most likely sent before the key was pressed (the hero coming to a
+// stop); it moves the spot the cast is anchored to instead of breaking it. A step after that interrupts, and the client, which knows
+// its own hero moved, says so at once with `svcast stop` anyway.
+const castSettle = 350 * time.Millisecond
+
 // castMoved: the hero, now at (x, z), has left the spot its cast began on.
-func castMoved(p *player, x, z float64) bool {
-	return p.castingSpell != "" && math.Hypot(x-p.castX, z-p.castZ) > castMoveSlack
+func castMoved(p *player, x, z float64, now time.Time) bool {
+	if p.castingSpell == "" {
+		return false
+	}
+	if now.Sub(p.castAt) < castSettle {
+		p.castX, p.castZ = x, z
+		return false
+	}
+	return math.Hypot(x-p.castX, z-p.castZ) > castMoveSlack
 }
