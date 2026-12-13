@@ -3,7 +3,7 @@ package quest
 // ShipQuests is the first-ship chain at Handington Docks (zone 19), given by the shipyard NPCs in
 // apps2/mud/shipyard_npcs.go. It ends with a Skiff Deed. The steps do not yet require one another.
 var ShipQuests = []*Quest{
-	{ID: "ship-harbour-papers", Title: "Harbour Papers", Desc: "Harbourmaster Ysolde won't register a captain who can't keep the docks clear. Drive off 6 harbour crabs.",
+	{ID: "ship-harbour-papers", Title: "Harbour Papers", Desc: "Dockwarden Ysolde won't register a captain who can't keep the docks clear. Drive off 6 harbour crabs.",
 		GiverNPCID: "harbourmaster-ysolde", RequireKills: map[string]int{"harbour-crab": 6}, RewardFlow: 300},
 	{ID: "ship-skiff-hull", Title: "A Hull of Your Own", Desc: "Shipwright Garrow needs 8 Driftwood Planks and 2 Pitch to lay the hull.",
 		GiverNPCID: "shipwright-garrow", RequireItems: map[string]int{"driftwood-planks": 8, "pitch": 2}, RewardFlow: 200},
