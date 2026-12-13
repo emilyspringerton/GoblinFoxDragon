@@ -36,6 +36,7 @@ import (
 	"sync"
 	"time"
 
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/idunaclient"
 	"dragonsnshit/server/job"
 )
@@ -308,6 +309,7 @@ func leagueBotAct(charID string, rng *rand.Rand) {
 		gw.mu.Unlock()
 		return
 	}
+	leagueBotParty(p, rng, gameclock.Now()) // league_bots_party.go: accept invites, sometimes group up with other bots
 	_, cmd := leagueBotDecide(p, pol, rng)
 	gw.mu.Unlock()
 	if cmd != "" {
