@@ -227,17 +227,32 @@ func beginCast(p *player, spell, targetName string, castTime time.Duration) {
 	castTime = fastCastTime(p, castTime)
 	p.castingSpell = spell
 	p.castingCompletesAt = gameclock.Now().Add(castTime)
+	p.castSeq++
+	seq := p.castSeq
+	p.castX, p.castZ, p.castZone = p.pos.X, p.pos.Z, p.zoneID
 	p.sendf("You begin casting %s... (%s)", spellDisplayName(spell), castTime.Round(100*time.Millisecond))
 	p.prompt()
+	svCast(p, "b", spell, int(castTime/time.Millisecond)) // svcast.go: the client channels for exactly this long
 
 	slot := p.slot
 	gameAfter(castTime, func() { // training.go: real time live, game time under --fast-forward; gw.mu held
 		pp, ok := gw.players[slot]
-		if !ok || pp.castingSpell != spell {
-			return // disconnected, or this cast was already cleared/superseded
+		if !ok || pp.castingSpell != spell || pp.castSeq != seq {
+			return // disconnected, or this cast was already interrupted/superseded
+		}
+		if pp.zoneID != pp.castZone { // left the zone mid-cast (a text-client `go`; svArrive already catches a SURVIVAL one)
+			interruptCast(pp, "left the area")
+			return
 		}
 		pp.castingSpell = ""
 		pp.castingCompletesAt = time.Time{}
+		now := gameclock.Now()
+		snap := takeCastSnap(pp, spell, now)
 		castNow(pp, spell, targetName)
+		if snap.paid(pp, spell, gameclock.Now()) {
+			svCast(pp, "g", spell, 0)
+		} else {
+			svCast(pp, "x", spell, 0) // refused at completion (target died, job gate ...): its text says why
+		}
 	})
 }

@@ -81,6 +81,9 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 			corrected = true
 		}
 	}
+	if !arrived && castMoved(p, x, z) {
+		interruptCast(p, "move") // svcast.go: a cast needs the caster standing still
+	}
 	p.pos.X, p.pos.Z = x, z
 	p.svPosAt = now
 	p.svSync = true
@@ -112,6 +115,9 @@ func cmdSVPos(p *player, args []string, now time.Time) {
 func svArrive(p *player) {
 	if !p.svSync {
 		return
+	}
+	if p.castingSpell != "" && p.zoneID != p.castZone {
+		interruptCast(p, "leave the area") // svcast.go
 	}
 	p.svEpoch++
 	p.svZone = p.zoneID

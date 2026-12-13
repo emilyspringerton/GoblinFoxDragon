@@ -289,7 +289,11 @@ func engage(p *player, m *mob.Mob, enmityAmount int) {
 func cmdJAWithTarget(p *player, abilityID, targetName string) {
 	kitTargetOverride = targetName
 	defer func() { kitTargetOverride = "" }()
+	snap := takeCastSnap(p, abilityID, gameclock.Now())
 	cmdJA(p, abilityID)
+	if snap.paid(p, abilityID, gameclock.Now()) { // svcast.go: the ability went off, so the client may show it
+		svCast(p, "i", abilityID, 0)
+	}
 }
 
 // kitTargetOverride carries the optional ally name from `ja <id> <target>` into cmdJA (whose

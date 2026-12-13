@@ -963,6 +963,9 @@ type player struct {
 	// again by slot, so a stale non-zero value on an abandoned struct is harmless.
 	castingSpell       string
 	castingCompletesAt time.Time
+	castSeq            int            // svcast.go: which cast this is; an interrupted cast's timer must not complete a newer one
+	castX, castZ       float64        // where the cast began: moving off this spot interrupts it
+	castZone           int            // and in which zone: leaving it interrupts it too
 	inventory          map[string]int // itemID → quantity
 	craftSkill         *craft.CraftSkill
 	flow               int
@@ -1962,7 +1965,7 @@ func tickAll() {
 	if len(duelQueue.entries) > 0 {
 		tryDuelQueue(now) // duel_queue.go: windows widen as people wait
 	}
-	marketTick(now) // market_store.go: expire old orders, hand the delivery box to whoever is online
+	marketTick(now)      // market_store.go: expire old orders, hand the delivery box to whoever is online
 	expireLootPools(now) // loot_timeout.go: a pool nobody finishes closes after lootPoolTimeout
 
 	playerPosByZone := map[int][]mob.PlayerPositions{}
@@ -7079,7 +7082,18 @@ func resolveSpellTarget(p *player, targetName string) (*player, string) {
 // goes through beginCast's own deferred path; everything else (every current job ability's own
 // still-instant spells, general utility like invisible/sneak, and every currently-disabled job's
 // content) resolves exactly as it always has, immediately.
+// cmdCast runs a `cast` and tells a SURVIVAL client what came of it (svcast.go): a cast with a cast time announces itself from
+// beginCast; an instant one that went off is SVCAST i; a refusal says nothing, so the client draws nothing.
 func cmdCast(p *player, spell string, targetName string) {
+	now := gameclock.Now()
+	snap, seq := takeCastSnap(p, spell, now), p.castSeq
+	cmdCastRun(p, spell, targetName)
+	if p.castSeq == seq && snap.paid(p, spell, gameclock.Now()) {
+		svCast(p, "i", spell, 0)
+	}
+}
+
+func cmdCastRun(p *player, spell string, targetName string) {
 	if !p.checkUniversalLockout() {
 		return
 	}
