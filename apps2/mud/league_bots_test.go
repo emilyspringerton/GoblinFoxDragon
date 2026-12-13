@@ -5,6 +5,7 @@ package main
 //   go test ./apps2/mud -run 'TestLeague|TestBPMW'
 
 import (
+	"dragonsnshit/server/gameclock"
 	"encoding/json"
 	"fmt"
 	"math/rand"
@@ -94,6 +95,7 @@ func leagueBotsRun(t *testing.T, names []string, rounds int) int {
 		}
 		for k := 0; k < 4; k++ {
 			gameStep()
+			leagueBotsWalkOnce(gameclock.Now()) // league_bots_travel.go: the walking goroutine's step, in lockstep
 		}
 	}
 	best := 0

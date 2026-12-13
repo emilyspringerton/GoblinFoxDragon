@@ -248,6 +248,7 @@ func startLeagueBots(n int, registry string) {
 			time.Sleep(leagueBotSyncEvery)
 		}
 	}()
+	go leagueBotsWalk() // league_bots_travel.go
 	go func() {
 		rng := rand.New(rand.NewSource(time.Now().UnixNano())) // wallclock: only a seed for the heuristic's wandering
 		for {
@@ -309,8 +310,13 @@ func leagueBotAct(charID string, rng *rand.Rand) {
 		gw.mu.Unlock()
 		return
 	}
-	leagueBotParty(p, rng, gameclock.Now()) // league_bots_party.go: accept invites, sometimes group up with other bots
-	_, cmd := leagueBotDecide(p, pol, rng)
+	now := gameclock.Now()
+	leagueBotParty(p, rng, now) // league_bots_party.go: accept invites, sometimes group up with other bots
+	cmd := ""
+	if !leagueBotTraveling(p) { // league_bots_travel.go: on the way somewhere, it decides nothing else
+		_, cmd = leagueBotDecide(p, pol, rng)
+		cmd = leagueBotPlanTrip(p, leagueBotMoveOn(p, cmd), now)
+	}
 	mcmd := leagueBotMarket(p, rng) // league_bots_market.go: now and then one `ah` command
 	gw.mu.Unlock()
 	if cmd != "" {
