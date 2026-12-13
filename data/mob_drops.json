@@ -3233,6 +3233,21 @@
     ]
   },
   {
+    "kind": "harbour-crab",
+    "items": [
+      {
+        "id": "driftwood",
+        "name": "Driftwood",
+        "drop_chance": 0.5
+      },
+      {
+        "id": "shell-fragment",
+        "name": "Shell Fragment",
+        "drop_chance": 0.35
+      }
+    ]
+  },
+  {
     "kind": "quay-rat",
     "items": [
       {

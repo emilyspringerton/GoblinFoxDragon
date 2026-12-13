@@ -502,6 +502,7 @@ func init() {
 	mobSpellPool["protocol-sentinel"] = []status.Kind{status.Bind, status.Paralyze}
 	mobSpellPool["redacted-owl"] = []status.Kind{status.Silence, status.Bind, status.Paralyze}
 	mobSpellPool["unfiled-archivist"] = []status.Kind{status.Silence, status.Bind, status.Paralyze, status.Poison}
+	mobSpellPool["harbour-crab"] = []status.Kind{status.Slow}
 	mobSpellPool["quay-rat"] = []status.Kind{status.Slow}
 	mobSpellPool["dock-crab"] = []status.Kind{status.Bind}
 	mobSpellPool["customs-gull"] = []status.Kind{status.Silence}
@@ -604,6 +605,7 @@ func init() {
 	itemDisplayName["down-feather"] = "Down Feather"
 	itemDisplayName["downy-mantle"] = "Downy Mantle"
 	itemDisplayName["drafted-complaint-blade"] = "Drafted Complaint Blade"
+	itemDisplayName["driftwood"] = "Driftwood"
 	itemDisplayName["eagle-owl-plume"] = "Eagle Owl Plume"
 	itemDisplayName["eel-skin"] = "Eel Skin"
 	itemDisplayName["eyeless-dagger"] = "Eyeless Dagger"

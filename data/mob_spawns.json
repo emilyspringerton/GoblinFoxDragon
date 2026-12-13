@@ -683,6 +683,11 @@
     }
   },
   {
+    "zone_id": 19,
+    "kind": "harbour-crab",
+    "enabled": true
+  },
+  {
     "zone_id": 20,
     "kind": "quay-rat",
     "enabled": true

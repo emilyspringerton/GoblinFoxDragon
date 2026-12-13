@@ -49,7 +49,9 @@ var OwlZoneMobs = map[int][]OwlMobDef{
 		{Kind: "redacted-owl", HP: 1500, Damage: 96, MoveSpeed: 5.4, AggroRange: 30.0, LeashRange: 70.0, MeleeRange: 2.0, SwingMS: 3000, Count: 4, Ring: 25.0},
 		{Kind: "unfiled-archivist", HP: 1800, Damage: 112, MoveSpeed: 4.6, AggroRange: 32.0, LeashRange: 74.0, MeleeRange: 2.0, SwingMS: 3000, Count: 3, Ring: 34.0},
 	},
-	19: {},
+	19: {
+		{Kind: "harbour-crab", HP: 58, Damage: 10, MoveSpeed: 3.0, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},
+	},
 	32: {},
 	20: {
 		{Kind: "quay-rat", HP: 1694, Damage: 84, MoveSpeed: 4.0, AggroRange: -1.0, LeashRange: 20.0, MeleeRange: 2.0, SwingMS: 3000, Count: 6, Ring: 15.0},

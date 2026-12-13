@@ -26,6 +26,9 @@ func TestOwlZoneSpawnsMixTiersWithinZone(t *testing.T) {
 		if len(defs) == 0 {
 			continue // docks and the ship deck: no mobs by design
 		}
+		if zid == 19 {
+			continue // Handington Docks is a hub, not a levelling zone: one starter kind (harbour-crab) for the first-ship chain
+		}
 		// regular zones have three kinds, weakest first and strongest last; interior rooms have two
 		// and only need some variety
 		lo, hi := defs[0].HP, defs[0].HP

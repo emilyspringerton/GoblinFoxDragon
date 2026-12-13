@@ -47,7 +47,9 @@ def build(M, N, X):
         zones.append(kw)
 
     # ---------------------------------------------------------------- docks and the ship
-    Z(id=19, name="Handington Docks", lv=(1, 99), spawn=(0, 0), bounds=(30, 30), exits={"west": 4}, branch=(4, "east"), mobs=[],
+    Z(id=19, name="Handington Docks", lv=(1, 99), spawn=(0, 0), bounds=(30, 30), exits={"west": 4}, branch=(4, "east"),
+      # the first-ship chain's starter mob (server/quest/ship_quests.go "Harbour Papers"): level 3, passive, drops Driftwood
+      mobs=[mob("harbour-crab", 3, 0, 6, 15, [("Driftwood", .5), ("Shell Fragment", .35)], speed=3.0)],
       desc="[EASTWIND: HANDINGTON DOCKS / Heikegani Customs / Harbour] Slate-grey piers below the town, crowded with crates stamped with a single shell-mark. The Heikegani cargo ship OPEN BALANCE rides at the end of the longest pier, her crew counting something that will not stay counted. Type 'sail' to take passage to the Kuroshio Reach -- the far shore is for adventurers of level 35 and up.",
       smell="Tar, hemp rope and cold brine, with the dry papery smell of an invoice stamped paid.")
     Z(id=32, name="Aboard the Open Balance", lv=(1, 99), spawn=(0, 0), bounds=(20, 20), exits={}, mobs=[],
@@ -299,7 +301,7 @@ def build(M, N, X):
         "quay-rat": ["Slow"], "dock-crab": ["Bind"], "customs-gull": ["Silence"],
         "salt-hare": ["Slow"], "brine-scorpion": ["Poison"], "glass-lizard": ["Paralyze", "Slow"],
         "pilgrim-shade": ["Silence", "Bind"], "prayer-wheel-mite": ["Slow", "Paralyze"], "temple-monkey": ["Slow"],
-        "tidepool-crab": ["Bind"], "anemone-stalker": ["Poison", "Paralyze"], "sea-hag": ["Silence", "Poison"],
+        "harbour-crab": ["Slow"], "tidepool-crab": ["Bind"], "anemone-stalker": ["Poison", "Paralyze"], "sea-hag": ["Silence", "Poison"],
         "cormorant": ["Slow"], "mud-skipper": ["Poison"], "bog-kappa": ["Bind", "Silence"],
         "gate-tengu": ["Silence", "Slow"], "fox-fire-wisp": ["Silence", "Paralyze"], "komainu": ["Bind", "Paralyze"],
         "brine-acolyte": ["Silence", "Poison"], "drowned-choirboy": ["Silence"], "shell-sexton": ["Bind", "Paralyze"],
