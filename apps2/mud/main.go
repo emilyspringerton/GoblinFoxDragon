@@ -1357,6 +1357,9 @@ func mobXP(raw int) int {
 // awardXP grants xpAmount to p, applying field manual bonus for their zone.
 // Must be called with gw.mu held.
 func awardXP(p *player, baseXP int, now time.Time) {
+	if baseXP <= 0 {
+		return // a mob far below the hero teaches nothing (xp_level.go)
+	}
 	total := baseXP
 	if m, ok := gw.fieldManuals[p.zoneID]; ok && m != nil {
 		total = field.ApplyAll(baseXP, p.zoneID, now, []*field.Manual{m})
@@ -1419,6 +1422,20 @@ func resolveKill(p *player, killedMob *mob.Mob, reg *mob.Registry, now time.Time
 		hnmKilled(d, p.name, now)
 	}
 	baseXP = mobXP(baseXP)
+	// xp_level.go: less for a mob below the hero (or party), nothing for one far below
+	if ref, ml := killXPReferenceLevel(p), mobImpliedLevel(killedMob); ref > ml {
+		f := xpLevelFactor(ref, ml)
+		if f == 0 {
+			baseXP = 0
+			p.sendf("  %s (about Lv%d) is too weak to teach you anything.", killedMob.Label(), ml)
+		} else {
+			baseXP = int(float64(baseXP) * f)
+			if baseXP < 1 {
+				baseXP = 1
+			}
+			p.sendf("  Easy prey (about Lv%d): %d%% of the experience.", ml, int(math.Round(f*100)))
+		}
+	}
 
 	// GFD-x-123/124: real mod event broker "mob.death" publish -- any subscribed mod can react
 	// to a kill with a real, typed I32 decision. Real content today: the "nm-" ID prefix is the
