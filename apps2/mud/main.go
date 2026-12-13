@@ -827,6 +827,7 @@ func initTRAPXCity() {
 // ── player ────────────────────────────────────────────────────────────────────
 
 type player struct {
+	cozy cozyState // hug a tree: the count and its cooldown (cozy.go)
 	slot          string
 	name          string
 	zoneID        int
@@ -3131,6 +3132,10 @@ func handle(p *player, line string) {
 		cmdWeather(p)
 	case "survey":
 		cmdSurvey(p)
+	case "hug":
+		cmdHug(p, args)
+	case "cozy", "cosy":
+		cmdCozy(p)
 	case "ja":
 		if len(args) < 1 {
 			p.send("Usage: ja <ability-id> [target]  (e.g. ja provoke; `spells` lists yours)")
@@ -4354,6 +4359,7 @@ func cmdStatus(p *player) {
 	p.sendf("  TP:           %d / 300  (WS at 100 — %s [%s])", p.tp.Current, p.wsSkill, strings.Join(wsAttrs, ", "))
 	p.sendf("  Mining skill: %.1f / %.0f", p.miningSkill, gather.SkillCap)
 	p.sendf("  Fishing skill: %.1f / %.0f", p.fishingSkill, gather.SkillCap)
+	p.sendf("  Trees hugged: %d", p.cozy.trees)
 	if p.foodEffect != nil && p.foodEffect.IsActive(gameclock.Now()) {
 		p.sendf("  Food buff:    %s (%s)", p.foodEffect.Food.Name, foodStatSummary(p.foodEffect.Food))
 	}
@@ -8450,6 +8456,8 @@ Commands:
   mine-points / mp    — list mining points in this zone
   fish                — cast a line at a nearby fishing spot
   fish-points / fp    — list fishing spots in this zone
+  hug <tree>          — hug the pine, oak or birch you stand at (not in town)
+  cozy                — how many trees you have hugged
   eat <item-id>       — eat food to gain a stat buff
   use <item-id>       — use a consumable item from your inventory
   food                — show current food buff status
@@ -8744,6 +8752,7 @@ func getOrCreateHeadlessPlayer(characterID string) (*player, error) {
 	p.recastTracker = job.NewRecastTracker(abilitiesFor(p)) // include the saved sub job's abilities
 	loadEquipmentFromIDUNA(p, characterID)                  // real production data-loss fix: "gear needs to persist"
 	mudVitalsStore.restore(p, characterID)                  // the current HP/MP, not the level-1 defaults (vitals_persist.go)
+	restoreCozy(p, characterID)                             // trees hugged (cozy.go)
 	gw.charIDBySlot[slot] = ch.CharacterID
 	gw.players[slot] = p
 	p.atlas.Visit(p.zoneID)
@@ -8896,6 +8905,7 @@ func applyFetchedCharacter(p *player, ch *idunaclient.Character) {
 	// literal is built with. This is the reported bug: a returning hero used to log in at a
 	// level-1 warrior's HP and 0 MP because applyJobStats only caps DOWN, never raises.
 	mudVitalsStore.restore(p, ch.CharacterID)
+	restoreCozy(p, ch.CharacterID) // trees hugged (cozy.go)
 	if ch.GoldBalance > 0 {
 		p.flow = ch.GoldBalance
 	}
