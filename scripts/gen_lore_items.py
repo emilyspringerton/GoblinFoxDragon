@@ -661,7 +661,7 @@ def archipelago():
                  ("Exosuit Servo", "A rusted joint from a sealed walking suit. It only turns one way: forward."),
                  ("Spyglass Lens", "Ground glass from a brass spyglass. Reads draft depth at a mile.")]:
         mat(n, d, stack=4)
-    key("Crown Cipher Ledger", "The Harbor Master's brass-bound ledger: encrypted Crown shipping tables. Whoever reads it reads "
+    key("Crown Cipher Ledger", "The Harbor Master's brass-bound ledger, carried for him by Admiral Vesper Foreclose: encrypted Crown shipping tables. Whoever reads it reads "
         "the empire's logistics.")
 
     # ---- intermediates
