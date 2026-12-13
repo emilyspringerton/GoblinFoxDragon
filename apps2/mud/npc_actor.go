@@ -8,9 +8,10 @@ package main
 // `talk` does. An NPC has no AI, health or target: State is always "idle" and
 // HP/MaxHP are 0. Talking, buying and taking quests stay the MUD's commands.
 //
-// Where an NPC stands: npcStand when it has a hand-placed spot, otherwise an
-// even ring npcRingRadius GFD units around its zone's spawn point, in npcs
-// order, so the layout is the same on every server and every frame.
+// Where an NPC stands: npcStand when it has a hand-placed spot, otherwise on
+// rings around its zone's spawn point, npcRingSize to a ring at 6, 9, 12 ...
+// GFD units, in npcs order, so the layout is the same on every server and
+// every frame.
 
 import (
 	"math"
@@ -21,9 +22,13 @@ import (
 	"dragonsnshit/server/mob"
 )
 
-// npcRingRadius keeps townspeople near the arrival point and inside the docks'
-// harbour-crab ring (15).
-const npcRingRadius = 8.0
+// The rings keep townspeople near the arrival point; the first three (24
+// people) are inside the docks' harbour-crab ring (15).
+const (
+	npcRingSize  = 8
+	npcRingFirst = 6.0
+	npcRingStep  = 3.0
+)
 
 // npcStand is a hand-placed spot for an NPC, in its zone's GFD units.
 var npcStand = map[string]mob.Pos{}
@@ -49,8 +54,12 @@ func npcPos(n *npcDef) mob.Pos {
 		}
 		count++
 	}
-	a := 2 * math.Pi * float64(idx) / float64(max(count, 1))
-	return mob.Pos{X: sx + npcRingRadius*math.Cos(a), Y: sy, Z: sz + npcRingRadius*math.Sin(a)}
+	ring, seat := idx/npcRingSize, idx%npcRingSize
+	onRing := min(npcRingSize, count-ring*npcRingSize)
+	r := npcRingFirst + npcRingStep*float64(ring)
+	// each ring is turned half a seat from the one inside it, so nobody stands behind anybody
+	a := 2*math.Pi*float64(seat)/float64(onRing) + math.Pi*float64(ring)/float64(npcRingSize)
+	return mob.Pos{X: sx + r*math.Cos(a), Y: sy, Z: sz + r*math.Sin(a)}
 }
 
 // npcActorFacts is npc n's facts.

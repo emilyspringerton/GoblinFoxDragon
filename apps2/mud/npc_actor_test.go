@@ -5,6 +5,7 @@ package main
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -58,5 +59,35 @@ func TestNPCActors_AreObserveOnlyAndZoneLocal(t *testing.T) {
 	p.zoneID = 0
 	if r := applyActor(p, actor.Request{Actor: garrow, Action: actor.ActionObserve}, now); r.Reason != actor.ReasonUnknownActor {
 		t.Fatalf("observe Garrow from the Meadow = %+v, want unknown_actor", r)
+	}
+}
+
+// The cast join every other NPC without shadowing one (npcByID returns the
+// first match), stand apart inside the crab ring, and never use the name the
+// lore rules out.
+func TestCastNPCs_UniqueApartAndNamedRight(t *testing.T) {
+	ids := map[string]bool{}
+	for _, n := range npcs {
+		if ids[n.ID] {
+			t.Errorf("two NPCs share the id %q", n.ID)
+		}
+		ids[n.ID] = true
+		if strings.Contains(strings.ToLower(n.Name+" "+n.Greeting), "tar-baby") {
+			t.Errorf("%s uses a name the lore rules out", n.ID)
+		}
+	}
+	spots := map[[2]int]string{}
+	for _, f := range zoneNPCFacts(zoneDocks) {
+		if math.Hypot(f.Pos.X, f.Pos.Z) > 15 {
+			t.Errorf("%s stands out among the crabs at %+v", f.ID, f.Pos)
+		}
+		k := [2]int{int(math.Round(f.Pos.X)), int(math.Round(f.Pos.Z))}
+		if other, ok := spots[k]; ok {
+			t.Errorf("%s and %s stand on the same spot %v", f.ID, other, k)
+		}
+		spots[k] = string(f.ID)
+	}
+	if len(spots) < 20 {
+		t.Errorf("only %d people on the docks, want the cast", len(spots))
 	}
 }
