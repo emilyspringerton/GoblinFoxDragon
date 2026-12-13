@@ -17,7 +17,7 @@ func withBotChances(t *testing.T, group, split int) {
 }
 
 func TestLeagueBots_AcceptAPersonsInviteAndStay(t *testing.T) {
-	p, _ := svZoneWorld(t) // the person
+	p, _ := svZoneWorld(t)  // the person
 	withBotChances(t, 1, 1) // they would invite and leave on every decision, if they could
 	moss := spawnPlayerActor(t, p, "headless:moss", "MossBot", p.zoneID)
 	rng := rand.New(rand.NewSource(1))

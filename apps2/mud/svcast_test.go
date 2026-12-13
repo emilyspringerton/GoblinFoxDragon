@@ -25,7 +25,12 @@ func castWorld(t *testing.T) (*player, *bytes.Buffer) {
 	return p, buf
 }
 
-func castOut(p *player, buf *bytes.Buffer) string { p.w.Flush(); s := buf.String(); buf.Reset(); return s }
+func castOut(p *player, buf *bytes.Buffer) string {
+	p.w.Flush()
+	s := buf.String()
+	buf.Reset()
+	return s
+}
 
 // svCastLines: only the SVCAST lines of what the client was sent.
 func svCastLines(s string) []string {
