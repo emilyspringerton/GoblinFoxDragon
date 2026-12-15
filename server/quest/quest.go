@@ -14,10 +14,14 @@ type Quest struct {
 	GiverNPCID   string
 	RequireItems map[string]int // itemID → quantity
 	RequireKills map[string]int // mob kind → count
-	RewardFlow    int
+	RewardFlow   int
 	RewardItem   string // "" if no item reward
 	RewardFame   int    // fame points granted on completion (0 = no fame)
 	FameNation   int    // nation receiving fame (matches fame.Nation values; 0 = Neutral/none)
+
+	// Requires lists quests that must be completed before this one can be accepted: the steps of a chain
+	// (the first-ship chain, the Untouchables at Handington Docks). Empty = no prerequisite.
+	Requires []string
 }
 
 // State is one player's progress through a quest.
@@ -32,11 +36,12 @@ type State struct {
 
 // Errors.
 var (
-	ErrUnknownQuest = errors.New("unknown quest")
+	ErrUnknownQuest  = errors.New("unknown quest")
 	ErrAlreadyActive = errors.New("quest already active")
 	ErrAlreadyDone   = errors.New("quest already completed")
 	ErrNotActive     = errors.New("quest not active")
 	ErrNotComplete   = errors.New("quest requirements not met")
+	ErrLocked        = errors.New("an earlier quest in the chain is not done")
 )
 
 // StarterQuests are the 5 starter quests available from NPCs.
@@ -49,7 +54,7 @@ var StarterQuests = []*Quest{
 		GiverNPCID:   "guildmaster",
 		RequireItems: map[string]int{"iron-ore": 3},
 		RequireKills: map[string]int{},
-		RewardFlow:    100,
+		RewardFlow:   100,
 		RewardItem:   "",
 		RewardFame:   30,
 		FameNation:   1, // Sandoria
@@ -61,7 +66,7 @@ var StarterQuests = []*Quest{
 		GiverNPCID:   "guildmaster",
 		RequireItems: map[string]int{},
 		RequireKills: map[string]int{"Wyrmund the Worm King": 1},
-		RewardFlow:    500,
+		RewardFlow:   500,
 		RewardItem:   "iron-sword",
 		RewardFame:   75,
 		FameNation:   1, // Sandoria
@@ -73,7 +78,7 @@ var StarterQuests = []*Quest{
 		GiverNPCID:   "merchant",
 		RequireItems: map[string]int{"fire-crystal": 5},
 		RequireKills: map[string]int{},
-		RewardFlow:    200,
+		RewardFlow:   200,
 		RewardItem:   "",
 		RewardFame:   40,
 		FameNation:   2, // Bastok
@@ -85,7 +90,7 @@ var StarterQuests = []*Quest{
 		GiverNPCID:   "scout",
 		RequireItems: map[string]int{},
 		RequireKills: map[string]int{"leech": 5},
-		RewardFlow:    300,
+		RewardFlow:   300,
 		RewardItem:   "leather-belt",
 		RewardFame:   50,
 		FameNation:   3, // Windurst
@@ -97,7 +102,7 @@ var StarterQuests = []*Quest{
 		GiverNPCID:   "scout",
 		RequireItems: map[string]int{"crisis-shard": 1},
 		RequireKills: map[string]int{},
-		RewardFlow:    400,
+		RewardFlow:   400,
 		RewardItem:   "echo-drop",
 		RewardFame:   60,
 		FameNation:   3, // Windurst
@@ -113,22 +118,32 @@ var StarterQuests = []*Quest{
 		GiverNPCID:   "scout",
 		RequireItems: map[string]int{"slime-oil": 3},
 		RequireKills: map[string]int{},
-		RewardFlow:    250,
+		RewardFlow:   250,
 		RewardItem:   "leather-legs",
 		RewardFame:   45,
 		FameNation:   3, // Windurst
 	},
 }
 
-// Bank is a indexed set of quest definitions, keyed by quest ID.
+// Bank is a indexed set of quest definitions, keyed by quest ID. It keeps the order the quests were
+// authored in, so a giver lists a chain's steps first to last.
 type Bank struct {
 	quests map[string]*Quest
+	order  []*Quest
 }
 
-// NewBank creates a Bank from a slice of quest definitions.
+// NewBank creates a Bank from a slice of quest definitions. A later quest with an ID already seen
+// replaces the earlier one in place.
 func NewBank(quests []*Quest) *Bank {
 	b := &Bank{quests: make(map[string]*Quest, len(quests))}
+	at := make(map[string]int, len(quests))
 	for _, q := range quests {
+		if i, dup := at[q.ID]; dup {
+			b.order[i] = q
+		} else {
+			at[q.ID] = len(b.order)
+			b.order = append(b.order, q)
+		}
 		b.quests[q.ID] = q
 	}
 	return b
@@ -143,19 +158,15 @@ func (b *Bank) Get(id string) (*Quest, error) {
 	return q, nil
 }
 
-// All returns all quests in the bank.
+// All returns all quests in the bank, in authored order.
 func (b *Bank) All() []*Quest {
-	out := make([]*Quest, 0, len(b.quests))
-	for _, q := range b.quests {
-		out = append(out, q)
-	}
-	return out
+	return append([]*Quest(nil), b.order...)
 }
 
-// ForNPC returns all quests whose GiverNPCID matches npcID.
+// ForNPC returns all quests whose GiverNPCID matches npcID, in authored order.
 func (b *Bank) ForNPC(npcID string) []*Quest {
 	var out []*Quest
-	for _, q := range b.quests {
+	for _, q := range b.order {
 		if q.GiverNPCID == npcID {
 			out = append(out, q)
 		}
@@ -185,6 +196,9 @@ func (j *Journal) Accept(q *Quest) error {
 	}
 	if _, ok := j.Active[q.ID]; ok {
 		return ErrAlreadyActive
+	}
+	if !j.Unlocked(q) {
+		return ErrLocked
 	}
 	kills := make(map[string]int, len(q.RequireKills))
 	items := make(map[string]int, len(q.RequireItems))
@@ -256,7 +270,7 @@ func (j *Journal) IsMet(questID string, inventory map[string]int) (bool, error) 
 
 // TurnInResult holds all rewards from a completed quest.
 type TurnInResult struct {
-	Flow        int
+	Flow       int
 	Item       string
 	RewardFame int
 	FameNation int
@@ -288,9 +302,47 @@ func (j *Journal) TurnIn(b *Bank, questID string, inventory map[string]int) (Tur
 	j.Completed[questID] = true
 	delete(j.Active, questID)
 	return TurnInResult{
-		Flow:        q.RewardFlow,
+		Flow:       q.RewardFlow,
 		Item:       q.RewardItem,
 		RewardFame: q.RewardFame,
 		FameNation: q.FameNation,
 	}, nil
+}
+
+// Unlocked reports whether every quest q requires has been completed.
+func (j *Journal) Unlocked(q *Quest) bool {
+	for _, r := range q.Requires {
+		if !j.Completed[r] {
+			return false
+		}
+	}
+	return true
+}
+
+// Status is where one player stands with one quest, as a giver presents it.
+type Status string
+
+const (
+	StatusLocked    Status = "locked"    // a prerequisite is not done
+	StatusAvailable Status = "available" // can be accepted now
+	StatusActive    Status = "active"    // accepted, requirements not met yet
+	StatusReady     Status = "ready"     // accepted and every requirement met: turn it in
+	StatusDone      Status = "done"      // completed
+)
+
+// Status reports q's standing in the journal; inventory is the player's current item quantities.
+func (j *Journal) Status(q *Quest, inventory map[string]int) Status {
+	if j.Completed[q.ID] {
+		return StatusDone
+	}
+	if _, ok := j.Active[q.ID]; ok {
+		if met, _ := j.IsMet(q.ID, inventory); met {
+			return StatusReady
+		}
+		return StatusActive
+	}
+	if !j.Unlocked(q) {
+		return StatusLocked
+	}
+	return StatusAvailable
 }

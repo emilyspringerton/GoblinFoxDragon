@@ -27,7 +27,8 @@ Code: `server/quest/ship_quests.go`, `apps2/mud/shipyard_npcs.go`. Test: `apps2/
   Tar). Sailcloth = 3 Kelp Fiber (clothcraft). Tarred Rope drops from quay rats.
 - Ysolde's ledger is the free port's rival to the Crown's: registering in it (quest 1) is how a player joins the Red Wake side.
 - Garrow keeps a small shop (echo drop, antidote, hi-potion), never ship materials.
-- **Not done:** the quests don't require one another yet.
+- Each step requires the one before it (`Quest.Requires`): Garrow won't start a hull for a captain who isn't in Ysolde's
+  ledger. Finishing the skiff also opens Prop-Wash's quest (SHANKPIT_ARCHIPELAGO_LORE.md, "The Untouchables' quests").
 
 ## Ship battles
 
@@ -58,7 +59,7 @@ After the first-ship chain, a player can rebuild a sunk ship at Shipwright Garro
 
 ## Next builds
 
-1. Wire the chain's order (quest 2 needs quest 1 done, and so on).
+1. ~~Wire the chain's order (quest 2 needs quest 1 done, and so on).~~ Done 2026-12-15.
 2. Make each player's ship its own moving room with a position on a sea grid, replacing the single shared Open Balance deck.
 3. Commands: board, helm, sail with a direction, anchor, disembark.
 4. Replace the current logoff rule (back on the docks) with the EVE-style one.

@@ -342,6 +342,13 @@ Vendor and quest tables are Go-side (`owl_content_gen.go`), not editable from ID
   (400 flow, a 25-second crossing) to Open Balance Quay. Twelve zones climb from Lv 40 at the landing to Lv 88-99 at
   the Wellspring of Tides, with three interior dungeons (Geode Mines, Sunken Chapel, the five-room Tide Vault), NPCs,
   quests, notorious monsters and gear tiers of their own. Every zone, new and old, has a smell line on entry.
+- **Handington Docks** (zone 19, SHANKPIT Archipelago's free port; lore in `docs/SHANKPIT_ARCHIPELAGO_LORE.md`) has two quest
+  chains, each step requiring the one before: the first-ship chain (Dockwarden Ysolde, Shipwright Garrow; ends with a Skiff
+  Deed) and the Untouchables' chain (Rust-Link, Splinter, Brine-Gargler, Prop-Wash; five quests, each rewarding a piece of
+  that character's kit), all doable with the docks' harbour crabs and what they drop. Every NPC is an actor
+  (`talk`, `quest_accept`, `quest_turn_in` through `server/actor`, the same journal as the text commands), and the league
+  bots take and hand in quests through those requests. Status: covered by tests; no client sends quest requests yet
+  (Hamr World only reads the view), and the chain has not been played through live.
 - Content is generated: `scripts/gen_owl_zones.py` (+ `continent_zones.py`), `gen_lore_items.py`, `gen_dungeons.py`, `gen_hnm.py`.
   Status: unit and boot tests pass; balance numbers are a first draft and none of this has been tuned by live play.
 

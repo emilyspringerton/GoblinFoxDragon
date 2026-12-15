@@ -16,7 +16,7 @@ func TestAllAddedQuestsAreWellFormed(t *testing.T) {
 	for _, it := range loadRawItems(t) {
 		slugs[slugOf(it.Name)] = true
 	}
-	prefixes := []string{"owl-", "reach-", "start-", "bounty-", "ship-"}
+	prefixes := []string{"owl-", "reach-", "start-", "bounty-", "ship-", "docks-"}
 	n := 0
 	for _, q := range questBank.All() {
 		ours := false

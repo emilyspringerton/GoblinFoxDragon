@@ -1,7 +1,8 @@
 package main
 
-// npc_actor_test.go: the docks' townspeople are observe-only actors in the
-// zone view, standing apart from each other near the arrival point.
+// npc_actor_test.go: the docks' townspeople are actors in the zone view, observed
+// and talked to (quests: docks_quests_test.go), standing apart from each other
+// near the arrival point.
 
 import (
 	"math"
@@ -24,7 +25,7 @@ func TestNPCActors_StandInTheirZonesView(t *testing.T) {
 			t.Fatalf("%s is missing from the docks' view: %+v", id, v.Actors)
 		}
 		if f.Kind != actor.KindNPC || f.Name != npcByID(id).Name || f.State != "idle" ||
-			len(f.Actions) != 1 || f.Actions[0] != actor.ActionObserve {
+			len(f.Actions) == 0 || f.Actions[0] != actor.ActionObserve || !hasAction(f.Actions, actor.ActionTalk) {
 			t.Fatalf("%s facts = %+v", id, f)
 		}
 		if d := math.Hypot(f.Pos.X, f.Pos.Z); d > 15 {
@@ -41,7 +42,7 @@ func TestNPCActors_StandInTheirZonesView(t *testing.T) {
 	}
 }
 
-func TestNPCActors_AreObserveOnlyAndZoneLocal(t *testing.T) {
+func TestNPCActors_CannotBeAttackedAndAreZoneLocal(t *testing.T) {
 	p, _ := svZoneWorld(t)
 	p.zoneID = zoneDocks
 	now := time.Now()

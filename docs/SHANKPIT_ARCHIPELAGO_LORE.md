@@ -116,7 +116,7 @@ not built yet; the founder can overrule any of them.
 | 5 | The Kuroshio Reach is "a second continent" | The lore is one strait of atolls | The Reach is the Strait's outer atolls, the Crown's deep water. Its zones keep their names; only the framing text changes | Proposed |
 | 6 | New characters start in the Meadow (zone 0) with the Village Elder | The player is an escaped captive who lands at the docks off a raft | A raft tutorial zone (the six steps above) that ends at zone 19. The Meadow stays, reached from New Handington | Proposed (needs build) |
 | 7 | Fame nations are San d'Oria, Bastok and Windurst (`server/fame`) | Not in the lore, and they are another game's (FFXI's) names | Replace with the Crown and the Red Wake (Neutral stays). Ysolde's ledger is the Red Wake's fame | Proposed (founder call: touches saved fame) |
-| 8 | None of the cast stand anywhere in the world; their kit is craftable but nobody wears it | The cast are the docks' NPCs | Cast NPCs at the docks with their jobs (shops, trainers, quest givers), exposed to Hamr World through the actor API (below) | Proposed (next) |
+| 8 | None of the cast stand anywhere in the world; their kit is craftable but nobody wears it | The cast are the docks' NPCs | Cast NPCs at the docks with their jobs (shops, trainers, quest givers), exposed to Hamr World through the actor API (below) | **Fixed** (abd0ccb: the cast stand on the docks; 2026-12-15: the Untouchables give quests, and their rewards are their kit) |
 | 9 | League bot `TallowBot` | Tallow is a cast member (the sniper) | Rename to a name no cast member has, e.g. `BilgeBot`. A rename makes a new saved character, so the old TallowBot's levels stay behind | Proposed (founder call) |
 | 10 | The Duel League has no host; the AH has no face | Cannonball and Jackpot run them | Cannonball and Jackpot as dock NPCs fronting the existing `duel` and `ah` commands | Proposed (with #8) |
 | 11 | The OPEN BALANCE is a shared ferry; logging off at sea puts you on the docks | Ships are player-owned; logoff is EVE-style | FIRST_SHIP_QUEST.md next builds 2-4 | Planned |
@@ -125,8 +125,9 @@ not built yet; the founder can overrule any of them.
 
 ## Bringing it to life: actor API and PARENA mods
 
-- **Actor API** (`server/actor`): today an actor is a mob or a player. The cast need a third kind, **`npc`**, observe-only (an NPC is
-  never attacked or moved through the API). Then the zone view Hamr World already reads (`SVACTORS`, built in `apps2/mud/actor_view.go` on
+- **Actor API** (`server/actor`): an actor is a mob, a player or an **`npc`**. An NPC is never attacked or moved through the
+  API; a caller in its zone may `talk` to it and take and hand in its quests (`quest_accept`, `quest_turn_in`), through the
+  same quest journal as the text commands. Built 2026-12-15. Then the zone view Hamr World already reads (`SVACTORS`, built in `apps2/mud/actor_view.go` on
   `server/actor/view.go`; SHANKPIT polls the same view over `GET /actors`, `actor_http.go`) carries each NPC's id, name, role and position, so the client can draw them and the MUD and Hamr World show the same people.
 - **PARENA mods**: the client (`PARENA/stdlib/shankpit_survival/`) draws the server's mobs as puppets in `sv_srvmob.prn`. NPC actors get their
   own drawing and a talk prompt there. Rules that decide behaviour (the raft tutorial's step gates, the skiff's numbers) are PARENA
@@ -135,3 +136,26 @@ not built yet; the founder can overrule any of them.
 
 Build order: fix the text clashes (#3, #4, #12), then NPC actors (#8, #10), then the raft tutorial (#6). Fame (#7) and the bot rename
 (#9) wait for a founder call.
+
+## The Untouchables' quests (built 2026-12-15)
+
+Code: `server/quest/docks_quests.go`. Tests: `apps2/mud/docks_quests_test.go`. Each step requires the ones before it
+(`Quest.Requires`), and each reward is that Untouchable's own kit (ARCHIPELAGO_ITEMS.md).
+
+| Quest | Giver | Opens after | Asks for | Reward |
+|---|---|---|---|---|
+| Cut It When You're Ready (`docks-rust-link-shackle`) | Rust-Link | Harbour Papers (Ysolde's ledger) | 3 Shell Fragments | 250 flow, Convict Jumpsuit |
+| Eyes on the Tide-Line (`docks-splinter-tide-line`) | Splinter | the shackle | kill 8 harbour crabs | 300 flow, Squall Face-Wrap |
+| What Went Down with the Hulk (`docks-brine-gargler-hulk`) | Brine-Gargler | the shackle | 4 Charcoal | 300 flow, Knit Watch Beanie |
+| Make It Turn (`docks-prop-wash-turn`) | Prop-Wash | Rope and Canvas (you have a skiff) | 4 Driftwood Planks, 2 Charcoal | 400 flow, Aviator Goggles |
+| Light the Long Pier (`docks-rust-link-beacon`) | Rust-Link | Splinter, Brine-Gargler and Prop-Wash | 6 Charcoal, 2 Driftwood Planks | 600 flow, Unfiled Chain Wraps |
+
+Everything comes from the docks: harbour crabs, and the Driftwood and Shell Fragments they drop. Charcoal and Planks are
+crafted from Driftwood with the crystals the Quartermaster sells in New Handington, one exit west.
+
+The league bots work these chains too: each decision a bot talks to the quest givers in its zone through the actor API, hands
+in a quest that is ready, or takes an open one.
+
+**Still to come:** the burning of the Harbor Master's ledger itself (the beacon is its prelude), the other cast's quests
+(Typhoon's fleet raids, Meat-Hook's hauling, Rat-Bite's boarding), a Red Wake fame for these rewards (waits on #7), and a
+client that sends quest requests (Hamr World reads the view, but has no talk prompt yet).

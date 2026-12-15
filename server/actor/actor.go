@@ -23,9 +23,11 @@ type Kind string
 const (
 	KindMob    Kind = "mob"
 	KindPlayer Kind = "player"
-	// KindNPC is a townsperson: a quest giver, a vendor, a trainer. It is
-	// observe-only. Nobody attacks, moves or parties with an NPC through this
-	// contract; talking to one stays the MUD's own commands.
+	// KindNPC is a townsperson: a quest giver, a vendor, a trainer. Nobody
+	// attacks, moves or parties with an NPC through this contract. A caller in
+	// the same zone may talk to one, and take and hand in its quests
+	// (ActionTalk, ActionQuestAccept, ActionQuestTurnIn); the quest journal
+	// stays the authority, exactly as for the MUD's talk and quest commands.
 	KindNPC Kind = "npc"
 )
 
@@ -66,6 +68,16 @@ const (
 	// (server/loot) stays the authority.
 	ActionLoot Action = "loot"
 	ActionPass Action = "pass"
+
+	// Quests are an NPC's side of the contract. ActionTalk asks a quest giver
+	// what it says and which of its quests the caller can take; the answer is
+	// per caller (Result.Said, Result.Quests), because a quest's standing is
+	// the caller's own. ActionQuestAccept and ActionQuestTurnIn take and hand in
+	// the quest Request.Quest names, which must be one this NPC gives. Actor is
+	// the NPC; By is the caller.
+	ActionTalk        Action = "talk"
+	ActionQuestAccept Action = "quest_accept"
+	ActionQuestTurnIn Action = "quest_turn_in"
 )
 
 // Reason is the machine-readable answer for a refused request. Empty means the
@@ -98,6 +110,16 @@ const (
 	ReasonNotEligible  Reason = "not_eligible"
 	ReasonBadItem      Reason = "bad_item"
 	ReasonLootResolved Reason = "loot_resolved"
+
+	// Quest refusals. They mirror server/quest's own errors, plus the giver
+	// and reputation checks the MUD's talk command applies.
+	ReasonUnknownQuest    Reason = "unknown_quest"    // no such quest, or this NPC does not give it
+	ReasonQuestLocked     Reason = "quest_locked"     // an earlier quest in its chain is not done
+	ReasonQuestActive     Reason = "quest_active"     // already accepted
+	ReasonQuestDone       Reason = "quest_done"       // already completed
+	ReasonQuestNotActive  Reason = "quest_not_active" // turn in a quest never accepted
+	ReasonQuestIncomplete Reason = "quest_incomplete" // turn in before every requirement is met
+	ReasonFameTooLow      Reason = "fame_too_low"     // the NPC won't deal with the caller yet
 )
 
 // Vec3 is a world position in GFD units.
@@ -153,6 +175,18 @@ type Request struct {
 	// Pos is the requested destination for ActionMove. Ignored for every other
 	// action; a mob refuses move regardless.
 	Pos *Vec3
+
+	// Quest is the quest ID an ActionQuestAccept or ActionQuestTurnIn concerns.
+	// Ignored by every other action.
+	Quest string
+}
+
+// QuestOffer is one of a quest giver's quests as one caller stands with it.
+type QuestOffer struct {
+	ID     string
+	Title  string
+	Desc   string
+	Status string // locked, available, active, ready (turn it in), done
 }
 
 // Result is the answer to a request. An accepted request carries the refreshed
@@ -163,6 +197,12 @@ type Result struct {
 	Facts    *Facts // set for observe, and refreshed after an accepted attack
 	Dealt    int    // damage applied by an attack
 	Died     bool   // the attack killed the actor
+
+	// Said and Quests answer ActionTalk: what the NPC says, and its quests as
+	// the caller stands with each. A quest accept or turn-in returns the
+	// refreshed Quests too.
+	Said   string
+	Quests []QuestOffer
 }
 
 // Reject builds a refused result.

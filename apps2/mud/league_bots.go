@@ -344,6 +344,7 @@ func leagueBotAct(charID string, rng *rand.Rand) {
 	leagueBotParty(p, rng, now) // league_bots_party.go: accept invites, sometimes group up with other bots
 	cmd := ""
 	if !leagueBotTraveling(p) { // league_bots_travel.go: on the way somewhere, it decides nothing else
+		leagueBotQuests(p, now) // league_bots_quests.go: hand in a finished quest, or take one from an NPC in the zone
 		_, cmd = leagueBotDecide(p, pol, rng)
 		cmd = leagueBotPlanTrip(p, leagueBotMoveOn(p, cmd), now)
 	}

@@ -276,3 +276,84 @@ func TestTurnInNotComplete(t *testing.T) {
 		t.Errorf("expected ErrNotComplete got %v", err)
 	}
 }
+
+// A chain step can't be accepted before the step it requires, and Status reports each standing.
+func TestRequires_GateAcceptAndStatus(t *testing.T) {
+	first := &Quest{ID: "a", RequireKills: map[string]int{"crab": 1}, RewardFlow: 1}
+	second := &Quest{ID: "b", RequireItems: map[string]int{"plank": 2}, RewardFlow: 1, Requires: []string{"a"}}
+	b := NewBank([]*Quest{first, second})
+	j := NewJournal()
+
+	if got := j.Status(second, nil); got != StatusLocked {
+		t.Fatalf("b before a = %s, want locked", got)
+	}
+	if err := j.Accept(second); err != ErrLocked {
+		t.Fatalf("accept b before a = %v, want ErrLocked", err)
+	}
+	if len(j.Active) != 0 {
+		t.Fatalf("a refused accept changed the journal: %v", j.Active)
+	}
+	if got := j.Status(first, nil); got != StatusAvailable {
+		t.Fatalf("a = %s, want available", got)
+	}
+	if err := j.Accept(first); err != nil {
+		t.Fatal(err)
+	}
+	if got := j.Status(first, nil); got != StatusActive {
+		t.Fatalf("a accepted = %s, want active", got)
+	}
+	j.RecordKill("crab")
+	if got := j.Status(first, nil); got != StatusReady {
+		t.Fatalf("a met = %s, want ready", got)
+	}
+	if _, err := j.TurnIn(b, "a", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := j.Status(first, nil); got != StatusDone {
+		t.Fatalf("a turned in = %s, want done", got)
+	}
+	if got := j.Status(second, nil); got != StatusAvailable {
+		t.Fatalf("b after a = %s, want available", got)
+	}
+	if err := j.Accept(second); err != nil {
+		t.Fatal(err)
+	}
+	if got := j.Status(second, map[string]int{"plank": 2}); got != StatusReady {
+		t.Fatalf("b with the planks = %s, want ready", got)
+	}
+}
+
+// A giver lists its quests in the order they were written, and a repeated ID replaces in place.
+func TestBank_KeepsAuthoredOrder(t *testing.T) {
+	qs := []*Quest{{ID: "c", GiverNPCID: "n"}, {ID: "a", GiverNPCID: "n"}, {ID: "b", GiverNPCID: "n"}}
+	b := NewBank(append(qs, &Quest{ID: "a", GiverNPCID: "n", Title: "new"}))
+	got := b.ForNPC("n")
+	if len(got) != 3 || got[0].ID != "c" || got[1].ID != "a" || got[2].ID != "b" || got[1].Title != "new" {
+		t.Fatalf("ForNPC order = %v", got)
+	}
+}
+
+// Every chain names quests that exist, and no chain loops back on itself.
+func TestChains_RequireRealQuestsWithoutCycles(t *testing.T) {
+	all := append(append([]*Quest{}, ShipQuests...), DocksQuests...)
+	b := NewBank(all)
+	for _, q := range all {
+		onPath := map[string]bool{} // two steps may share a prerequisite; only a step on its own path is a loop
+		var walk func(id string)
+		walk = func(id string) {
+			if onPath[id] {
+				t.Fatalf("%s: chain loops at %s", q.ID, id)
+			}
+			r, err := b.Get(id)
+			if err != nil {
+				t.Fatalf("%s requires unknown quest %q", q.ID, id)
+			}
+			onPath[id] = true
+			for _, next := range r.Requires {
+				walk(next)
+			}
+			onPath[id] = false
+		}
+		walk(q.ID)
+	}
+}

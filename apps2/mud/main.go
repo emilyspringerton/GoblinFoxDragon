@@ -651,6 +651,7 @@ var questBank = func() *quest.Bank {
 	all = append(all, quest.OwlZoneQuests...)
 	all = append(all, quest.ExtraQuests...)
 	all = append(all, quest.ShipQuests...)
+	all = append(all, quest.DocksQuests...) // the Untouchables at Handington Docks
 	return quest.NewBank(all)
 }()
 
@@ -3709,10 +3710,16 @@ func cmdTalk(p *player, npcID string) {
 		p.send("  Quests available:")
 		for _, q := range available {
 			status := " [ ] "
-			if p.questJournal.Completed[q.ID] {
+			switch p.questJournal.Status(q, p.inventory) {
+			case quest.StatusDone:
 				status = " [done] "
-			} else if _, active := p.questJournal.Active[q.ID]; active {
+			case quest.StatusReady:
+				status = " [ready: 'quest-turn-in " + q.ID + "'] "
+			case quest.StatusActive:
 				status = " [active] "
+			case quest.StatusLocked:
+				p.sendf("   [locked] %s — %s", q.Title, questRequiresText(p, q))
+				continue
 			}
 			fameTag := ""
 			if q.RewardFame > 0 {
@@ -3725,30 +3732,63 @@ func cmdTalk(p *player, npcID string) {
 }
 
 func cmdQuestAccept(p *player, questID string) {
+	_ = questAccept(p, questID)
+	p.prompt()
+}
+
+// questAccept takes a quest into p's journal and tells p, the one implementation behind the
+// quest-accept command and an NPC actor's quest_accept (npc_actor.go). It returns the journal's
+// decision (quest.ErrUnknownQuest, ErrLocked, ErrAlreadyActive, ErrAlreadyDone) or nil.
+func questAccept(p *player, questID string) error {
 	q, err := questBank.Get(questID)
 	if err != nil {
 		p.sendf("Unknown quest: %q", questID)
-		p.prompt()
-		return
+		return err
 	}
 	if err := p.questJournal.Accept(q); err != nil {
-		p.sendf("Cannot accept quest: %v", err)
-		p.prompt()
-		return
+		if errors.Is(err, quest.ErrLocked) {
+			p.sendf("Cannot accept quest: %v (%s).", err, questRequiresText(p, q))
+		} else {
+			p.sendf("Cannot accept quest: %v", err)
+		}
+		return err
 	}
 	saveQuestJournal(p)
 	p.sendf("Quest accepted: %s", q.Title)
 	p.sendf("  %s", q.Desc)
-	p.prompt()
+	return nil
+}
+
+// questRequiresText names the quests q still waits on, by title.
+func questRequiresText(p *player, q *quest.Quest) string {
+	var need []string
+	for _, r := range q.Requires {
+		if p.questJournal.Completed[r] {
+			continue
+		}
+		title := r
+		if rq, err := questBank.Get(r); err == nil {
+			title = rq.Title
+		}
+		need = append(need, title)
+	}
+	return "first finish: " + strings.Join(need, ", ")
 }
 
 func cmdQuestTurnIn(p *player, questID string) {
+	_ = questTurnIn(p, questID)
+	p.prompt()
+}
+
+// questTurnIn hands a quest in and pays its rewards, the one implementation behind the
+// quest-turn-in command and an NPC actor's quest_turn_in. It returns the journal's decision
+// (quest.ErrUnknownQuest, ErrNotActive, ErrNotComplete) or nil.
+func questTurnIn(p *player, questID string) error {
 	q, _ := questBank.Get(questID)
 	res, err := p.questJournal.TurnIn(questBank, questID, p.inventory)
 	if err != nil {
 		p.sendf("Cannot turn in quest: %v", err)
-		p.prompt()
-		return
+		return err
 	}
 	saveQuestJournal(p)
 	if q != nil && len(q.RequireItems) > 0 {
@@ -3768,7 +3808,7 @@ func cmdQuestTurnIn(p *player, questID string) {
 		p.fameStore.Earn(n, res.RewardFame)
 		p.sendf("  Fame: +%d with %s (rank: %s)", res.RewardFame, fame.NationName(n), p.fameStore.RankLabel(n))
 	}
-	p.prompt()
+	return nil
 }
 
 func cmdQuestLog(p *player) {

@@ -9,15 +9,6 @@ import (
 	"dragonsnshit/server/homepoint"
 )
 
-func hasAction(actions []actor.Action, want actor.Action) bool {
-	for _, a := range actions {
-		if a == want {
-			return true
-		}
-	}
-	return false
-}
-
 func partyActorRequest(p *player, action actor.Action, target actor.ID) actor.Request {
 	return actor.Request{Actor: p.ActorID(), Action: action, By: p.ActorID(), Target: target}
 }
