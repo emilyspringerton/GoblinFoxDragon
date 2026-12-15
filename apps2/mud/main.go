@@ -3424,6 +3424,13 @@ func handle(p *player, line string) {
 			return
 		}
 		cmdTalk(p, args[0])
+	case "svtalk": // svsay.go: the dialogue box's "Ask about"
+		if len(args) < 2 {
+			p.send("Usage: svtalk <npc-id> <quest-id>")
+			p.prompt()
+			return
+		}
+		cmdSvTalk(p, args[0], args[1])
 	case "quest-accept", "qa":
 		if len(args) == 0 {
 			p.send("Usage: quest-accept <quest-id>")
@@ -3697,13 +3704,16 @@ func cmdTalk(p *player, npcID string) {
 		cur := p.fameStore.Rank(n.FameNation)
 		p.sendf("%s glances at you dismissively.", n.Name)
 		p.sendf("  \"Your reputation isn't strong enough yet.\"")
+		svSay(p, n.ID, n.Name, fmt.Sprintf("Your reputation isn't strong enough yet. (%s fame: rank %d of %d.)",
+			fame.NationName(n.FameNation), cur, n.MinFameRank))
 		p.sendf("  (%s fame: rank %d / %d required — type 'fame' to see your standing)",
 			fame.NationName(n.FameNation), cur, n.MinFameRank)
 		p.prompt()
 		return
 	}
 	p.sendf("\r\n%s says: \"%s\"", n.Name, n.Greeting)
-	questVisit(p, n.ID) // quest_pacing.go: someone a quest sent you to
+	visits := questVisit(p, n.ID)  // quest_pacing.go: someone a quest sent you to
+	defer svTalkPages(p, n, visits) // svsay.go: the same conversation, in a SURVIVAL client's dialogue box
 	available := questBank.ForNPC(n.ID)
 	if len(available) == 0 {
 		p.send("  (no quests available)")
@@ -3756,19 +3766,30 @@ func questAccept(p *player, questID string) error {
 	}
 	c := questCtx(p)
 	if err := p.questJournal.AcceptAt(q, c); err != nil {
+		var msg string
 		switch {
 		case errors.Is(err, quest.ErrLocked):
-			p.sendf("Cannot accept quest: %v (%s).", err, questRequiresText(p, q))
+			msg = fmt.Sprintf("Cannot accept quest: %v (%s).", err, questRequiresText(p, q))
 		case errors.Is(err, quest.ErrLevelTooLow), errors.Is(err, quest.ErrNotYet), errors.Is(err, quest.ErrClosed):
-			p.sendf("Cannot accept quest: %v (%s).", err, p.questJournal.Note(q, p.inventory, c, npcName))
+			msg = fmt.Sprintf("Cannot accept quest: %v (%s).", err, p.questJournal.Note(q, p.inventory, c, npcName))
 		default:
-			p.sendf("Cannot accept quest: %v", err)
+			msg = fmt.Sprintf("Cannot accept quest: %v", err)
 		}
+		p.send(msg)
+		svSayQuest(p, q, msg)
 		return err
 	}
 	saveQuestJournal(p)
 	p.sendf("Quest accepted: %s", q.Title)
 	p.sendf("  %s", q.Desc)
+	said := "Quest accepted: " + q.Title + "."
+	if w := svQuestWants(p, q); w != "" {
+		said += " " + svCap(w) + "."
+	}
+	if note := p.questJournal.Note(q, p.inventory, c, npcName); strings.HasPrefix(note, "talk to") {
+		said += " First, " + note + "."
+	}
+	svSayQuest(p, q, said)
 	return nil
 }
 
@@ -3800,18 +3821,26 @@ func questTurnIn(p *player, questID string) error {
 	q, _ := questBank.Get(questID)
 	c := questCtx(p)
 	if q != nil && p.questJournal.Active[questID] != nil && !q.Hours.Open(quest.GameHour(c.Now)) {
-		p.sendf("Cannot turn in quest: %v (only %s game time).", quest.ErrClosed, q.Hours)
+		msg := fmt.Sprintf("Cannot turn in quest: %v (only %s game time).", quest.ErrClosed, q.Hours)
+		p.send(msg)
+		svSayQuest(p, q, msg)
 		return quest.ErrClosed
 	}
 	res, err := p.questJournal.TurnInAt(questBank, questID, p.inventory, c.Now)
 	if err != nil {
+		var msg string
 		if left := p.questJournal.VisitsLeft(questID); errors.Is(err, quest.ErrNotComplete) && len(left) > 0 {
-			p.sendf("Cannot turn in quest: %v (%s).", err, p.questJournal.Note(q, p.inventory, c, npcName))
+			msg = fmt.Sprintf("Cannot turn in quest: %v (%s).", err, p.questJournal.Note(q, p.inventory, c, npcName))
+		} else if q != nil && errors.Is(err, quest.ErrNotComplete) {
+			msg = fmt.Sprintf("Cannot turn in quest: %v (%s).", err, svQuestWants(p, q))
 		} else {
-			p.sendf("Cannot turn in quest: %v", err)
+			msg = fmt.Sprintf("Cannot turn in quest: %v", err)
 		}
+		p.send(msg)
+		svSayQuest(p, q, msg)
 		return err
 	}
+	defer svSayQuest(p, q, svTurnInText(q, res.Flow, res.Item)) // svsay.go: the giver's thanks, in the dialogue box
 	saveQuestJournal(p)
 	if q != nil && len(q.RequireItems) > 0 {
 		removeItems(p, q.RequireItems) // the items you were asked to bring are handed over

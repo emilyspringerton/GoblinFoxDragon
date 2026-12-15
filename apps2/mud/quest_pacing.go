@@ -26,11 +26,12 @@ func npcName(id string) string {
 }
 
 // questVisit records that p talked to npcID for every active quest that sent p there, and shows what they say. It returns
-// whether any quest counted the visit. The text talk command and an NPC actor's talk both call it.
-func questVisit(p *player, npcID string) bool {
+// those lines (svsay.go puts them in the dialogue box). The text talk command and an NPC actor's talk both call it.
+func questVisit(p *player, npcID string) []string {
 	if p.questJournal == nil {
-		return false
+		return nil
 	}
+	var said []string
 	hit := p.questJournal.RecordVisit(npcID)
 	for _, id := range hit {
 		q, err := questBank.Get(id)
@@ -40,14 +41,18 @@ func questVisit(p *player, npcID string) bool {
 		for _, v := range q.Visits {
 			if v.NPC == npcID {
 				p.sendf("  %s", v.Line)
+				said = append(said, v.Line)
 			}
 		}
 		if len(p.questJournal.VisitsLeft(id)) == 0 {
 			p.sendf("  [Quest] %s — go back to %s.", q.Title, npcName(q.GiverNPCID))
+			if len(said) > 0 {
+				said[len(said)-1] += " (" + q.Title + ": go back to " + npcName(q.GiverNPCID) + ".)"
+			}
 		}
 	}
 	if len(hit) > 0 {
 		saveQuestJournal(p)
 	}
-	return len(hit) > 0
+	return said
 }
