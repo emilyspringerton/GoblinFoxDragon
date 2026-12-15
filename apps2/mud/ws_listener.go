@@ -413,10 +413,19 @@ type wsClaimConn struct {
 
 func (c wsClaimConn) RemoteAddr() net.Addr { return c.addr }
 
+// wsItchOrigins are the origins itch.io serves an HTML5 game's iframe from: WOTAN's GFD clients can be published there (WOTAN
+// scripts/itch-bundle.mjs, 2026-12-15). Allowed on top of GFD_WS_ORIGINS unless GFD_WS_ITCH=off. Safe to allow: the socket is
+// worthless without an IDUNA token in the first frame, and that token lives in the page's own storage, not in a cookie a foreign
+// page could ride on.
+var wsItchOrigins = []string{"https://html-classic.itch.zone", "https://html.itch.zone", "https://v6p9d9t4.ssl.hwcdn.net"}
+
 func wsOriginAllowed(origin string) bool {
 	allowed := os.Getenv("GFD_WS_ORIGINS")
 	if allowed == "" {
 		allowed = "https://wotan.okemily.com"
+	}
+	if os.Getenv("GFD_WS_ITCH") != "off" {
+		allowed += "," + strings.Join(wsItchOrigins, ",")
 	}
 	for _, o := range strings.Split(allowed, ",") {
 		if strings.TrimSpace(o) == origin {
