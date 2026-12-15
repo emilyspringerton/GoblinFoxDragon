@@ -9,6 +9,10 @@ package main
 //   - a quest it is ready to hand in, it hands in;
 //   - otherwise, holding fewer than leagueBotQuestMax active quests, it takes the first quest it can.
 //
+// Quests are paced the FFXI way (server/quest/pacing.go): a quest the bot is not yet level for, or that waits on the day or the
+// hour, is not offered to it as available, so it simply comes back to it on a later decision. A quest that sends it to talk to
+// someone in the zone, it talks to.
+//
 // It does not go looking for a quest's mobs or items: its fights and the drops it picks up already advance the journal (a
 // kill quest counts kills of that kind, an item quest checks the bag at hand-in). So a bot on the docks registers in
 // Dockwarden Ysolde's ledger, clears harbour crabs, and the Untouchables' chain opens to it the same way it opens to a person.
@@ -33,9 +37,16 @@ func leagueBotQuests(p *player, now time.Time) string {
 		npc actor.ID
 		q   actor.QuestOffer
 	}
+	// the people the bot's quests send it to (pacing.go Visits): talking to one counts the visit, as for a person
+	visit := map[actor.ID]bool{}
+	for id := range p.questJournal.Active {
+		for _, npc := range p.questJournal.VisitsLeft(id) {
+			visit[actor.NPCID(npc)] = true
+		}
+	}
 	var ready, open []offer
 	for _, f := range zoneNPCFacts(p.zoneID) {
-		if !hasAction(f.Actions, actor.ActionQuestAccept) {
+		if !hasAction(f.Actions, actor.ActionQuestAccept) && !visit[f.ID] {
 			continue
 		}
 		res := applyActor(p, actor.Request{Actor: f.ID, By: self, Action: actor.ActionTalk}, now)

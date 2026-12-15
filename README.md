@@ -347,7 +347,9 @@ Vendor and quest tables are Go-side (`owl_content_gen.go`), not editable from ID
   Deed) and the Untouchables' chain (Rust-Link, Splinter, Brine-Gargler, Prop-Wash; five quests, each rewarding a piece of
   that character's kit), all doable with the docks' harbour crabs and what they drop. Every NPC is an actor
   (`talk`, `quest_accept`, `quest_turn_in` through `server/actor`, the same journal as the text commands), and the league
-  bots take and hand in quests through those requests. Status: covered by tests; no client sends quest requests yet
+  bots take and hand in quests through those requests. Quests are paced the way Final Fantasy XI paces them
+  (`server/quest/pacing.go`): level gates, "come back tomorrow" waits for the game day to turn, givers who only deal at
+  certain game hours, and people to go and talk to before a quest can be handed in. Status: covered by tests; no client sends quest requests yet
   (Hamr World only reads the view), and the chain has not been played through live.
 - Content is generated: `scripts/gen_owl_zones.py` (+ `continent_zones.py`), `gen_lore_items.py`, `gen_dungeons.py`, `gen_hnm.py`.
   Status: unit and boot tests pass; balance numbers are a first draft and none of this has been tuned by live play.

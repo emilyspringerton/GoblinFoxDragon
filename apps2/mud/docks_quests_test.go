@@ -11,15 +11,30 @@ import (
 	"time"
 
 	"dragonsnshit/server/actor"
+	"dragonsnshit/server/gameclock"
 	"dragonsnshit/server/quest"
 )
 
-// docksWorld is the live world with p standing on the docks, a fresh quest journal and an empty bag.
+// atGameHour is a game time on some game day at hour hr (a game hour is 150 real seconds of the one-hour game day).
+func atGameHour(day int64, hr int) time.Time { return time.Unix(day*3600+int64(hr)*150, 0).UTC() }
+
+// docksClock pins the game clock at 20:00 game time (night: every giver deals) and returns it to move.
+func docksClock(t *testing.T) *gameclock.Manual {
+	t.Helper()
+	c := gameclock.NewManual(atGameHour(500000, 20))
+	t.Cleanup(gameclock.Set(c))
+	return c
+}
+
+// docksWorld is the live world with p standing on the docks, a fresh quest journal, an empty bag, a hero of level 20 (past
+// every level gate) and the game clock at night.
 func docksWorld(t *testing.T) *player {
 	t.Helper()
 	p, _ := svZoneWorld(t)
 	p.zoneID = zoneDocks
 	p.questJournal = quest.NewJournal()
+	p.charXP.Level = 20
+	docksClock(t)
 	return p
 }
 
@@ -157,6 +172,8 @@ func TestDocksQuests_TextCommandsKeepTheSameOrder(t *testing.T) {
 	p, out := svZoneWorld(t)
 	p.zoneID = zoneDocks
 	p.questJournal = quest.NewJournal()
+	p.charXP.Level = 20
+	docksClock(t)
 
 	cmdQuestAccept(p, "ship-skiff-hull")
 	if _, ok := p.questJournal.Active["ship-skiff-hull"]; ok {
@@ -276,6 +293,7 @@ func TestLeagueBots_TakeAndHandInDocksQuests(t *testing.T) {
 	p := docksWorld(t)
 	bot := spawnPlayerActor(t, p, "headless:moss", "MossBot", zoneDocks)
 	bot.questJournal = quest.NewJournal()
+	bot.charXP.Level = 20
 	now := time.Now()
 
 	if got := leagueBotQuests(bot, now); got != "accept ship-harbour-papers" {
@@ -299,5 +317,151 @@ func TestLeagueBots_TakeAndHandInDocksQuests(t *testing.T) {
 	}
 	if got := leagueBotQuests(bot, now); got != "" {
 		t.Fatalf("a bot at its limit did %q", got)
+	}
+}
+
+// ---- FFXI pacing (server/quest/pacing.go) ----
+
+// A giver won't hand a quest to a hero below its level, and says at which level to come back.
+func TestQuestPacing_LevelGate(t *testing.T) {
+	p := docksWorld(t)
+	finishPapers(t, p)
+	p.charXP.Level = 2
+	now := gameclock.Now()
+	talk := applyActor(p, npcReq(p, "rust-link", actor.ActionTalk, ""), now)
+	for _, o := range talk.Quests {
+		if o.ID == "docks-rust-link-shackle" && (o.Status != "level" || o.Note != "come back at level 3") {
+			t.Fatalf("the shackle at level 2 = %+v, want level / come back at level 3", o)
+		}
+	}
+	if r := applyActor(p, npcReq(p, "rust-link", actor.ActionQuestAccept, "docks-rust-link-shackle"), now); r.Reason != actor.ReasonQuestLevel {
+		t.Fatalf("accept at level 2 = %+v, want quest_level", r)
+	}
+	if len(p.questJournal.Active) != 0 {
+		t.Fatal("a refused accept took the quest")
+	}
+	p.charXP.Level = 3
+	if r := applyActor(p, npcReq(p, "rust-link", actor.ActionQuestAccept, "docks-rust-link-shackle"), now); !r.Accepted {
+		t.Fatalf("accept at level 3 = %+v", r)
+	}
+}
+
+// A quest that sends the hero to someone can't be handed in until the hero has talked to them; the talk shows the visit's
+// line and counts it, through the actor path or the talk command alike.
+func TestQuestPacing_GoTalkToSomeone(t *testing.T) {
+	p, out := svZoneWorld(t)
+	p.zoneID = zoneDocks
+	p.questJournal = quest.NewJournal()
+	p.charXP.Level = 20
+	docksClock(t)
+	finishPapers(t, p)
+	now := gameclock.Now()
+	if r := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestAccept, "ship-skiff-hull"), now); !r.Accepted {
+		t.Fatalf("accept the hull = %+v", r)
+	}
+	p.inventory["driftwood-planks"], p.inventory["pitch"] = 8, 2
+	r := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestTurnIn, "ship-skiff-hull"), now)
+	if r.Reason != actor.ReasonQuestIncomplete {
+		t.Fatalf("hand in the hull before seeing Meat-Hook = %+v, want quest_incomplete", r)
+	}
+	talk := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionTalk, ""), now)
+	for _, o := range talk.Quests {
+		if o.ID == "ship-skiff-hull" && (o.Status != "active" || o.Note != "talk to Meat-Hook") {
+			t.Fatalf("the hull before the visit = %+v, want active / talk to Meat-Hook", o)
+		}
+	}
+	cmdTalk(p, "meat-hook") // the text command counts the visit too
+	p.w.Flush()
+	if !strings.Contains(out.String(), "chalks your name on the slip") || !strings.Contains(out.String(), "go back to Shipwright Garrow") {
+		t.Fatalf("Meat-Hook's visit line is missing:\n%s", out.String())
+	}
+	if r := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestTurnIn, "ship-skiff-hull"), now); !r.Accepted {
+		t.Fatalf("hand in the hull after the visit = %+v", r)
+	}
+}
+
+// "Come back tomorrow": the rigging opens only once the game day has turned after the hull was done.
+func TestQuestPacing_ComeBackTomorrow(t *testing.T) {
+	p := docksWorld(t)
+	clock := docksClock(t) // 20:00
+	finishPapers(t, p)
+	applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestAccept, "ship-skiff-hull"), clock.Now())
+	p.inventory["driftwood-planks"], p.inventory["pitch"] = 8, 2
+	questVisit(p, "meat-hook")
+	if r := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestTurnIn, "ship-skiff-hull"), clock.Now()); !r.Accepted {
+		t.Fatalf("hand in the hull = %+v", r)
+	}
+	talk := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionTalk, ""), clock.Now())
+	for _, o := range talk.Quests {
+		if o.ID == "ship-skiff-rigging" && (o.Status != "waiting" || !strings.HasPrefix(o.Note, "come back after the day turns")) {
+			t.Fatalf("the rigging the same day = %+v, want waiting", o)
+		}
+	}
+	if r := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestAccept, "ship-skiff-rigging"), clock.Now()); r.Reason != actor.ReasonQuestWait {
+		t.Fatalf("accept the rigging the same day = %+v, want quest_wait", r)
+	}
+	clock.Advance(9 * time.Minute) // 23:36, still the same game day
+	if r := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestAccept, "ship-skiff-rigging"), clock.Now()); r.Reason != actor.ReasonQuestWait {
+		t.Fatalf("accept the rigging at 23:36 = %+v, want quest_wait", r)
+	}
+	clock.Advance(2 * time.Minute) // past midnight: the day has turned
+	if r := applyActor(p, npcReq(p, "shipwright-garrow", actor.ActionQuestAccept, "ship-skiff-rigging"), clock.Now()); !r.Accepted {
+		t.Fatalf("accept the rigging the next day = %+v", r)
+	}
+}
+
+// Splinter keeps the night watch: the quest is only taken and handed in between 18:00 and 6:00 game time.
+func TestQuestPacing_OnlyAtNight(t *testing.T) {
+	p := docksWorld(t)
+	clock := docksClock(t)
+	finishPapers(t, p)
+	p.questJournal.Completed["docks-rust-link-shackle"] = true
+	clock.SetTime(atGameHour(500001, 10)) // 10:00, daytime
+	if r := applyActor(p, npcReq(p, "splinter", actor.ActionQuestAccept, "docks-splinter-tide-line"), clock.Now()); r.Reason != actor.ReasonQuestClosed {
+		t.Fatalf("Splinter at 10:00 = %+v, want quest_closed", r)
+	}
+	clock.SetTime(atGameHour(500001, 2)) // 02:00, the small hours
+	if r := applyActor(p, npcReq(p, "splinter", actor.ActionQuestAccept, "docks-splinter-tide-line"), clock.Now()); !r.Accepted {
+		t.Fatalf("Splinter at 02:00 = %+v", r)
+	}
+	for i := 0; i < 8; i++ {
+		p.questJournal.RecordKill("harbour-crab")
+	}
+	clock.SetTime(atGameHour(500001, 12))
+	if r := applyActor(p, npcReq(p, "splinter", actor.ActionQuestTurnIn, "docks-splinter-tide-line"), clock.Now()); r.Reason != actor.ReasonQuestClosed {
+		t.Fatalf("hand in to Splinter at noon = %+v, want quest_closed", r)
+	}
+	if _, still := p.questJournal.Active["docks-splinter-tide-line"]; !still {
+		t.Fatal("a refused hand-in finished the quest")
+	}
+	clock.SetTime(atGameHour(500001, 19))
+	if r := applyActor(p, npcReq(p, "splinter", actor.ActionQuestTurnIn, "docks-splinter-tide-line"), clock.Now()); !r.Accepted {
+		t.Fatalf("hand in to Splinter at 19:00 = %+v", r)
+	}
+}
+
+// A level-1 league bot on the docks takes Harbour Papers, but not a step above its level, and comes back for it later.
+func TestLeagueBots_RespectQuestPacing(t *testing.T) {
+	p := docksWorld(t)
+	bot := spawnPlayerActor(t, p, "headless:moss", "MossBot", zoneDocks)
+	bot.questJournal = quest.NewJournal()
+	bot.charXP.Level = 1
+	now := gameclock.Now()
+	if got := leagueBotQuests(bot, now); got != "accept ship-harbour-papers" {
+		t.Fatalf("level-1 bot did %q", got)
+	}
+	for i := 0; i < 6; i++ {
+		bot.questJournal.RecordKill("harbour-crab")
+	}
+	_ = leagueBotQuests(bot, now) // hands the papers in
+	if got := leagueBotQuests(bot, now); got != "accept ship-skiff-hull" {
+		t.Fatalf("after the papers the level-1 bot did %q, want the hull (the shackle is level 3)", got)
+	}
+	if got := leagueBotQuests(bot, now); got != "" {
+		t.Fatalf("a level-1 bot took %q", got)
+	}
+	bot.charXP.Level = 3
+	if got := leagueBotQuests(bot, now); got != "accept docks-rust-link-shackle" {
+		t.Fatalf("at level 3 the bot did %q, want the shackle", got)
 	}
 }

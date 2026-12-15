@@ -128,6 +128,7 @@ func applyNPCActor(p *player, req actor.Request, _ time.Time) actor.Result {
 		return actor.Reject(actor.ReasonFameTooLow)
 	}
 	if req.Action == actor.ActionTalk {
+		questVisit(p, n.ID) // quest_pacing.go: talking to someone a quest sent the caller to counts
 		res := actor.AcceptFacts(npcActorFacts(n))
 		res.Said = n.Greeting
 		res.Quests = npcQuestOffers(p, n)
@@ -155,9 +156,11 @@ func applyNPCActor(p *player, req actor.Request, _ time.Time) actor.Result {
 // were written.
 func npcQuestOffers(p *player, n *npcDef) []actor.QuestOffer {
 	var out []actor.QuestOffer
+	c := questCtx(p)
 	for _, q := range questBank.ForNPC(n.ID) {
 		out = append(out, actor.QuestOffer{ID: q.ID, Title: q.Title, Desc: q.Desc,
-			Status: string(p.questJournal.Status(q, p.inventory))})
+			Status: string(p.questJournal.StatusAt(q, p.inventory, c)),
+			Note:   p.questJournal.Note(q, p.inventory, c, npcName)})
 	}
 	return out
 }
@@ -175,6 +178,12 @@ func questReason(err error) actor.Reason {
 		return actor.ReasonQuestNotActive
 	case errors.Is(err, quest.ErrNotComplete):
 		return actor.ReasonQuestIncomplete
+	case errors.Is(err, quest.ErrLevelTooLow):
+		return actor.ReasonQuestLevel
+	case errors.Is(err, quest.ErrNotYet):
+		return actor.ReasonQuestWait
+	case errors.Is(err, quest.ErrClosed):
+		return actor.ReasonQuestClosed
 	}
 	return actor.ReasonUnknownQuest
 }

@@ -3703,22 +3703,31 @@ func cmdTalk(p *player, npcID string) {
 		return
 	}
 	p.sendf("\r\n%s says: \"%s\"", n.Name, n.Greeting)
+	questVisit(p, n.ID) // quest_pacing.go: someone a quest sent you to
 	available := questBank.ForNPC(n.ID)
 	if len(available) == 0 {
 		p.send("  (no quests available)")
 	} else {
 		p.send("  Quests available:")
+		c := questCtx(p)
 		for _, q := range available {
 			status := " [ ] "
-			switch p.questJournal.Status(q, p.inventory) {
+			note := p.questJournal.Note(q, p.inventory, c, npcName)
+			switch p.questJournal.StatusAt(q, p.inventory, c) {
 			case quest.StatusDone:
 				status = " [done] "
 			case quest.StatusReady:
 				status = " [ready: 'quest-turn-in " + q.ID + "'] "
 			case quest.StatusActive:
 				status = " [active] "
+				if note != "" {
+					status = " [active: " + note + "] "
+				}
 			case quest.StatusLocked:
 				p.sendf("   [locked] %s — %s", q.Title, questRequiresText(p, q))
+				continue
+			case quest.StatusLevel, quest.StatusWaiting, quest.StatusClosed:
+				p.sendf("   [not yet] %s — %s", q.Title, note)
 				continue
 			}
 			fameTag := ""
@@ -3745,10 +3754,14 @@ func questAccept(p *player, questID string) error {
 		p.sendf("Unknown quest: %q", questID)
 		return err
 	}
-	if err := p.questJournal.Accept(q); err != nil {
-		if errors.Is(err, quest.ErrLocked) {
+	c := questCtx(p)
+	if err := p.questJournal.AcceptAt(q, c); err != nil {
+		switch {
+		case errors.Is(err, quest.ErrLocked):
 			p.sendf("Cannot accept quest: %v (%s).", err, questRequiresText(p, q))
-		} else {
+		case errors.Is(err, quest.ErrLevelTooLow), errors.Is(err, quest.ErrNotYet), errors.Is(err, quest.ErrClosed):
+			p.sendf("Cannot accept quest: %v (%s).", err, p.questJournal.Note(q, p.inventory, c, npcName))
+		default:
 			p.sendf("Cannot accept quest: %v", err)
 		}
 		return err
@@ -3785,9 +3798,18 @@ func cmdQuestTurnIn(p *player, questID string) {
 // (quest.ErrUnknownQuest, ErrNotActive, ErrNotComplete) or nil.
 func questTurnIn(p *player, questID string) error {
 	q, _ := questBank.Get(questID)
-	res, err := p.questJournal.TurnIn(questBank, questID, p.inventory)
+	c := questCtx(p)
+	if q != nil && p.questJournal.Active[questID] != nil && !q.Hours.Open(quest.GameHour(c.Now)) {
+		p.sendf("Cannot turn in quest: %v (only %s game time).", quest.ErrClosed, q.Hours)
+		return quest.ErrClosed
+	}
+	res, err := p.questJournal.TurnInAt(questBank, questID, p.inventory, c.Now)
 	if err != nil {
-		p.sendf("Cannot turn in quest: %v", err)
+		if left := p.questJournal.VisitsLeft(questID); errors.Is(err, quest.ErrNotComplete) && len(left) > 0 {
+			p.sendf("Cannot turn in quest: %v (%s).", err, p.questJournal.Note(q, p.inventory, c, npcName))
+		} else {
+			p.sendf("Cannot turn in quest: %v", err)
+		}
 		return err
 	}
 	saveQuestJournal(p)

@@ -29,6 +29,8 @@ Code: `server/quest/ship_quests.go`, `apps2/mud/shipyard_npcs.go`. Test: `apps2/
 - Garrow keeps a small shop (echo drop, antidote, hi-potion), never ship materials.
 - Each step requires the one before it (`Quest.Requires`): Garrow won't start a hull for a captain who isn't in Ysolde's
   ledger. Finishing the skiff also opens Prop-Wash's quest (SHANKPIT_ARCHIPELAGO_LORE.md, "The Untouchables' quests").
+- Paced the FFXI way (`server/quest/pacing.go`): before Garrow takes the hull in, you go and see Meat-Hook, who gives you a
+  slip on the north pier; Rope and Canvas opens only the game day after the hull is done, while its pitch cures.
 
 ## Ship battles
 

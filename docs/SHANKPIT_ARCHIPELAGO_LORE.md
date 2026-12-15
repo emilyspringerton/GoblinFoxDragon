@@ -142,13 +142,18 @@ Build order: fix the text clashes (#3, #4, #12), then NPC actors (#8, #10), then
 Code: `server/quest/docks_quests.go`. Tests: `apps2/mud/docks_quests_test.go`. Each step requires the ones before it
 (`Quest.Requires`), and each reward is that Untouchable's own kit (ARCHIPELAGO_ITEMS.md).
 
-| Quest | Giver | Opens after | Asks for | Reward |
-|---|---|---|---|---|
-| Cut It When You're Ready (`docks-rust-link-shackle`) | Rust-Link | Harbour Papers (Ysolde's ledger) | 3 Shell Fragments | 250 flow, Convict Jumpsuit |
-| Eyes on the Tide-Line (`docks-splinter-tide-line`) | Splinter | the shackle | kill 8 harbour crabs | 300 flow, Squall Face-Wrap |
-| What Went Down with the Hulk (`docks-brine-gargler-hulk`) | Brine-Gargler | the shackle | 4 Charcoal | 300 flow, Knit Watch Beanie |
-| Make It Turn (`docks-prop-wash-turn`) | Prop-Wash | Rope and Canvas (you have a skiff) | 4 Driftwood Planks, 2 Charcoal | 400 flow, Aviator Goggles |
-| Light the Long Pier (`docks-rust-link-beacon`) | Rust-Link | Splinter, Brine-Gargler and Prop-Wash | 6 Charcoal, 2 Driftwood Planks | 600 flow, Unfiled Chain Wraps |
+| Quest | Giver | Opens after | Pacing | Asks for | Reward |
+|---|---|---|---|---|---|
+| Cut It When You're Ready (`docks-rust-link-shackle`) | Rust-Link | Harbour Papers (Ysolde's ledger) | Lv 3 | 3 Shell Fragments | 250 flow, Convict Jumpsuit |
+| Eyes on the Tide-Line (`docks-splinter-tide-line`) | Splinter | the shackle | Lv 4; only 18:00-6:00 (the night watch) | kill 8 harbour crabs | 300 flow, Squall Face-Wrap |
+| What Went Down with the Hulk (`docks-brine-gargler-hulk`) | Brine-Gargler | the shackle | Lv 4; talk to the Crouching Salt-Scab | 4 Charcoal | 300 flow, Knit Watch Beanie |
+| Make It Turn (`docks-prop-wash-turn`) | Prop-Wash | Rope and Canvas (you have a skiff) | Lv 6; the next game day | 4 Driftwood Planks, 2 Charcoal | 400 flow, Aviator Goggles |
+| Light the Long Pier (`docks-rust-link-beacon`) | Rust-Link | Splinter, Brine-Gargler and Prop-Wash | Lv 8; the next game day; only at night; talk to Captain Typhoon | 6 Charcoal, 2 Driftwood Planks | 600 flow, Unfiled Chain Wraps |
+
+**Pacing, the FFXI way** (`server/quest/pacing.go`, founder 2026-12-15). A quest can wait on a level, on the game day turning
+after the step before it ("come back tomorrow"; a game day is the one-hour elemental day), on its giver's hours (24 game hours
+of 150 real seconds), and on people the hero must go and talk to before handing it in. `talk` lists a quest that isn't open yet
+as `[not yet]` with what it waits on, and the actor API's `talk` gives the same as `QuestOffer.Status`/`Note`.
 
 Everything comes from the docks: harbour crabs, and the Driftwood and Shell Fragments they drop. Charcoal and Planks are
 crafted from Driftwood with the crystals the Quartermaster sells in New Handington, one exit west.

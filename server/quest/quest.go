@@ -4,7 +4,10 @@
 // then turn in for flow and item rewards.
 package quest
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 // Quest is a quest definition, authored at startup.
 type Quest struct {
@@ -22,6 +25,15 @@ type Quest struct {
 	// Requires lists quests that must be completed before this one can be accepted: the steps of a chain
 	// (the first-ship chain, the Untouchables at Handington Docks). Empty = no prerequisite.
 	Requires []string
+
+	// Pacing and blocking, the way Final Fantasy XI paces its quests (pacing.go): a level the hero must
+	// have reached, game days to wait after the last prerequisite was done ("come back tomorrow"),
+	// the game hours the giver deals in, and other people the hero must go and talk to before it
+	// can be handed in. All zero = no pacing.
+	MinLevel int
+	WaitDays int
+	Hours    Hours
+	Visits   []Visit
 }
 
 // State is one player's progress through a quest.
@@ -32,6 +44,8 @@ type State struct {
 	KillProgress map[string]int // mob kind → kills so far
 	ItemProgress map[string]int // itemID → quantity collected
 	Complete     bool
+	Visited      map[string]bool `json:",omitempty"` // NPC id → talked to, for the quest's Visits
+	Visits       []string        `json:",omitempty"` // the NPC ids the quest sends the hero to (static)
 }
 
 // Errors.
@@ -178,6 +192,9 @@ func (b *Bank) ForNPC(npcID string) []*Quest {
 type Journal struct {
 	Active    map[string]*State // questID → in-progress state
 	Completed map[string]bool   // questID → done
+	// CompletedAt is when each quest was done, on the game clock, for a later step's WaitDays. A quest
+	// done before this was recorded has no entry and counts as done long ago.
+	CompletedAt map[string]time.Time `json:",omitempty"`
 }
 
 // NewJournal creates an empty Journal.
@@ -208,12 +225,17 @@ func (j *Journal) Accept(q *Quest) error {
 	for k := range q.RequireItems {
 		items[k] = 0
 	}
+	var visits []string
+	for _, v := range q.Visits {
+		visits = append(visits, v.NPC)
+	}
 	j.Active[q.ID] = &State{
 		QuestID:      q.ID,
 		RequireKills: q.RequireKills,
 		RequireItems: q.RequireItems,
 		KillProgress: kills,
 		ItemProgress: items,
+		Visits:       visits,
 	}
 	return nil
 }
@@ -265,7 +287,7 @@ func (j *Journal) IsMet(questID string, inventory map[string]int) (bool, error) 
 			return false, nil
 		}
 	}
-	return true, nil
+	return j.visitsDone(questID), nil
 }
 
 // TurnInResult holds all rewards from a completed quest.
@@ -279,6 +301,12 @@ type TurnInResult struct {
 // TurnIn completes a quest. Returns ErrNotActive, ErrNotComplete, or nil on success.
 // On success, the quest is moved to Completed and removed from Active.
 func (j *Journal) TurnIn(b *Bank, questID string, inventory map[string]int) (TurnInResult, error) {
+	return j.TurnInAt(b, questID, inventory, time.Time{})
+}
+
+// TurnInAt is TurnIn on the game clock: it records when the quest was done, so a later step's
+// WaitDays counts from it. It does not check the giver's Hours (Gate's caller does, as for accepting).
+func (j *Journal) TurnInAt(b *Bank, questID string, inventory map[string]int, now time.Time) (TurnInResult, error) {
 	q, qErr := b.Get(questID)
 	if qErr != nil {
 		return TurnInResult{}, qErr
@@ -299,7 +327,16 @@ func (j *Journal) TurnIn(b *Bank, questID string, inventory map[string]int) (Tur
 			return TurnInResult{}, ErrNotComplete
 		}
 	}
+	if !j.visitsDone(questID) {
+		return TurnInResult{}, ErrNotComplete
+	}
 	j.Completed[questID] = true
+	if !now.IsZero() {
+		if j.CompletedAt == nil {
+			j.CompletedAt = make(map[string]time.Time)
+		}
+		j.CompletedAt[questID] = now
+	}
 	delete(j.Active, questID)
 	return TurnInResult{
 		Flow:       q.RewardFlow,

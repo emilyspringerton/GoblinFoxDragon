@@ -120,6 +120,11 @@ const (
 	ReasonQuestNotActive  Reason = "quest_not_active" // turn in a quest never accepted
 	ReasonQuestIncomplete Reason = "quest_incomplete" // turn in before every requirement is met
 	ReasonFameTooLow      Reason = "fame_too_low"     // the NPC won't deal with the caller yet
+
+	// Pacing refusals (server/quest/pacing.go, quests paced the FFXI way).
+	ReasonQuestLevel  Reason = "quest_level"  // the caller's level is below the quest's
+	ReasonQuestWait   Reason = "quest_wait"   // the chain is done but the game day has not turned yet
+	ReasonQuestClosed Reason = "quest_closed" // the giver does not deal in this quest at this game hour
 )
 
 // Vec3 is a world position in GFD units.
@@ -186,7 +191,8 @@ type QuestOffer struct {
 	ID     string
 	Title  string
 	Desc   string
-	Status string // locked, available, active, ready (turn it in), done
+	Status string // locked, level, waiting, closed, available, active, ready (turn it in), done
+	Note   string // what it waits on, in the player's words ("come back at level 4", "talk to Meat-Hook"); "" for none
 }
 
 // Result is the answer to a request. An accepted request carries the refreshed
